@@ -99,7 +99,12 @@ export function SearchableSelect({
         >
           <Command className="w-full">
             <CommandInput placeholder={searchPlaceholder} className="text-sm" />
-            <CommandList className="max-h-60 overflow-y-auto">
+            <CommandList
+              data-lenis-prevent
+              data-lenis-prevent-wheel
+              data-lenis-prevent-touch
+              className="max-h-60 overflow-y-auto overscroll-contain"
+            >
               <CommandEmpty className="py-6 text-center text-sm text-muted-foreground">
                 {emptyMessage}
               </CommandEmpty>

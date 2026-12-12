@@ -1,96 +1,199 @@
 "use client";
 
-import { motion, useInView } from "framer-motion";
-import { useRef, useEffect, useState } from "react";
-import { Users, Landmark, MapPin } from "lucide-react";
+import { useRef, useEffect, useState, useCallback } from "react";
+import { motion, useInView, useReducedMotion } from "framer-motion";
+import { usePublicWilayahStats } from "./peta/usePublicWilayahStats";
+import { useIndonesiaGeo } from "./peta/useIndonesiaGeo";
+import { IndonesiaMapCanvas } from "./peta/IndonesiaMapCanvas";
+import { WilayahDetailPanel } from "./peta/WilayahDetailPanel";
 
-interface CounterProps {
+interface InlineStatProps {
   end: number;
   label: string;
-  icon: React.ElementType;
 }
 
-function Counter({ end, label, icon: Icon }: CounterProps) {
-  const ref = useRef(null);
-  const isInView = useInView(ref, { once: true, margin: "-50px" });
+function InlineStat({ end, label }: InlineStatProps) {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const isInView = useInView(ref, { once: true, margin: "-40px" });
+  const prefersReducedMotion = useReducedMotion();
   const [count, setCount] = useState(0);
 
   useEffect(() => {
-    if (isInView) {
-      let startTimestamp: number;
-      const duration = 2000; // 2 seconds
+    if (!isInView || prefersReducedMotion) return;
 
-      const step = (timestamp: number) => {
-        if (!startTimestamp) startTimestamp = timestamp;
-        const progress = Math.min((timestamp - startTimestamp) / duration, 1);
-        
-        // easeOutQuart
-        const ease = 1 - Math.pow(1 - progress, 4);
-        setCount(Math.floor(ease * end));
+    let startTimestamp = 0;
+    const duration = 1300;
+    let rafId = 0;
 
-        if (progress < 1) {
-          window.requestAnimationFrame(step);
-        }
-      };
-      window.requestAnimationFrame(step);
-    }
-  }, [isInView, end]);
+    const step = (timestamp: number) => {
+      if (!startTimestamp) startTimestamp = timestamp;
+      const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+      const ease = 1 - Math.pow(1 - progress, 4);
+      setCount(Math.floor(ease * end));
+
+      if (progress < 1) {
+        rafId = window.requestAnimationFrame(step);
+      } else {
+        setCount(end);
+      }
+    };
+
+    rafId = window.requestAnimationFrame(step);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [isInView, end, prefersReducedMotion]);
+
+  const displayCount = prefersReducedMotion ? end : count;
 
   return (
-    <div ref={ref} className="flex flex-col items-center justify-center p-6 md:p-8 bg-card border border-foreground/5 rounded-3xl shadow-[0_10px_40px_rgba(0,0,0,0.03)] hover:shadow-[0_20px_50px_rgba(0,0,0,0.08)] transition-shadow duration-500">
-      <div className="w-12 h-12 md:w-16 md:h-16 bg-primary/10 rounded-full flex items-center justify-center mb-4 md:mb-6 text-primary">
-        <Icon className="w-6 h-6 md:w-8 md:h-8" strokeWidth={1.5} />
-      </div>
-      <h3 className="text-4xl md:text-6xl font-bold tracking-tighter mb-2 text-foreground">
-        {count.toLocaleString('id-ID')}
-      </h3>
-      <p className="text-muted-foreground font-medium text-center text-sm md:text-lg">{label}</p>
+    <div ref={ref} className="min-w-0">
+      <p className="font-mono text-2xl font-bold tracking-tight tabular-nums text-foreground sm:text-3xl lg:text-4xl">
+        {displayCount.toLocaleString("id-ID")}
+      </p>
+      <p className="mt-1 text-xs font-medium text-muted-foreground sm:text-[13px]">
+        {label}
+      </p>
     </div>
   );
 }
 
 export function StatistikSection() {
+  const { dataset } = usePublicWilayahStats();
+
+  const [selectedProvinceCode, setSelectedProvinceCode] = useState<
+    string | null
+  >(null);
+  const [selectedRegencyCode, setSelectedRegencyCode] = useState<string | null>(
+    null,
+  );
+  const [hoveredCode, setHoveredCode] = useState<string | null>(null);
+
+  const {
+    provincesGeo,
+    isLoadingProvinces,
+    provincesError,
+    regenciesGeo,
+    isLoadingRegencies,
+    regenciesError,
+    prefetchProvince,
+  } = useIndonesiaGeo(selectedProvinceCode);
+
+  const handleSelectProvince = useCallback((provinceCode: string) => {
+    setSelectedProvinceCode(provinceCode);
+    setSelectedRegencyCode(null);
+    setHoveredCode(null);
+  }, []);
+
+  const handleBackToNational = useCallback(() => {
+    setSelectedProvinceCode(null);
+    setSelectedRegencyCode(null);
+    setHoveredCode(null);
+  }, []);
+
+  const activeDpd = selectedProvinceCode
+    ? (dataset.dpdByCode[selectedProvinceCode] ?? null)
+    : null;
+  const mapError = selectedProvinceCode ? regenciesError : provincesError;
+
   return (
-    <section className="py-16 md:py-32 px-6 md:px-12 bg-muted/20 relative overflow-hidden">
-      <div className="max-w-7xl mx-auto relative z-10">
-        <div className="text-center max-w-3xl mx-auto mb-12 md:mb-20">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="text-xs md:text-sm font-semibold tracking-widest uppercase text-primary mb-3 md:mb-4 flex items-center justify-center gap-2"
-          >
-            Data Nasional
-          </motion.div>
-          <motion.h2 
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ delay: 0.1 }}
-            className="text-3xl md:text-5xl lg:text-6xl font-bold tracking-tight mb-4 md:mb-6"
-          >
-            Jejak Langkah PIKI
-          </motion.h2>
-          <motion.p 
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ delay: 0.2 }}
-            className="text-base md:text-xl text-muted-foreground leading-relaxed"
-          >
-            Perkembangan dan persebaran anggota Persatuan Intelegensia Kristen Indonesia dalam melayani nusa dan bangsa di seluruh pelosok nusantara.
-          </motion.p>
+    <section
+      aria-labelledby="jejak-langkah-heading"
+      className="relative overflow-hidden bg-card dark:bg-background px-6 py-20 md:px-12 md:py-28"
+    >
+      <div className="relative z-10 mx-auto max-w-7xl space-y-10 md:space-y-12">
+        {/* 1. Split Editorial Header: Judul Kiri · Statistik Kanan */}
+        <div className="flex flex-col gap-8 border-b border-border/60 pb-8 lg:flex-row lg:items-end lg:justify-between md:pb-10">
+          <div className="max-w-xl">
+            <motion.h2
+              id="jejak-langkah-heading"
+              initial={{ opacity: 0, y: 12 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ delay: 0.06 }}
+              className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl lg:text-5xl"
+            >
+              Jejak Langkah PIKI
+            </motion.h2>
+            <motion.p
+              initial={{ opacity: 0, y: 12 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ delay: 0.12 }}
+              className="mt-3 text-sm leading-relaxed text-muted-foreground sm:text-base"
+            >
+              Persebaran anggota Persatuan Intelegensia Kristen Indonesia dari
+              tingkat DPD provinsi hingga DPC kabupaten/kota di seluruh
+              nusantara.
+            </motion.p>
+          </div>
+
+          <div className="grid grid-cols-3 gap-6 sm:gap-10 lg:shrink-0 lg:border-l lg:border-border/60 lg:pl-10">
+            <InlineStat
+              end={dataset.summary.totalAnggota}
+              label="Total Anggota"
+            />
+            <InlineStat
+              end={dataset.summary.totalDpdAktif}
+              label="DPD Provinsi"
+            />
+            <InlineStat
+              end={dataset.summary.totalDpcAktif}
+              label="DPC Kab / Kota"
+            />
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 md:gap-8">
-          <Counter end={12500} label="Total Anggota" icon={Users} />
-          <Counter end={34} label="DPD Provinsi" icon={Landmark} />
-          <Counter end={412} label="DPC Kabupaten/Kota" icon={MapPin} />
-        </div>
+        {/* 2. Peta Frameless (Full-Width di Mode Nasional, Split Editorial saat Drill-Down DPD) */}
+        {activeDpd ? (
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
+            <div className="lg:col-span-7">
+              <IndonesiaMapCanvas
+                dataset={dataset}
+                provincesGeo={provincesGeo}
+                regenciesGeo={regenciesGeo}
+                isLoadingProvinces={isLoadingProvinces}
+                isLoadingRegencies={isLoadingRegencies}
+                errorMessage={mapError}
+                selectedProvinceCode={selectedProvinceCode}
+                selectedRegencyCode={selectedRegencyCode}
+                hoveredCode={hoveredCode}
+                onSelectProvince={handleSelectProvince}
+                onSelectRegency={setSelectedRegencyCode}
+                onBackToNational={handleBackToNational}
+                onHoverCode={setHoveredCode}
+                onPrefetchProvince={prefetchProvince}
+              />
+            </div>
+
+            <div className="lg:col-span-5">
+              <WilayahDetailPanel
+                activeDpd={activeDpd}
+                totalNationalAnggota={dataset.summary.totalAnggota}
+                selectedRegencyCode={selectedRegencyCode}
+                hoveredCode={hoveredCode}
+                onSelectRegency={setSelectedRegencyCode}
+                onHoverCode={setHoveredCode}
+              />
+            </div>
+          </div>
+        ) : (
+          <IndonesiaMapCanvas
+            dataset={dataset}
+            provincesGeo={provincesGeo}
+            regenciesGeo={regenciesGeo}
+            isLoadingProvinces={isLoadingProvinces}
+            isLoadingRegencies={isLoadingRegencies}
+            errorMessage={mapError}
+            selectedProvinceCode={selectedProvinceCode}
+            selectedRegencyCode={selectedRegencyCode}
+            hoveredCode={hoveredCode}
+            onSelectProvince={handleSelectProvince}
+            onSelectRegency={setSelectedRegencyCode}
+            onBackToNational={handleBackToNational}
+            onHoverCode={setHoveredCode}
+            onPrefetchProvince={prefetchProvince}
+          />
+        )}
       </div>
-      
-      {/* Decorative background circle */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-primary/5 rounded-full blur-3xl -z-10 pointer-events-none" />
     </section>
   );
 }
