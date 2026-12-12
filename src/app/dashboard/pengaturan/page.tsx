@@ -46,14 +46,14 @@ export default function DashboardPengaturanPage() {
         : user?.cabang || "Administrator";
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 py-4 sm:py-6">
+    <div className="py-4 sm:py-6 lg:py-8 max-w-7xl mx-auto space-y-4">
       {/* 1. Header */}
-      <div className="flex flex-col justify-between gap-4 border-b border-border/70 pb-5 sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+          <h1 className="text-lg font-bold tracking-tight text-foreground sm:text-2xl">
             Pengaturan Akun &amp; Keamanan
           </h1>
-          <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
+          <p className="mt-0.5 text-sm text-muted-foreground">
             Kelola kata sandi, informasi akun administrator, dan profil
             keanggotaan Anda.
           </p>
@@ -68,7 +68,7 @@ export default function DashboardPengaturanPage() {
       </div>
 
       {/* 2. Ringkasan Akun Login */}
-      <div className="grid grid-cols-1 gap-4 rounded-xl border border-border bg-card p-5 shadow-2xs sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 rounded-xl border border-border bg-card p-5 sm:grid-cols-3">
         <div className="flex items-start gap-3">
           <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
             <User className="size-4" />

@@ -49,6 +49,13 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
   Plus,
   Edit2,
   Trash2,
@@ -60,9 +67,9 @@ import {
   Calendar,
   AlertCircle,
   CheckCircle2,
-  UserCog,
   MapPin,
   RotateCcw,
+  MoreVertical,
 } from "lucide-react";
 import { AccessDeniedState } from "@/components/dashboard/AccessDeniedState";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
@@ -277,39 +284,37 @@ export default function PengurusCMSPage() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl space-y-5 py-4 sm:py-6 lg:py-8">
+    <div className="py-4 sm:py-6 lg:py-8 max-w-7xl mx-auto space-y-4">
       {/* 1. Organization Dashboard Header */}
-      <div className="flex flex-col gap-4 border-b border-border/70 pb-5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-start gap-3">
-          <div className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
-            <UserCog className="size-4" aria-hidden="true" />
-          </div>
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-                CMS Kepengurusan &amp; Struktur Organisasi
-              </h1>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-lg font-bold tracking-tight text-foreground sm:text-2xl">
+              CMS Kepengurusan &amp; Struktur Organisasi
+            </h1>
+            <Badge
+              variant="outline"
+              className="h-5 rounded-md border-primary/25 bg-primary/10 px-2 text-[11px] font-medium text-primary"
+            >
+              Cakupan {access.scope}
+            </Badge>
+            {!access.canManage && (
               <Badge
-                variant="outline"
-                className="h-5 rounded-md border-primary/25 bg-primary/10 px-2 text-[11px] font-medium text-primary"
+                variant="secondary"
+                className="h-5 text-[11px] font-medium"
               >
-                Cakupan {access.scope}
+                Mode Baca Saja
               </Badge>
-              {!access.canManage && (
-                <Badge variant="secondary" className="h-5 text-[11px] font-medium">
-                  Mode Baca Saja
-                </Badge>
-              )}
-            </div>
-            <p className="text-xs leading-relaxed text-muted-foreground sm:text-sm">
-              Kelola masa bakti periode kepengurusan serta susunan pengurus
-              organisasi sesuai hierarki wilayah DPP, DPD, dan DPC.
-            </p>
+            )}
           </div>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            Kelola masa bakti periode kepengurusan serta susunan pengurus
+            organisasi sesuai hierarki wilayah DPP, DPD, dan DPC.
+          </p>
         </div>
 
         {access.canManage && (
-          <div className="flex shrink-0 items-center gap-2 self-start sm:self-center">
+          <div className="flex shrink-0 items-center gap-2 self-start sm:self-auto">
             {activeTab === "struktur" ? (
               <Button
                 size="sm"
@@ -318,7 +323,7 @@ export default function PengurusCMSPage() {
                   access.isUnlinkedBranchAdmin ||
                   writablePeriodeList.length === 0
                 }
-                className="cursor-pointer"
+                className="cursor-pointer py-5"
               >
                 <Plus className="mr-1.5 size-4" />
                 <span>Tambah Pengurus</span>
@@ -360,7 +365,7 @@ export default function PengurusCMSPage() {
       )}
 
       {/* 2. Primary Section Tabs + Mini Stats Strip */}
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-3 pt-2 sm:pt-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex max-w-full items-center overflow-x-auto pb-1 lg:pb-0">
           <div
             role="tablist"
@@ -444,28 +449,40 @@ export default function PengurusCMSPage() {
         {/* Mini Stats Strip */}
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           <span className="inline-flex items-center gap-1.5 rounded-lg border border-border/70 bg-card/85 px-2.5 py-1.5">
-            <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+            <span
+              className="size-1.5 rounded-full bg-emerald-500"
+              aria-hidden="true"
+            />
             <span>Periode Aktif</span>
             <strong className="font-mono tabular-nums text-foreground">
               {stats.activePeriode}
             </strong>
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-lg border border-border/70 bg-card/85 px-2.5 py-1.5">
-            <span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />
+            <span
+              className="size-1.5 rounded-full bg-primary"
+              aria-hidden="true"
+            />
             <span>Inti</span>
             <strong className="font-mono tabular-nums text-foreground">
               {stats.inti}
             </strong>
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-lg border border-border/70 bg-card/85 px-2.5 py-1.5">
-            <span className="size-1.5 rounded-full bg-sky-500" aria-hidden="true" />
+            <span
+              className="size-1.5 rounded-full bg-sky-500"
+              aria-hidden="true"
+            />
             <span>Bidang</span>
             <strong className="font-mono tabular-nums text-foreground">
               {stats.bidang}
             </strong>
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-lg border border-border/70 bg-card/85 px-2.5 py-1.5">
-            <span className="size-1.5 rounded-full bg-amber-500" aria-hidden="true" />
+            <span
+              className="size-1.5 rounded-full bg-amber-500"
+              aria-hidden="true"
+            />
             <span>Penasehat</span>
             <strong className="font-mono tabular-nums text-foreground">
               {stats.penasehat}
@@ -485,7 +502,7 @@ export default function PengurusCMSPage() {
             !access.isUnlinkedBranchAdmin &&
             !isPeriodeLoading &&
             writablePeriodeList.length === 0 && (
-              <div className="flex flex-col justify-between gap-3 rounded-xl border border-border/80 bg-card/80 px-4 py-3.5 text-xs shadow-2xs sm:flex-row sm:items-center sm:text-sm">
+              <div className="flex flex-col justify-between gap-3 rounded-xl border border-border/80 bg-card/80 px-4 py-3.5 text-xs sm:flex-row sm:items-center sm:text-sm">
                 <span className="text-muted-foreground">
                   Belum ada <strong>Periode Kepengurusan</strong> untuk cabang
                   Anda. Buat periode terlebih dahulu sebelum menambahkan
@@ -508,7 +525,7 @@ export default function PengurusCMSPage() {
             )}
 
           {/* Elevated Filter Surface */}
-          <div className="space-y-3 rounded-xl border border-border/80 bg-card/75 p-3.5 shadow-xs sm:p-4">
+          <div className="space-y-3 rounded-xl border border-border/80 bg-card/75 p-3.5 sm:p-4">
             <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
               <div
                 role="group"
@@ -522,7 +539,11 @@ export default function PengurusCMSPage() {
                     label: "Pimpinan Inti",
                     count: stats.inti,
                   },
-                  { id: "BIDANG" as const, label: "Bidang", count: stats.bidang },
+                  {
+                    id: "BIDANG" as const,
+                    label: "Bidang",
+                    count: stats.bidang,
+                  },
                   {
                     id: "PENASEHAT" as const,
                     label: "Penasehat",
@@ -648,7 +669,7 @@ export default function PengurusCMSPage() {
               }}
             />
           ) : (
-            <div className="overflow-hidden rounded-xl border border-border/80 bg-card shadow-xs">
+            <div className="overflow-hidden rounded-xl border border-border/80 bg-card">
               <Table>
                 <TableHeader className="bg-muted/40">
                   <TableRow>
@@ -747,59 +768,78 @@ export default function PengurusCMSPage() {
                               {item.periode}
                             </p>
                             <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-muted-foreground">
-                              <MapPin className="size-3 opacity-70" aria-hidden="true" />
+                              <MapPin
+                                className="size-3 opacity-70"
+                                aria-hidden="true"
+                              />
                               {item.cabangNama || "Pusat (DPP)"}
                             </p>
                           </TableCell>
                           <TableCell className="text-center font-mono text-xs tabular-nums text-muted-foreground">
                             #{item.urutan}
                           </TableCell>
-                          <TableCell className="pr-6 text-right">
-                            <div className="inline-flex items-center gap-1">
-                              <Button
-                                variant="ghost"
-                                size="icon-sm"
-                                className="cursor-pointer text-muted-foreground hover:text-foreground"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setInspectorItem(item);
-                                }}
-                                aria-label={`Lihat detail ${item.nama}`}
-                                title="Lihat detail"
-                              >
-                                <Eye className="size-3.5" />
-                              </Button>
-                              {itemCanManage && (
-                                <>
-                                  <Button
-                                    variant="ghost"
-                                    size="icon-sm"
-                                    className="cursor-pointer text-muted-foreground hover:text-foreground"
-                                    onClick={(e) =>
-                                      handleOpenEditStruktur(item, e)
-                                    }
-                                    aria-label={`Ubah data ${item.nama}`}
-                                    title="Ubah data"
-                                  >
-                                    <Edit2 className="size-3.5" />
-                                  </Button>
-                                  {access.canDelete && (
+                          <TableCell
+                            className="pr-6 text-right"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <div className="inline-flex items-center justify-end">
+                              <DropdownMenu>
+                                <DropdownMenuTrigger
+                                  render={
                                     <Button
+                                      type="button"
                                       variant="ghost"
                                       size="icon-sm"
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        setDeletingStrukturId(item.id);
-                                      }}
-                                      aria-label={`Hapus ${item.nama}`}
-                                      title="Hapus"
-                                      className="cursor-pointer text-destructive hover:bg-destructive/10"
+                                      aria-label={`Menu aksi pengurus: ${item.nama}`}
+                                      className="size-7 shrink-0 cursor-pointer text-muted-foreground hover:text-foreground"
+                                    />
+                                  }
+                                >
+                                  <MoreVertical
+                                    className="size-4"
+                                    aria-hidden="true"
+                                  />
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent
+                                  align="end"
+                                  sideOffset={6}
+                                  className="min-w-44"
+                                >
+                                  <DropdownMenuItem
+                                    className="cursor-pointer"
+                                    onClick={() => setInspectorItem(item)}
+                                  >
+                                    <Eye className="size-4 shrink-0" />
+                                    <span>Lihat Detail</span>
+                                  </DropdownMenuItem>
+                                  {itemCanManage && (
+                                    <DropdownMenuItem
+                                      className="cursor-pointer"
+                                      onClick={(e) =>
+                                        handleOpenEditStruktur(item, e)
+                                      }
                                     >
-                                      <Trash2 className="size-3.5" />
-                                    </Button>
+                                      <Edit2 className="size-4 shrink-0" />
+                                      <span>Edit Pengurus</span>
+                                    </DropdownMenuItem>
                                   )}
-                                </>
-                              )}
+                                  {itemCanManage && access.canDelete && (
+                                    <>
+                                      <DropdownMenuSeparator />
+                                      <DropdownMenuItem
+                                        variant="destructive"
+                                        className="cursor-pointer"
+                                        onClick={() =>
+                                          setDeletingStrukturId(item.id)
+                                        }
+                                      >
+                                        <Trash2 className="size-4 shrink-0" />
+                                        <span>Hapus</span>
+                                      </DropdownMenuItem>
+                                    </>
+                                  )}
+                                </DropdownMenuContent>
+                              </DropdownMenu>
                             </div>
                           </TableCell>
                         </TableRow>
@@ -820,7 +860,7 @@ export default function PengurusCMSPage() {
           aria-labelledby="tab-periode"
           className="space-y-4"
         >
-          <div className="overflow-hidden rounded-xl border border-border/80 bg-card shadow-xs">
+          <div className="overflow-hidden rounded-xl border border-border/80 bg-card">
             <Table>
               <TableHeader className="bg-muted/40">
                 <TableRow>
@@ -878,7 +918,10 @@ export default function PengurusCMSPage() {
                         </TableCell>
                         <TableCell className="text-xs text-muted-foreground">
                           <span className="inline-flex items-center gap-1.5">
-                            <MapPin className="size-3 opacity-70" aria-hidden="true" />
+                            <MapPin
+                              className="size-3 opacity-70"
+                              aria-hidden="true"
+                            />
                             {p.cabang?.namaCabang || "Pusat / Nasional (DPP)"}
                           </span>
                         </TableCell>
@@ -906,48 +949,70 @@ export default function PengurusCMSPage() {
                         </TableCell>
                         <TableCell className="pr-6 text-right">
                           {periodeCanManage && (
-                            <div className="inline-flex items-center gap-1">
-                              {!p.isAktif && (
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() =>
-                                    updatePeriode.mutate({
-                                      uuid: p.uuid,
-                                      values: { isAktif: true },
-                                    })
+                            <div className="inline-flex items-center justify-end">
+                              <DropdownMenu>
+                                <DropdownMenuTrigger
+                                  render={
+                                    <Button
+                                      type="button"
+                                      variant="ghost"
+                                      size="icon-sm"
+                                      aria-label={`Menu aksi periode: ${p.namaPeriode}`}
+                                      className="size-7 shrink-0 cursor-pointer text-muted-foreground hover:text-foreground"
+                                    />
                                   }
-                                  className="h-7 cursor-pointer text-xs text-emerald-600 hover:bg-emerald-500/10 dark:text-emerald-400"
                                 >
-                                  <CheckCircle2 className="mr-1 size-3.5" />
-                                  Aktifkan
-                                </Button>
-                              )}
-                              <Button
-                                variant="ghost"
-                                size="icon-sm"
-                                className="cursor-pointer text-muted-foreground hover:text-foreground"
-                                onClick={() => {
-                                  setEditingPeriode(p);
-                                  setIsPeriodeDialogOpen(true);
-                                }}
-                                aria-label={`Edit periode ${p.namaPeriode}`}
-                                title="Edit periode"
-                              >
-                                <Edit2 className="size-3.5" />
-                              </Button>
-                              {access.canDelete && (
-                                <Button
-                                  variant="ghost"
-                                  size="icon-sm"
-                                  onClick={() => setDeletingPeriodeTarget(p)}
-                                  aria-label={`Hapus periode ${p.namaPeriode}`}
-                                  title="Hapus periode"
-                                  className="cursor-pointer text-destructive hover:bg-destructive/10"
+                                  <MoreVertical
+                                    className="size-4"
+                                    aria-hidden="true"
+                                  />
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent
+                                  align="end"
+                                  sideOffset={6}
+                                  className="min-w-44"
                                 >
-                                  <Trash2 className="size-3.5" />
-                                </Button>
-                              )}
+                                  {!p.isAktif && (
+                                    <DropdownMenuItem
+                                      className="cursor-pointer text-emerald-700 focus:text-emerald-700 dark:text-emerald-400 dark:focus:text-emerald-400"
+                                      onClick={() =>
+                                        updatePeriode.mutate({
+                                          uuid: p.uuid,
+                                          values: { isAktif: true },
+                                        })
+                                      }
+                                    >
+                                      <CheckCircle2 className="size-4 shrink-0" />
+                                      <span>Aktifkan Periode</span>
+                                    </DropdownMenuItem>
+                                  )}
+                                  <DropdownMenuItem
+                                    className="cursor-pointer"
+                                    onClick={() => {
+                                      setEditingPeriode(p);
+                                      setIsPeriodeDialogOpen(true);
+                                    }}
+                                  >
+                                    <Edit2 className="size-4 shrink-0" />
+                                    <span>Edit Periode</span>
+                                  </DropdownMenuItem>
+                                  {access.canDelete && (
+                                    <>
+                                      <DropdownMenuSeparator />
+                                      <DropdownMenuItem
+                                        variant="destructive"
+                                        className="cursor-pointer"
+                                        onClick={() =>
+                                          setDeletingPeriodeTarget(p)
+                                        }
+                                      >
+                                        <Trash2 className="size-4 shrink-0" />
+                                        <span>Hapus Periode</span>
+                                      </DropdownMenuItem>
+                                    </>
+                                  )}
+                                </DropdownMenuContent>
+                              </DropdownMenu>
                             </div>
                           )}
                         </TableCell>

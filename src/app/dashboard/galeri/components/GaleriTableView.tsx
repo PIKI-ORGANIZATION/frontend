@@ -8,6 +8,7 @@ import {
   Trash2,
   Eye,
   Star,
+  MoreVertical,
 } from "lucide-react";
 import { FaInstagram } from "react-icons/fa";
 import {
@@ -20,6 +21,13 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { GaleriItem, formatTanggalIndo, getSafeImageSrc } from "@/features/galeri/types";
 import { cn } from "@/lib/utils";
 
@@ -61,7 +69,7 @@ export function GaleriTableView({
   }
 
   return (
-    <div className="rounded-xl border border-border/80 bg-card overflow-hidden shadow-2xs">
+    <div className="rounded-xl border border-border/80 bg-card overflow-hidden">
       <Table>
         <TableHeader>
           <TableRow className="hover:bg-transparent">
@@ -238,38 +246,55 @@ export function GaleriTableView({
 
                 {/* Aksi */}
                 <TableCell className="py-3 text-right pr-6">
-                  <div className="flex items-center justify-end gap-1">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => onInspect(item)}
-                      title="Pratinjau Detail"
-                      className="size-8 rounded-lg text-muted-foreground hover:text-foreground cursor-pointer"
-                    >
-                      <Eye className="size-4" />
-                    </Button>
-                    {itemCanManage && (
-                      <>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => onEdit(item)}
-                          title="Edit Media"
-                          className="size-8 rounded-lg text-muted-foreground hover:text-primary cursor-pointer"
+                  <div className="flex items-center justify-end">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger
+                        render={
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={`Menu aksi galeri: ${item.title}`}
+                            className="size-7 shrink-0 cursor-pointer text-muted-foreground hover:text-foreground"
+                          />
+                        }
+                      >
+                        <MoreVertical className="size-4" aria-hidden="true" />
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent
+                        align="end"
+                        sideOffset={6}
+                        className="min-w-44"
+                      >
+                        <DropdownMenuItem
+                          className="cursor-pointer"
+                          onClick={() => onInspect(item)}
                         >
-                          <Edit2 className="size-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => onDelete(item.id)}
-                          title="Hapus Media"
-                          className="size-8 rounded-lg text-muted-foreground hover:text-rose-600 cursor-pointer"
-                        >
-                          <Trash2 className="size-4" />
-                        </Button>
-                      </>
-                    )}
+                          <Eye className="size-4 shrink-0" />
+                          <span>Pratinjau Detail</span>
+                        </DropdownMenuItem>
+                        {itemCanManage && (
+                          <>
+                            <DropdownMenuItem
+                              className="cursor-pointer"
+                              onClick={() => onEdit(item)}
+                            >
+                              <Edit2 className="size-4 shrink-0" />
+                              <span>Edit Media</span>
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              variant="destructive"
+                              className="cursor-pointer"
+                              onClick={() => onDelete(item.id)}
+                            >
+                              <Trash2 className="size-4 shrink-0" />
+                              <span>Hapus Media</span>
+                            </DropdownMenuItem>
+                          </>
+                        )}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </div>
                 </TableCell>
               </TableRow>

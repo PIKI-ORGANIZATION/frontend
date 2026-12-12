@@ -12,10 +12,18 @@ import {
   Plus,
   Edit2,
   Trash2,
+  MoreVertical,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { PaginationControls } from "@/components/ui/pagination-controls";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -283,7 +291,7 @@ export function CabangTab({
       </div>
 
       {/* 2. Data Table */}
-      <div className="rounded-lg border border-border bg-card overflow-hidden shadow-xs">
+      <div className="rounded-lg border border-border bg-card overflow-hidden">
         <Table>
           <TableHeader className="bg-muted/40">
             <TableRow>
@@ -369,48 +377,74 @@ export function CabangTab({
                       )}
                     </TableCell>
                     <TableCell className="py-4 px-4 text-right">
-                      <div className="flex items-center justify-end gap-1.5">
-                        {canManageCabangLink && (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 text-muted-foreground hover:text-foreground"
-                            onClick={() => handleOpenManageLink(item)}
-                            aria-label={`Atur Tautan Wilayah ${item.namaCabang}`}
-                            title="Atur Tautan Wilayah"
-                          >
-                            <Link2 className="w-4 h-4 text-primary" />
-                          </Button>
-                        )}
-                        {(canManageCabangLink ||
-                          (canEditSelfCabang && item.uuid === ownCabangId)) && (
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="icon"
-                            className="h-8 w-8"
-                            onClick={() => handleOpenEdit(item)}
-                            aria-label={`Edit Profil Cabang ${item.namaCabang}`}
-                            title="Edit Profil Cabang"
-                          >
-                            <Edit2 className="w-4 h-4" />
-                          </Button>
-                        )}
-                        {canDeleteCabang && item.statusCabang === "ACTIVE" && (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 text-destructive hover:bg-destructive/10"
-                            onClick={() => handleOpenDelete(item)}
-                            aria-label={`Nonaktifkan Profil Cabang ${item.namaCabang}`}
-                            title="Nonaktifkan Profil Cabang"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
-                        )}
-                      </div>
+                      {(() => {
+                        const canEditRow =
+                          canManageCabangLink ||
+                          (canEditSelfCabang && item.uuid === ownCabangId);
+                        const canDeleteRow =
+                          canDeleteCabang && item.statusCabang === "ACTIVE";
+                        if (!canManageCabangLink && !canEditRow && !canDeleteRow) {
+                          return null;
+                        }
+                        return (
+                          <div className="flex items-center justify-end">
+                            <DropdownMenu>
+                              <DropdownMenuTrigger
+                                render={
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon-sm"
+                                    aria-label={`Menu aksi cabang: ${item.namaCabang}`}
+                                    className="size-7 shrink-0 cursor-pointer text-muted-foreground hover:text-foreground"
+                                  />
+                                }
+                              >
+                                <MoreVertical className="size-4" aria-hidden="true" />
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent
+                                align="end"
+                                sideOffset={6}
+                                className="min-w-44"
+                              >
+                                {canManageCabangLink && (
+                                  <DropdownMenuItem
+                                    className="cursor-pointer"
+                                    onClick={() => handleOpenManageLink(item)}
+                                  >
+                                    <Link2 className="size-4 shrink-0" />
+                                    <span>Atur Tautan Wilayah</span>
+                                  </DropdownMenuItem>
+                                )}
+                                {canEditRow && (
+                                  <DropdownMenuItem
+                                    className="cursor-pointer"
+                                    onClick={() => handleOpenEdit(item)}
+                                  >
+                                    <Edit2 className="size-4 shrink-0" />
+                                    <span>Edit Profil Cabang</span>
+                                  </DropdownMenuItem>
+                                )}
+                                {canDeleteRow && (
+                                  <>
+                                    {(canManageCabangLink || canEditRow) && (
+                                      <DropdownMenuSeparator />
+                                    )}
+                                    <DropdownMenuItem
+                                      variant="destructive"
+                                      className="cursor-pointer"
+                                      onClick={() => handleOpenDelete(item)}
+                                    >
+                                      <Trash2 className="size-4 shrink-0" />
+                                      <span>Nonaktifkan Cabang</span>
+                                    </DropdownMenuItem>
+                                  </>
+                                )}
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </div>
+                        );
+                      })()}
                     </TableCell>
                   </TableRow>
                 );

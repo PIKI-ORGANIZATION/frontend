@@ -61,20 +61,20 @@ export function AnggotaDashboardView() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+    <div className="py-4 sm:py-6 lg:py-8 max-w-7xl mx-auto space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
       {/* Header */}
       <div>
         {isLoading ? (
           <>
-            <Skeleton className="h-10 w-64 mb-2" />
-            <Skeleton className="h-5 w-96" />
+            <Skeleton className="h-8 w-64 mb-2" />
+            <Skeleton className="h-4 w-96" />
           </>
         ) : (
           <>
-            <h1 className="text-3xl font-bold tracking-tight">
+            <h1 className="text-lg font-bold tracking-tight text-foreground sm:text-2xl">
               Halo, {displayName}!
             </h1>
-            <p className="text-muted-foreground mt-1">
+            <p className="mt-0.5 text-sm text-muted-foreground">
               Selamat datang di portal Keanggotaan PIKI.
             </p>
           </>
@@ -112,13 +112,13 @@ export function AnggotaDashboardView() {
       )}
 
       {/* Main Content Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
         {/* Left Column - KTA */}
-        <div className="lg:col-span-7 xl:col-span-8 space-y-6">
-          <div className="bg-card border rounded-xl p-6 md:p-8">
-            <div className="mb-6">
-              <h2 className="text-lg font-bold">KTA Digital</h2>
-              <p className="text-sm text-muted-foreground">
+        <div className="lg:col-span-7 xl:col-span-8 space-y-4">
+          <div className="bg-card border border-border/80 rounded-xl p-5 sm:p-6">
+            <div className="mb-5">
+              <h2 className="text-sm font-semibold leading-snug text-foreground sm:text-[16px]">KTA Digital</h2>
+              <p className="mt-0.5 text-sm text-muted-foreground">
                 Kartu Tanda Anggota Anda{" "}
                 {isAccountActive
                   ? "sudah aktif dan dapat digunakan."
@@ -142,9 +142,9 @@ export function AnggotaDashboardView() {
         </div>
 
         {/* Right Column - Quick Actions / Summary */}
-        <div className="lg:col-span-5 xl:col-span-4 space-y-6">
-          <div className="bg-card border rounded-xl p-6">
-            <h2 className="text-lg font-bold mb-4">Ringkasan Keanggotaan</h2>
+        <div className="lg:col-span-5 xl:col-span-4 space-y-4">
+          <div className="bg-card border border-border/80 rounded-xl p-5 sm:p-6">
+            <h2 className="text-sm font-semibold leading-snug text-foreground sm:text-[16px] mb-4">Ringkasan Keanggotaan</h2>
 
             <div className="space-y-4">
               <div className="flex items-center justify-between pb-4 border-b border-border/50">

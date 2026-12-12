@@ -192,34 +192,32 @@ export function NewsAdminList() {
   }
 
   return (
-    <section className="mx-auto flex max-w-7xl flex-col gap-5 py-4 sm:py-6">
+    <section className="py-4 sm:py-6 lg:py-8 max-w-7xl mx-auto space-y-4">
       {/* 1. Editorial Header */}
-      <div className="flex flex-col gap-4 border-b border-border/70 pb-5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-start gap-3">
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-                CMS Berita
-              </h1>
-              <Badge
-                variant="outline"
-                className="h-5 rounded-md border-primary/25 bg-primary/10 px-2 text-[11px] font-medium text-primary"
-              >
-                Redaksi {tingkatLabel(scope.tingkat)}
-              </Badge>
-            </div>
-            <p className="max-w-2xl text-xs leading-relaxed text-muted-foreground sm:text-sm">
-              {scope.isManageAll
-                ? "Kelola publikasi berita pusat (DPP), DPD provinsi, dan DPC kabupaten/kota dalam satu ruang redaksi."
-                : `Kelola publikasi berita untuk cakupan ${scope.cabangName || tingkatLabel(scope.tingkat)}.`}
-            </p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-lg font-bold tracking-tight text-foreground sm:text-2xl">
+              CMS Berita
+            </h1>
+            <Badge
+              variant="outline"
+              className="h-5 rounded-md border-primary/25 bg-primary/10 px-2 text-[11px] font-medium text-primary"
+            >
+              Redaksi {tingkatLabel(scope.tingkat)}
+            </Badge>
           </div>
+          <p className="mt-0.5 max-w-2xl text-sm text-muted-foreground">
+            {scope.isManageAll
+              ? "Kelola publikasi berita pusat (DPP), DPD provinsi, dan DPC kabupaten/kota dalam satu ruang redaksi."
+              : `Kelola publikasi berita untuk cakupan ${scope.cabangName || tingkatLabel(scope.tingkat)}.`}
+          </p>
         </div>
 
         {scope.canCreate && (
           <Button
             size="sm"
-            className="shrink-0 cursor-pointer self-start sm:self-center"
+            className="shrink-0 cursor-pointer py-5 self-start sm:self-auto"
             nativeButton={false}
             render={<Link href="/dashboard/berita/baru" />}
           >
@@ -230,7 +228,7 @@ export function NewsAdminList() {
       </div>
 
       {/* 2. Mini Stats Strip (Interactive Status Quick Filter) */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-2 sm:pt-3">
         <div
           role="group"
           aria-label="Ringkasan status berita"
@@ -301,7 +299,7 @@ export function NewsAdminList() {
       </div>
 
       {/* 3. Segmented Tingkatan Tabs + Filter Surface */}
-      <div className="space-y-3 rounded-xl border border-border/80 bg-card/70 p-3.5 shadow-xs sm:p-4">
+      <div className="space-y-3 rounded-xl border border-border/80 bg-card/70 p-3.5 sm:p-4">
         {scope.isManageAll && (
           <div className="flex max-w-full items-center overflow-x-auto pb-0.5">
             <div
@@ -474,7 +472,7 @@ export function NewsAdminList() {
             return (
               <article
                 key={item.uuid}
-                className="group flex flex-col gap-4 rounded-xl border border-border/75 bg-card/85 p-3.5 shadow-2xs transition-colors hover:border-border hover:bg-card sm:flex-row sm:items-center sm:p-4"
+                className="group flex flex-col gap-4 rounded-xl border border-border/75 bg-card/85 p-3.5 transition-colors hover:border-border hover:bg-card sm:flex-row sm:items-center sm:p-4"
               >
                 {/* Thumbnail 16:10 */}
                 <div className="relative aspect-[16/10] w-full shrink-0 overflow-hidden rounded-lg border border-border/60 bg-muted sm:w-36 md:w-40">
@@ -555,23 +553,8 @@ export function NewsAdminList() {
                   </div>
                 </div>
 
-                {/* Aksi Cepat + Menu ⋮ */}
-                <div className="flex shrink-0 items-center justify-end gap-1.5 sm:self-center">
-                  {canEdit && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="h-8 cursor-pointer px-3 text-xs"
-                      nativeButton={false}
-                      render={
-                        <Link href={`/dashboard/berita/${item.uuid}/edit`} />
-                      }
-                    >
-                      <Pencil className="mr-1.5 size-3.5" />
-                      Sunting
-                    </Button>
-                  )}
-
+                {/* Menu Aksi ⋮ */}
+                <div className="flex shrink-0 items-center justify-end sm:self-center">
                   <DropdownMenu>
                     <DropdownMenuTrigger
                       render={
@@ -580,7 +563,7 @@ export function NewsAdminList() {
                           variant="ghost"
                           size="icon-sm"
                           aria-label={`Menu aksi berita: ${item.judul}`}
-                          className="size-8 cursor-pointer text-muted-foreground hover:text-foreground"
+                          className="size-7 shrink-0 cursor-pointer text-muted-foreground hover:text-foreground"
                         />
                       }
                     >

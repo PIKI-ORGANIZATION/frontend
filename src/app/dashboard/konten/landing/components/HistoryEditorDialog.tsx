@@ -341,7 +341,7 @@ function HistoryForm({
                 <span>Foto Dokumentasi / Footage</span>
               </Label>
 
-              <div className="group relative aspect-[16/10] w-full overflow-hidden rounded-lg border border-border/70 bg-muted shadow-xs">
+              <div className="group relative aspect-[16/10] w-full overflow-hidden rounded-lg border border-border/70 bg-muted">
                 {image ? (
                   <Image
                     src={image}

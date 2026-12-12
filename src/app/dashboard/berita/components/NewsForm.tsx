@@ -264,13 +264,13 @@ export function NewsForm({
   return (
     <form
       onSubmit={onSubmit}
-      className="mx-auto flex max-w-7xl flex-col gap-6 py-4 sm:py-6"
+      className="py-4 sm:py-6 lg:py-8 max-w-7xl mx-auto space-y-4"
     >
       {/* 1. Sticky-style Editorial Header */}
-      <div className="flex flex-col gap-4 border-b border-border/70 pb-5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="space-y-1">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+            <h1 className="text-lg font-bold tracking-tight text-foreground sm:text-2xl">
               {mode === "create" ? "Tulis Berita Baru" : "Sunting Berita"}
             </h1>
             {scope && (
@@ -282,7 +282,7 @@ export function NewsForm({
               </Badge>
             )}
           </div>
-          <p className="max-w-2xl text-xs leading-relaxed text-muted-foreground sm:text-sm">
+          <p className="mt-0.5 max-w-2xl text-sm text-muted-foreground">
             {!scope
               ? "Menyiapkan ruang redaksi sesuai cabang akun."
               : scope.isManageAll
@@ -291,7 +291,7 @@ export function NewsForm({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 self-start sm:self-center">
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
           <span className="inline-flex items-center gap-1.5 rounded-lg border border-border/70 bg-muted/40 px-2.5 py-1.5 font-mono text-[11px] tabular-nums text-muted-foreground">
             <Clock className="size-3 text-primary" aria-hidden="true" />
             {wordCount} kata · ~{readMinutes} mnt
@@ -333,7 +333,7 @@ export function NewsForm({
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
         {/* Kolom Kiri (8 col): Ruang Penulisan */}
         <div className="space-y-5 lg:col-span-8">
-          <div className="space-y-5 rounded-xl border border-border/80 bg-card p-5 shadow-xs sm:p-6">
+          <div className="space-y-5 rounded-xl border border-border/80 bg-card p-5 sm:p-6">
             <div className="flex items-center gap-2 border-b border-border/70 pb-3">
               <FileText className="size-4 text-primary" aria-hidden="true" />
               <h2 className="text-sm font-semibold text-foreground">
@@ -395,7 +395,7 @@ export function NewsForm({
         {/* Kolom Kanan (4 col): Sidebar Metadata Sticky */}
         <aside className="space-y-5 lg:sticky lg:top-20 lg:col-span-4">
           {/* Publikasi & Wilayah */}
-          <div className="space-y-4 rounded-xl border border-border/80 bg-card p-5 shadow-xs">
+          <div className="space-y-4 rounded-xl border border-border/80 bg-card p-5">
             <div className="flex items-center gap-2 border-b border-border/70 pb-3">
               <Settings2 className="size-4 text-primary" aria-hidden="true" />
               <h2 className="text-sm font-semibold text-foreground">
@@ -461,7 +461,7 @@ export function NewsForm({
           </div>
 
           {/* Gambar Sampul */}
-          <div className="space-y-4 rounded-xl border border-border/80 bg-card p-5 shadow-xs">
+          <div className="space-y-4 rounded-xl border border-border/80 bg-card p-5">
             <div className="flex items-center gap-2 border-b border-border/70 pb-3">
               <ImageIcon className="size-4 text-primary" aria-hidden="true" />
               <h2 className="text-sm font-semibold text-foreground">
@@ -472,7 +472,7 @@ export function NewsForm({
           </div>
 
           {/* Taksonomi: Kategori & Tag */}
-          <div className="space-y-5 rounded-xl border border-border/80 bg-card p-5 shadow-xs">
+          <div className="space-y-5 rounded-xl border border-border/80 bg-card p-5">
             <div className="flex items-center gap-2 border-b border-border/70 pb-3">
               <Tags className="size-4 text-primary" aria-hidden="true" />
               <h2 className="text-sm font-semibold text-foreground">

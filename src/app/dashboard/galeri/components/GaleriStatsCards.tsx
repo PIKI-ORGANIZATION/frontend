@@ -47,7 +47,7 @@ export function GaleriStatsCards({ stats }: GaleriStatsCardsProps) {
         return (
           <Card
             key={idx}
-            className="p-5 border border-border/80 bg-card hover:border-primary/40 transition-colors shadow-2xs"
+            className="p-5 border border-border/80 bg-card hover:border-primary/40 transition-colors"
           >
             <div className="flex items-center justify-between">
               <div className="space-y-1">

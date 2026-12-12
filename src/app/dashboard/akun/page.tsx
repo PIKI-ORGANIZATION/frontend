@@ -16,6 +16,7 @@ import {
   UserCheck,
   Shield,
   Filter,
+  MoreVertical,
 } from "lucide-react";
 import {
   SkeletonTablePage,
@@ -25,6 +26,13 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { PaginationControls } from "@/components/ui/pagination-controls";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -194,13 +202,11 @@ export default function ManajemenAkunPage() {
   // Unauthorized guard
   if (!canAccessPage) {
     return (
-      <div className="space-y-6 py-4 sm:py-6 lg:py-8 max-w-7xl mx-auto px-4 sm:px-6">
-        <div className="border-b border-border/70 pb-5">
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-              Manajemen Akun &amp; Akses
-            </h1>
-          </div>
+      <div className="py-4 sm:py-6 lg:py-8 max-w-7xl mx-auto space-y-4">
+        <div>
+          <h1 className="text-lg font-bold tracking-tight text-foreground sm:text-2xl">
+            Manajemen Akun &amp; Akses
+          </h1>
         </div>
 
         <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-6 sm:p-8 max-w-2xl">
@@ -242,16 +248,14 @@ export default function ManajemenAkunPage() {
   ];
 
   return (
-    <div className="space-y-6 py-4 sm:py-6 lg:py-8 max-w-7xl mx-auto px-4 sm:px-6">
+    <div className="py-4 sm:py-6 lg:py-8 max-w-7xl mx-auto space-y-4">
       {/* 1. Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-border/70 pb-5">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-              Manajemen Akun &amp; Akses
-            </h1>
-          </div>
-          <p className="text-sm text-muted-foreground leading-relaxed">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-lg font-bold tracking-tight text-foreground sm:text-2xl">
+            Manajemen Akun &amp; Akses
+          </h1>
+          <p className="mt-0.5 text-sm text-muted-foreground">
             Buat akun admin DPD/DPC (termasuk admin non-anggota), kelola role
             akses, tautan cabang wilayah, serta status aktif akun.
           </p>
@@ -259,17 +263,18 @@ export default function ManajemenAkunPage() {
 
         {canCreate && (
           <Button
+            size="sm"
             onClick={handleOpenCreate}
-            className="h-10 px-4 text-sm font-medium gap-2 shrink-0"
+            className="shrink-0 cursor-pointer py-5 self-start sm:self-auto"
           >
-            <Plus className="w-4 h-4" />
+            <Plus className="mr-1.5 size-4" />
             <span>Buat Akun Admin</span>
           </Button>
         )}
       </div>
 
       {/* 2. Segmented Tabs Status */}
-      <div className="flex items-center overflow-x-auto pb-1 max-w-full">
+      <div className="flex items-center overflow-x-auto pt-2 sm:pt-3 pb-1 max-w-full">
         <div
           role="tablist"
           aria-label="Filter Status Akun"
@@ -341,7 +346,7 @@ export default function ManajemenAkunPage() {
       </div>
 
       {/* 4. Data Table */}
-      <div className="rounded-lg border border-border bg-card overflow-hidden shadow-xs">
+      <div className="rounded-lg border border-border bg-card overflow-hidden">
         <Table>
           <TableHeader className="bg-muted/40">
             <TableRow>
@@ -498,34 +503,61 @@ export default function ManajemenAkunPage() {
                     </TableCell>
 
                     <TableCell className="py-4 px-4 text-right">
-                      <div className="flex items-center justify-end gap-1.5">
-                        {canUpdate && (
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="icon"
-                            className="h-8 w-8"
-                            onClick={() => handleOpenEdit(item)}
-                            title="Edit Akun & Hak Akses"
-                          >
-                            <Edit2 className="w-4 h-4" />
-                          </Button>
-                        )}
-                        {canDelete &&
-                          item.statusAkun === "ACTIVE" &&
-                          !isSelf && (
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8 text-destructive hover:bg-destructive/10"
-                              onClick={() => handleOpenDelete(item)}
-                              title="Nonaktifkan Akun"
-                            >
-                              <UserX className="w-4 h-4" />
-                            </Button>
-                          )}
-                      </div>
+                      {(() => {
+                        const canDeactivate =
+                          canDelete && item.statusAkun === "ACTIVE" && !isSelf;
+                        if (!canUpdate && !canDeactivate) return null;
+                        return (
+                          <div className="flex items-center justify-end">
+                            <DropdownMenu>
+                              <DropdownMenuTrigger
+                                render={
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon-sm"
+                                    aria-label={`Menu aksi akun: ${item.username}`}
+                                    className="size-7 shrink-0 cursor-pointer text-muted-foreground hover:text-foreground"
+                                  />
+                                }
+                              >
+                                <MoreVertical
+                                  className="size-4"
+                                  aria-hidden="true"
+                                />
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent
+                                align="end"
+                                sideOffset={6}
+                                className="min-w-44"
+                              >
+                                {canUpdate && (
+                                  <DropdownMenuItem
+                                    className="cursor-pointer"
+                                    onClick={() => handleOpenEdit(item)}
+                                  >
+                                    <Edit2 className="size-4 shrink-0" />
+                                    <span>Edit Akun &amp; Akses</span>
+                                  </DropdownMenuItem>
+                                )}
+                                {canDeactivate && (
+                                  <>
+                                    {canUpdate && <DropdownMenuSeparator />}
+                                    <DropdownMenuItem
+                                      variant="destructive"
+                                      className="cursor-pointer"
+                                      onClick={() => handleOpenDelete(item)}
+                                    >
+                                      <UserX className="size-4 shrink-0" />
+                                      <span>Nonaktifkan Akun</span>
+                                    </DropdownMenuItem>
+                                  </>
+                                )}
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </div>
+                        );
+                      })()}
                     </TableCell>
                   </TableRow>
                 );

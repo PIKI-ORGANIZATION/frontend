@@ -22,7 +22,7 @@ export function AccessDeniedState({
 }: AccessDeniedStateProps) {
   return (
     <div className="mx-auto flex min-h-[55vh] max-w-2xl items-center justify-center py-10">
-      <div className="w-full rounded-xl border border-border bg-card p-8 text-center shadow-2xs">
+      <div className="w-full rounded-xl border border-border bg-card p-8 text-center">
         <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-destructive/10 text-destructive">
           <ShieldAlert className="size-6" />
         </div>

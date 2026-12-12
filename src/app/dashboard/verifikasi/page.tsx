@@ -3,15 +3,23 @@
 import React, { useState, useMemo, useCallback } from "react";
 import {
   ColumnDef,
+  SortingState,
   flexRender,
   getCoreRowModel,
+  getSortedRowModel,
   useReactTable,
   VisibilityState,
   getPaginationRowModel,
 } from "@tanstack/react-table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { SearchableSelect } from "@/components/ui/searchable-select";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Table,
   TableBody,
@@ -42,7 +50,8 @@ import {
   CheckCircle2,
   XCircle,
   Users,
-  ShieldCheck,
+  MoreVertical,
+  Building2,
 } from "lucide-react";
 import { ReviewModal } from "./components/ReviewModal";
 import { AccessDeniedState } from "@/components/dashboard/AccessDeniedState";
@@ -50,8 +59,10 @@ import {
   SkeletonTablePage,
   SkeletonTableRows,
 } from "@/components/ui/skeleton-presets";
+import { useCabangList } from "@/features/wilayah/hooks/useWilayah";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { canAccessDashboardPath } from "@/lib/rbac";
+import { collatorSortFn, dateSortFn } from "@/lib/table-sorting";
 import { format } from "date-fns";
 import { id as localeId } from "date-fns/locale";
 import { cn } from "@/lib/utils";
@@ -63,12 +74,32 @@ export default function VerifikasiPage() {
   const canView = canAccessDashboardPath("/dashboard/verifikasi", user);
   const [activeTab, setActiveTab] = useState<TabStatus>("PENDING");
   const [searchTerm, setSearchTerm] = useState("");
-  const [rowSelection, setRowSelection] = useState({});
+  const [selectedCabang, setSelectedCabang] = useState<string>("ALL");
+  const [sorting, setSorting] = useState<SortingState>([]);
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
+
+  const canFilterCabang = Boolean(user && user.tingkat !== "DPC");
+  const { data: cabangList = [] } = useCabangList({
+    pageSize: 500,
+    enabled: isReady && canView && canFilterCabang,
+  });
+
+  const cabangSelectOptions = useMemo(
+    () => [
+      { value: "ALL", label: "Semua Wilayah" },
+      ...cabangList.map((c) => ({
+        value: c.uuid,
+        label: c.namaCabang,
+      })),
+    ],
+    [cabangList],
+  );
 
   const { data, isLoading, error } = useGetRegistrasiList({
     statusVerifikasi: activeTab,
     search: searchTerm,
+    cabangUuid:
+      canFilterCabang && selectedCabang !== "ALL" ? selectedCabang : undefined,
     enabled: isReady && canView,
   });
 
@@ -149,31 +180,8 @@ export default function VerifikasiPage() {
   const columns = useMemo<ColumnDef<RegistrasiItem>[]>(
     () => [
       {
-        id: "select",
-        header: ({ table }) => (
-          <Checkbox
-            checked={table.getIsAllPageRowsSelected()}
-            indeterminate={table.getIsSomePageRowsSelected()}
-            onCheckedChange={(value) =>
-              table.toggleAllPageRowsSelected(!!value)
-            }
-            aria-label="Pilih semua baris"
-            className="translate-y-[2px]"
-          />
-        ),
-        cell: ({ row }) => (
-          <Checkbox
-            checked={row.getIsSelected()}
-            onCheckedChange={(value) => row.toggleSelected(!!value)}
-            aria-label="Pilih baris"
-            className="translate-y-[2px]"
-          />
-        ),
-        enableSorting: false,
-        enableHiding: false,
-      },
-      {
         accessorKey: "namaLengkap",
+        sortingFn: collatorSortFn,
         header: ({ column }) => (
           <DataTableColumnHeader column={column} title="Pendaftar" />
         ),
@@ -210,7 +218,10 @@ export default function VerifikasiPage() {
         },
       },
       {
-        accessorKey: "cabang",
+        id: "cabang",
+        accessorFn: (row) =>
+          row.dpc ? `DPC ${row.dpc}` : row.cabang?.namaCabang || "",
+        sortingFn: collatorSortFn,
         header: ({ column }) => (
           <DataTableColumnHeader column={column} title="Cabang / Wilayah" />
         ),
@@ -237,6 +248,7 @@ export default function VerifikasiPage() {
       },
       {
         accessorKey: "created_at",
+        sortingFn: dateSortFn,
         header: ({ column }) => (
           <DataTableColumnHeader column={column} title="Tanggal Daftar" />
         ),
@@ -260,6 +272,7 @@ export default function VerifikasiPage() {
       },
       {
         accessorKey: "statusVerifikasi",
+        sortingFn: collatorSortFn,
         header: ({ column }) => (
           <DataTableColumnHeader column={column} title="Status" />
         ),
@@ -388,32 +401,50 @@ export default function VerifikasiPage() {
           const isCurrentPending = isPending && processingId === item.id;
 
           return (
-            <div className="flex items-center justify-end gap-2">
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => openReview(item)}
-                className="h-8 px-2.5 text-xs font-medium"
-              >
-                <Eye className="w-3.5 h-3.5 mr-1 text-primary" />
-                {isPendingVerifikasi ? "Review" : "Detail"}
-              </Button>
-
-              {isPendingVerifikasi && (
-                <Button
-                  size="sm"
-                  disabled={isCurrentPending}
-                  onClick={() => handleProcess(item.id, "APPROVE")}
-                  className="h-8 px-2.5 text-xs font-medium bg-emerald-600 hover:bg-emerald-700 text-white"
+            <div className="flex items-center justify-end">
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      disabled={isCurrentPending}
+                      aria-label={`Menu aksi verifikasi: ${item.namaLengkap}`}
+                      className="size-7 shrink-0 cursor-pointer text-muted-foreground hover:text-foreground"
+                    />
+                  }
                 >
                   {isCurrentPending ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin mr-1" />
+                    <Loader2 className="size-4 animate-spin" aria-hidden="true" />
                   ) : (
-                    <Check className="w-3.5 h-3.5 mr-1" />
+                    <MoreVertical className="size-4" aria-hidden="true" />
                   )}
-                  Setujui
-                </Button>
-              )}
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  align="end"
+                  sideOffset={6}
+                  className="min-w-44"
+                >
+                  <DropdownMenuItem
+                    className="cursor-pointer"
+                    onClick={() => openReview(item)}
+                  >
+                    <Eye className="size-4 shrink-0" />
+                    <span>{isPendingVerifikasi ? "Review Berkas" : "Lihat Detail"}</span>
+                  </DropdownMenuItem>
+                  {isPendingVerifikasi && (
+                    <DropdownMenuItem
+                      disabled={isCurrentPending}
+                      className="cursor-pointer text-emerald-700 focus:text-emerald-700 dark:text-emerald-400 dark:focus:text-emerald-400"
+                      onClick={() => handleProcess(item.id, "APPROVE")}
+                    >
+                      <Check className="size-4 shrink-0" />
+                      <span>Setujui</span>
+                    </DropdownMenuItem>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           );
         },
@@ -426,15 +457,29 @@ export default function VerifikasiPage() {
     data: registrasiList,
     columns,
     state: {
+      sorting,
       columnVisibility,
-      rowSelection,
     },
-    enableRowSelection: true,
-    onRowSelectionChange: setRowSelection,
+    onSortingChange: setSorting,
     onColumnVisibilityChange: setColumnVisibility,
     getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
   });
+
+  const activeSortAnnouncement = useMemo(() => {
+    const active = sorting[0];
+    if (!active) return "";
+    const labels: Record<string, string> = {
+      namaLengkap: "Pendaftar",
+      cabang: "Cabang / Wilayah",
+      created_at: "Tanggal Daftar",
+      statusVerifikasi: "Status",
+    };
+    const label = labels[active.id] ?? active.id;
+    const dir = active.desc ? "turun" : "naik";
+    return `Tabel diurutkan berdasarkan ${label} secara ${dir}, ${registrasiList.length} baris.`;
+  }, [sorting, registrasiList.length]);
 
   if (!isReady) {
     return (
@@ -443,7 +488,7 @@ export default function VerifikasiPage() {
         tabCount={4}
         columns={6}
         rows={6}
-        className="px-4 sm:px-6"
+        className="py-4 sm:py-6 lg:py-8 max-w-7xl mx-auto"
         label="Memuat verifikasi keanggotaan…"
       />
     );
@@ -470,19 +515,14 @@ export default function VerifikasiPage() {
   }
 
   return (
-    <div className="space-y-6 py-4 sm:py-6 lg:py-8 max-w-7xl mx-auto px-4 sm:px-6">
+    <div className="py-4 sm:py-6 lg:py-8 max-w-7xl mx-auto space-y-4">
       {/* 1. Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-border/70 pb-5">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <div className="h-8 w-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
-              <ShieldCheck className="h-4 w-4" />
-            </div>
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-              Verifikasi Keanggotaan
-            </h1>
-          </div>
-          <p className="text-sm text-muted-foreground leading-relaxed">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-lg font-bold tracking-tight text-foreground sm:text-2xl">
+            Verifikasi Keanggotaan
+          </h1>
+          <p className="mt-0.5 text-sm text-muted-foreground">
             Tinjau berkas pendaftaran calon anggota baru dan berikan persetujuan
             berjenjang untuk penerbitan KTA resmi PIKI.
           </p>
@@ -490,7 +530,7 @@ export default function VerifikasiPage() {
       </div>
 
       {/* 2. Navigation Tabs (Identik dengan format Tab Menu CMS Wilayah & CMS Galeri) */}
-      <div className="flex items-center overflow-x-auto pb-1 max-w-full">
+      <div className="flex items-center overflow-x-auto pt-2 sm:pt-3 pb-1 max-w-full">
         <div
           role="tablist"
           aria-label="Filter Status Verifikasi"
@@ -546,29 +586,70 @@ export default function VerifikasiPage() {
           searchPlaceholder="Cari nama pendaftar, email, no WA..."
           searchValue={searchTerm}
           onSearchChange={setSearchTerm}
-          isFiltered={searchTerm.length > 0}
-          onResetFilters={() => setSearchTerm("")}
-        />
+          isFiltered={
+            searchTerm.length > 0 ||
+            (canFilterCabang && selectedCabang !== "ALL")
+          }
+          onResetFilters={() => {
+            setSearchTerm("");
+            setSelectedCabang("ALL");
+          }}
+        >
+          {canFilterCabang && cabangList.length > 0 && (
+            <div className="w-full sm:w-52">
+              <SearchableSelect
+                value={selectedCabang}
+                onValueChange={setSelectedCabang}
+                options={cabangSelectOptions}
+                placeholder="Semua Wilayah"
+                searchPlaceholder="Cari wilayah / cabang..."
+                emptyMessage="Wilayah tidak ditemukan."
+                icon={<Building2 className="size-3.5 text-muted-foreground" />}
+                triggerClassName="h-9 rounded-sm px-3 dark:bg-input/30 dark:hover:bg-input/50"
+              />
+            </div>
+          )}
+        </DataTableToolbar>
+
+        <div role="status" className="sr-only">
+          {activeSortAnnouncement}
+        </div>
 
         {/* TanStack Table Element */}
-        <div className="relative rounded-md border border-border overflow-hidden bg-background">
-          <Table>
+        <div
+          role="region"
+          aria-label="Tabel verifikasi keanggotaan"
+          tabIndex={0}
+          className="relative rounded-xl border border-border/80 overflow-x-auto bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        >
+          <Table className="min-w-[720px]">
             <TableHeader className="bg-muted/40">
               {table.getHeaderGroups().map((headerGroup) => (
                 <TableRow key={headerGroup.id}>
-                  {headerGroup.headers.map((header) => (
-                    <TableHead
-                      key={header.id}
-                      className="h-12 text-xs font-semibold"
-                    >
-                      {header.isPlaceholder
-                        ? null
-                        : flexRender(
-                            header.column.columnDef.header,
-                            header.getContext(),
-                          )}
-                    </TableHead>
-                  ))}
+                  {headerGroup.headers.map((header) => {
+                    const sorted = header.column.getIsSorted();
+                    const ariaSort =
+                      sorted === "asc"
+                        ? "ascending"
+                        : sorted === "desc"
+                          ? "descending"
+                          : undefined;
+                    return (
+                      <TableHead
+                        key={header.id}
+                        scope="col"
+                        aria-sort={ariaSort}
+                        className="h-12 text-xs font-semibold"
+                      >
+                        {header.isPlaceholder
+                          ? null
+                          : flexRender(
+                              header.column.columnDef.header,
+                              header.getContext(),
+                            )}
+                      </TableHead>
+                    );
+                  })}
                 </TableRow>
               ))}
             </TableHeader>

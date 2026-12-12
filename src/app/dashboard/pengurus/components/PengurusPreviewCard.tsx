@@ -39,7 +39,7 @@ export function PengurusPreviewCard({ item }: PengurusPreviewCardProps) {
     item.foto?.startsWith("data:") || item.foto?.startsWith("blob:");
 
   return (
-    <div className="flex flex-col rounded-sm border border-border bg-card overflow-hidden shadow-xs">
+    <div className="flex flex-col rounded-sm border border-border bg-card overflow-hidden">
       {/* Header Info */}
       <div className="flex items-center justify-between px-4 py-3 border-b border-border/60 bg-muted/30">
         <div className="flex items-center gap-2">

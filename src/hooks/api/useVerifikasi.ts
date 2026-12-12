@@ -47,6 +47,7 @@ export interface RegistrasiListResponse {
 export interface GetRegistrasiParams {
   statusVerifikasi?: "ALL" | "PENDING" | "APPROVED" | "REJECTED" | string;
   search?: string;
+  cabangUuid?: string;
   currentPage?: number;
   pageSize?: number;
   enabled?: boolean;
@@ -56,13 +57,21 @@ export function useGetRegistrasiList(params: GetRegistrasiParams = {}) {
   const {
     statusVerifikasi = "ALL",
     search,
+    cabangUuid,
     currentPage = 1,
     pageSize = 50,
     enabled = true,
   } = params;
 
   return useQuery({
-    queryKey: ["registrasi", statusVerifikasi, search, currentPage, pageSize],
+    queryKey: [
+      "registrasi",
+      statusVerifikasi,
+      search,
+      cabangUuid,
+      currentPage,
+      pageSize,
+    ],
     enabled,
     queryFn: async () => {
       const queryParams = new URLSearchParams();
@@ -71,6 +80,9 @@ export function useGetRegistrasiList(params: GetRegistrasiParams = {}) {
       }
       if (search && search.trim()) {
         queryParams.set("search", search.trim());
+      }
+      if (cabangUuid && cabangUuid !== "ALL") {
+        queryParams.set("cabangUuid", cabangUuid);
       }
       if (currentPage) {
         queryParams.set("skip", String((currentPage - 1) * pageSize));

@@ -347,7 +347,7 @@ export function GaleriDetailDrawer({
             {/* Media Hero Showcase */}
             <div
               className={cn(
-                "rounded-xl overflow-hidden border border-border/80 bg-black shadow-xs w-full relative transition-all duration-300",
+                "rounded-xl overflow-hidden border border-border/80 bg-black w-full relative transition-all duration-300",
                 activeItem.type === "INSTAGRAM" && igViewMode === "embed"
                   ? "aspect-4/5 sm:aspect-square max-h-[520px]"
                   : "aspect-video",

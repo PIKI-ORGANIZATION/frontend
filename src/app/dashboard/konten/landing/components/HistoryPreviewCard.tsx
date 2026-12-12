@@ -46,7 +46,7 @@ export function HistoryPreviewCard({ event }: HistoryPreviewCardProps) {
         </Badge>
       </div>
 
-      <article className="group overflow-hidden rounded-xl border border-border/80 bg-card shadow-xs">
+      <article className="group overflow-hidden rounded-xl border border-border/80 bg-card">
         {/* Foto 16:10 bersih */}
         <div className="relative aspect-[16/10] w-full overflow-hidden bg-muted">
           <Image

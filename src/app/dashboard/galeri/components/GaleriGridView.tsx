@@ -10,13 +10,22 @@ import {
   Edit2,
   Trash2,
   Eye,
+  EyeOff,
+  Globe,
   Star,
-  ExternalLink,
+  MoreVertical,
 } from "lucide-react";
 import { FaInstagram } from "react-icons/fa";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { GaleriItem, formatTanggalIndo, getSafeImageSrc } from "@/features/galeri/types";
 import { cn } from "@/lib/utils";
 
@@ -69,7 +78,7 @@ export function GaleriGridView({
         return (
           <Card
             key={item.id}
-            className="group relative border border-border/80 bg-card overflow-hidden transition-all duration-300 hover:border-primary/50 hover:shadow-lg flex flex-col h-full p-0 pt-0 gap-0"
+            className="group relative border border-border/80 bg-card overflow-hidden transition-colors duration-200 hover:border-primary/50 flex flex-col h-full p-0 pt-0 gap-0"
           >
             {/* 1. Media Thumbnail Container */}
             <div
@@ -173,98 +182,95 @@ export function GaleriGridView({
                 </div>
               )}
 
-              {/* 3. Action Buttons Footer */}
+              {/* 3. Action Footer (Menu ⋮ seragam seperti CMS FAQ) */}
               <div className="pt-3 border-t border-border/60 flex items-center justify-between gap-2">
-                {/* Left Quick Actions */}
-                <div className="flex items-center gap-1">
-                  {itemCanManage && (
-                    <>
-                      {/* Toggle Spotlight Button - Khusus Video */}
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        disabled={item.type !== "VIDEO" || item.status === "ARCHIVED"}
-                        onClick={() => onToggleFeatured(item.id)}
-                        title={
-                          item.type !== "VIDEO"
-                            ? "Hanya video yang dapat dijadikan spotlight utama"
-                            : item.status === "ARCHIVED"
-                              ? "Item yang diarsipkan tidak dapat dijadikan spotlight"
-                              : item.featured
-                                ? "Hapus dari Spotlight Utama"
-                                : "Jadikan Spotlight Utama"
-                        }
-                        className={cn(
-                          "size-8 rounded-lg transition-colors",
-                          item.type !== "VIDEO" || item.status === "ARCHIVED"
-                            ? "opacity-30 cursor-not-allowed text-muted-foreground"
-                            : item.featured
-                              ? "text-amber-500 hover:text-amber-600 bg-amber-500/10 cursor-pointer"
-                              : "text-muted-foreground hover:text-foreground cursor-pointer",
-                        )}
-                      >
-                        <Star
-                          className={cn(
-                            "size-4",
-                            item.featured && "fill-amber-500",
-                          )}
-                        />
-                      </Button>
+                <span className="text-[11px] text-muted-foreground">
+                  {item.featured ? "Spotlight Video" : item.type}
+                </span>
 
-                      {/* Toggle Status Button */}
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    render={
                       <Button
+                        type="button"
                         variant="ghost"
-                        size="icon"
-                        onClick={() => onToggleStatus(item.id)}
-                        title={
-                          item.status === "PUBLISHED"
-                            ? "Ubah jadi Draf"
-                            : item.status === "ARCHIVED"
-                              ? "Terbitkan dari Arsip"
-                              : "Terbitkan ke Publik"
-                        }
-                        className="size-8 rounded-lg text-muted-foreground hover:text-foreground cursor-pointer"
-                      >
-                        <Eye className="size-4" />
-                      </Button>
-                    </>
-                  )}
-
-                  {/* Detail Inspector Button */}
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => onInspect(item)}
-                    title="Buka Detail"
-                    className="size-8 rounded-lg text-muted-foreground hover:text-foreground cursor-pointer"
+                        size="icon-sm"
+                        aria-label={`Menu aksi galeri: ${item.title}`}
+                        className="size-7 shrink-0 cursor-pointer text-muted-foreground hover:text-foreground"
+                      />
+                    }
                   >
-                    <ExternalLink className="size-4" />
-                  </Button>
-                </div>
-
-                {/* Right Edit & Delete Buttons */}
-                {itemCanManage && (
-                  <div className="flex items-center gap-1">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => onEdit(item)}
-                      title="Edit Media"
-                      className="size-8 rounded-lg text-muted-foreground hover:text-primary cursor-pointer"
+                    <MoreVertical className="size-4" aria-hidden="true" />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent
+                    align="end"
+                    sideOffset={6}
+                    className="min-w-44"
+                  >
+                    <DropdownMenuItem
+                      className="cursor-pointer"
+                      onClick={() => onInspect(item)}
                     >
-                      <Edit2 className="size-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => onDelete(item.id)}
-                      title="Hapus Media"
-                      className="size-8 rounded-lg text-muted-foreground hover:text-rose-600 cursor-pointer"
-                    >
-                      <Trash2 className="size-4" />
-                    </Button>
-                  </div>
-                )}
+                      <Eye className="size-4 shrink-0" />
+                      <span>Pratinjau Detail</span>
+                    </DropdownMenuItem>
+                    {itemCanManage && (
+                      <>
+                        <DropdownMenuItem
+                          className="cursor-pointer"
+                          onClick={() => onEdit(item)}
+                        >
+                          <Edit2 className="size-4 shrink-0" />
+                          <span>Edit Media</span>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          className="cursor-pointer"
+                          onClick={() => onToggleStatus(item.id)}
+                        >
+                          {item.status === "PUBLISHED" ? (
+                            <EyeOff className="size-4 shrink-0" />
+                          ) : (
+                            <Globe className="size-4 shrink-0" />
+                          )}
+                          <span>
+                            {item.status === "PUBLISHED"
+                              ? "Ubah ke Draft"
+                              : item.status === "ARCHIVED"
+                                ? "Terbitkan dari Arsip"
+                                : "Publikasikan"}
+                          </span>
+                        </DropdownMenuItem>
+                        {item.type === "VIDEO" && item.status !== "ARCHIVED" && (
+                          <DropdownMenuItem
+                            className="cursor-pointer"
+                            onClick={() => onToggleFeatured(item.id)}
+                          >
+                            <Star
+                              className={cn(
+                                "size-4 shrink-0",
+                                item.featured && "fill-amber-500 text-amber-500",
+                              )}
+                            />
+                            <span>
+                              {item.featured
+                                ? "Hapus Spotlight"
+                                : "Jadikan Spotlight"}
+                            </span>
+                          </DropdownMenuItem>
+                        )}
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                          variant="destructive"
+                          className="cursor-pointer"
+                          onClick={() => onDelete(item.id)}
+                        >
+                          <Trash2 className="size-4 shrink-0" />
+                          <span>Hapus Media</span>
+                        </DropdownMenuItem>
+                      </>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
             </div>
           </Card>

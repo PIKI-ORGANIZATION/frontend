@@ -12,11 +12,19 @@ import {
   ShieldCheck,
   Building2,
   Info,
+  MoreVertical,
 } from "lucide-react";
 import { SkeletonTableRows } from "@/components/ui/skeleton-presets";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Table,
   TableBody,
@@ -186,7 +194,7 @@ export function DpdTab({ masterProvinsi, cabangList, access }: DpdTabProps) {
       )}
 
       {/* 2. Data Table */}
-      <div className="rounded-lg border border-border bg-card overflow-hidden shadow-xs">
+      <div className="rounded-lg border border-border bg-card overflow-hidden">
         <Table>
           <TableHeader className="bg-muted/40">
             <TableRow>
@@ -271,43 +279,61 @@ export function DpdTab({ masterProvinsi, cabangList, access }: DpdTabProps) {
                   </TableCell>
                   {hasAnyAction && (
                     <TableCell className="py-4 px-4 text-right">
-                      <div className="flex items-center justify-end gap-1.5">
-                        {access.canManageCabangLink && (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 text-muted-foreground hover:text-foreground"
-                            onClick={() => handleOpenLink(item)}
-                            title="Tautkan Profil Cabang"
+                      <div className="flex items-center justify-end">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger
+                            render={
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon-sm"
+                                aria-label={`Menu aksi DPD: ${item.dpd}`}
+                                className="size-7 shrink-0 cursor-pointer text-muted-foreground hover:text-foreground"
+                              />
+                            }
                           >
-                            <Link2 className="w-4 h-4 text-primary" />
-                          </Button>
-                        )}
-                        {access.canEditDpd && (
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="icon"
-                            className="h-8 w-8"
-                            onClick={() => handleOpenEdit(item)}
-                            title="Edit DPD"
+                            <MoreVertical className="size-4" aria-hidden="true" />
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent
+                            align="end"
+                            sideOffset={6}
+                            className="min-w-44"
                           >
-                            <Edit2 className="w-4 h-4" />
-                          </Button>
-                        )}
-                        {access.canDeleteDpd && (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 text-destructive hover:bg-destructive/10"
-                            onClick={() => handleDelete(item)}
-                            title="Nonaktifkan DPD"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
-                        )}
+                            {access.canManageCabangLink && (
+                              <DropdownMenuItem
+                                className="cursor-pointer"
+                                onClick={() => handleOpenLink(item)}
+                              >
+                                <Link2 className="size-4 shrink-0" />
+                                <span>Tautkan Profil Cabang</span>
+                              </DropdownMenuItem>
+                            )}
+                            {access.canEditDpd && (
+                              <DropdownMenuItem
+                                className="cursor-pointer"
+                                onClick={() => handleOpenEdit(item)}
+                              >
+                                <Edit2 className="size-4 shrink-0" />
+                                <span>Edit DPD</span>
+                              </DropdownMenuItem>
+                            )}
+                            {access.canDeleteDpd && (
+                              <>
+                                {(access.canManageCabangLink || access.canEditDpd) && (
+                                  <DropdownMenuSeparator />
+                                )}
+                                <DropdownMenuItem
+                                  variant="destructive"
+                                  className="cursor-pointer"
+                                  onClick={() => handleDelete(item)}
+                                >
+                                  <Trash2 className="size-4 shrink-0" />
+                                  <span>Nonaktifkan DPD</span>
+                                </DropdownMenuItem>
+                              </>
+                            )}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </div>
                     </TableCell>
                   )}

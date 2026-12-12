@@ -155,14 +155,12 @@ export default function WilayahDanCabangPage() {
   // 0b. Unlinked Admin State (Belum ditautkan ke Cabang / DPD / DPC)
   if (access.scope === "UNLINKED") {
     return (
-      <div className="space-y-6 py-4 sm:py-6 lg:py-8 max-w-7xl mx-auto px-4 sm:px-6">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-border/70 pb-5">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-                Manajemen Wilayah &amp; Cabang
-              </h1>
-            </div>
+      <div className="py-4 sm:py-6 lg:py-8 max-w-7xl mx-auto space-y-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h1 className="text-lg font-bold tracking-tight text-foreground sm:text-2xl">
+              Manajemen Wilayah &amp; Cabang
+            </h1>
           </div>
         </div>
 
@@ -195,25 +193,25 @@ export default function WilayahDanCabangPage() {
   const scopeMeta = SCOPE_META[access.scope];
 
   return (
-    <div className="space-y-6 py-4 sm:py-6 lg:py-8 max-w-7xl mx-auto px-4 sm:px-6">
+    <div className="py-4 sm:py-6 lg:py-8 max-w-7xl mx-auto space-y-4">
       {/* 1. Page Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-border/70 pb-5">
-        <div className="space-y-1.5">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-lg font-bold tracking-tight text-foreground sm:text-2xl">
               Manajemen Wilayah &amp; Cabang
             </h1>
             <Badge
               variant="outline"
               className={cn(
-                "text-xs font-medium px-2.5 py-0.5 rounded-md",
+                "text-[11px] font-medium px-2 py-0.5 rounded-md",
                 scopeMeta.badgeClass,
               )}
             >
               {scopeMeta.badge}
             </Badge>
           </div>
-          <p className="text-sm text-muted-foreground leading-relaxed">
+          <p className="mt-0.5 text-sm text-muted-foreground">
             {scopeMeta.description}
           </p>
         </div>
@@ -221,7 +219,7 @@ export default function WilayahDanCabangPage() {
 
       {/* 2. Navigation Tabs (Tampil bila akun memiliki > 1 tab sesuai cakupan wilayah) */}
       {availableTabs.length > 1 && (
-        <div className="flex items-center overflow-x-auto pb-1 max-w-full">
+        <div className="flex items-center overflow-x-auto pt-2 sm:pt-3 pb-1 max-w-full">
           <div
             role="tablist"
             aria-label="Filter Wilayah dan Cabang"

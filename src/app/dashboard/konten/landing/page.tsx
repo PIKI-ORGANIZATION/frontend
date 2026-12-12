@@ -90,7 +90,9 @@ export default function CmsLandingPage() {
     return list;
   }, [access.canManagePageSettings, historyEvents.length]);
 
-  const currentTab = tabs.some((t) => t.id === activeTab) ? activeTab : "history";
+  const currentTab = tabs.some((t) => t.id === activeTab)
+    ? activeTab
+    : "history";
 
   if (!isReady) {
     return (
@@ -113,31 +115,20 @@ export default function CmsLandingPage() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 py-4 sm:py-6 lg:py-8">
+    <div className="py-4 sm:py-6 lg:py-8 max-w-7xl mx-auto space-y-4">
       {/* 1. Page Header */}
-      <div className="flex flex-col gap-4 border-b border-border/70 pb-5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-start gap-3">
-          <div className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
-            <Globe className="size-4" aria-hidden="true" />
-          </div>
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-                CMS Landing Page
-              </h1>
-              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
-                <CheckCircle2 className="size-3" aria-hidden="true" />
-                Terhubung Server
-              </span>
-            </div>
-            <p className="text-xs leading-relaxed text-muted-foreground md:text-sm">
-              Kelola teks hero banner, profil pengantar, visi misi, dan linimasa
-              sejarah yang tampil pada beranda publik PIKI.
-            </p>
-          </div>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-lg font-bold tracking-tight text-foreground sm:text-2xl">
+            CMS Landing Page
+          </h1>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            Kelola teks hero banner, profil pengantar, visi misi, dan linimasa
+            sejarah yang tampil pada beranda publik PIKI.
+          </p>
         </div>
 
-        <div className="flex items-center gap-2 self-start sm:self-center">
+        <div className="flex items-center gap-2 self-start sm:self-auto">
           <Link
             href="/"
             target="_blank"
@@ -154,7 +145,7 @@ export default function CmsLandingPage() {
       </div>
 
       {/* 2. Mini Stats & Tab Navigation Row */}
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-3 pt-2 sm:pt-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex max-w-full items-center overflow-x-auto pb-1 lg:pb-0">
           <div
             role="tablist"
@@ -209,21 +200,30 @@ export default function CmsLandingPage() {
         {/* Ringkasan Cepat Sejarah */}
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           <span className="inline-flex items-center gap-1.5 rounded-lg border border-border/70 bg-card px-2.5 py-1.5">
-            <span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />
+            <span
+              className="size-1.5 rounded-full bg-primary"
+              aria-hidden="true"
+            />
             <span>Total</span>
             <strong className="font-mono tabular-nums text-foreground">
               {historyStats.total}
             </strong>
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-lg border border-border/70 bg-card px-2.5 py-1.5">
-            <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+            <span
+              className="size-1.5 rounded-full bg-emerald-500"
+              aria-hidden="true"
+            />
             <span>Tayang</span>
             <strong className="font-mono tabular-nums text-foreground">
               {historyStats.published}
             </strong>
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-lg border border-border/70 bg-card px-2.5 py-1.5">
-            <span className="size-1.5 rounded-full bg-amber-500" aria-hidden="true" />
+            <span
+              className="size-1.5 rounded-full bg-amber-500"
+              aria-hidden="true"
+            />
             <span>Draf</span>
             <strong className="font-mono tabular-nums text-foreground">
               {historyStats.draft}

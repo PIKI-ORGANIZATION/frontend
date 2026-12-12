@@ -189,7 +189,7 @@ export default function FaqCMSPage() {
               setEditorOpen(true);
             }}
             disabled={access.isUnlinkedBranchAdmin}
-            className="shrink-0 cursor-pointer self-start sm:self-auto"
+            className="shrink-0 cursor-pointer py-5 self-start sm:self-auto"
           >
             <Plus className="mr-1.5 size-4" />
             <span>Tambah FAQ</span>

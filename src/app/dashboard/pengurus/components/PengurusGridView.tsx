@@ -4,8 +4,15 @@ import React from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { PengurusItem } from "@/features/pengurus/types";
-import { Eye, EyeOff, Edit2, Trash2, Users } from "lucide-react";
+import { Eye, EyeOff, Edit2, Trash2, Users, MoreVertical } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 function getInitials(name: string) {
@@ -182,44 +189,58 @@ export function PengurusGridView({
                 )}
               </button>
 
-              <div className="flex items-center gap-1">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onSelect(item);
-                  }}
-                  aria-label={`Lihat detail ${item.nama}`}
-                  title="Buka panel pratinjau & detail"
-                  className="h-7 w-7 p-0 text-muted-foreground hover:text-primary hover:bg-primary/10 cursor-pointer"
-                >
-                  <Eye className="w-3.5 h-3.5" />
-                </Button>
-                {itemCanManage && (
-                  <>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={(e) => onEdit(item, e)}
-                      aria-label={`Ubah data ${item.nama}`}
-                      title="Ubah data pengurus"
-                      className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
+              <div
+                className="flex items-center"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    render={
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={`Menu aksi pengurus: ${item.nama}`}
+                        className="size-7 shrink-0 cursor-pointer text-muted-foreground hover:text-foreground"
+                      />
+                    }
+                  >
+                    <MoreVertical className="size-4" aria-hidden="true" />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent
+                    align="end"
+                    sideOffset={6}
+                    className="min-w-44"
+                  >
+                    <DropdownMenuItem
+                      className="cursor-pointer"
+                      onClick={() => onSelect(item)}
                     >
-                      <Edit2 className="w-3.5 h-3.5" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={(e) => onDelete(item.id, e)}
-                      aria-label={`Hapus ${item.nama}`}
-                      title="Hapus pengurus"
-                      className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10 cursor-pointer"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </Button>
-                  </>
-                )}
+                      <Eye className="size-4 shrink-0" />
+                      <span>Lihat Detail</span>
+                    </DropdownMenuItem>
+                    {itemCanManage && (
+                      <>
+                        <DropdownMenuItem
+                          className="cursor-pointer"
+                          onClick={(e) => onEdit(item, e)}
+                        >
+                          <Edit2 className="size-4 shrink-0" />
+                          <span>Edit Pengurus</span>
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                          variant="destructive"
+                          className="cursor-pointer"
+                          onClick={(e) => onDelete(item.id, e)}
+                        >
+                          <Trash2 className="size-4 shrink-0" />
+                          <span>Hapus</span>
+                        </DropdownMenuItem>
+                      </>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
             </div>
           </div>

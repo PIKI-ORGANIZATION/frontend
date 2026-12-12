@@ -6,6 +6,7 @@ import { HistoryEvent } from "../types";
 import { HistoryEditorDialog } from "./HistoryEditorDialog";
 import { HistoryPreviewCard } from "./HistoryPreviewCard";
 import { Input } from "@/components/ui/input";
+import { SearchInput } from "@/components/ui/search-input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { SearchableSelect } from "@/components/ui/searchable-select";
@@ -18,6 +19,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
   Search,
   Plus,
   Edit2,
@@ -29,6 +37,7 @@ import {
   Archive,
   AlertCircle,
   Building2,
+  MoreVertical,
 } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useSejarah } from "@/features/sejarah/hooks/useSejarah";
@@ -229,55 +238,56 @@ export function HistoryTab({
   return (
     <div className="space-y-4">
       {/* 1. Header Toolbar */}
-      <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
-        <div className="flex flex-1 items-center gap-2 max-w-md">
-          <div className="relative flex-1">
-            <Search className="w-3.5 h-3.5 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
-            <Input
+      <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-1 flex-col gap-2 sm:flex-row sm:items-center min-w-0">
+          <div className="min-w-0 flex-1 sm:max-w-md">
+            <SearchInput
               placeholder="Cari tahun, peristiwa, kata kunci..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-8"
+              onClear={() => setSearch("")}
             />
           </div>
 
-          <div className="w-40 shrink-0">
-            <Select
-              value={statusFilter}
-              onValueChange={(val) => {
-                if (val)
-                  setStatusFilter(
-                    val as "ALL" | "PUBLISHED" | "DRAFT" | "ARCHIVED",
-                  );
-              }}
-            >
-              <SelectTrigger>
-                <SlidersHorizontal className="w-3 h-3 text-muted-foreground mr-1 shrink-0" />
-                <SelectValue placeholder="Status" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="ALL">Semua</SelectItem>
-                <SelectItem value="PUBLISHED">Published</SelectItem>
-                <SelectItem value="DRAFT">Draft</SelectItem>
-                <SelectItem value="ARCHIVED">Archived</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          {access.canSelectCabang && (
-            <div className="w-52 shrink-0">
-              <SearchableSelect
-                value={selectedCabang}
-                onValueChange={setSelectedCabang}
-                options={cabangSelectOptions}
-                placeholder="Semua Wilayah"
-                searchPlaceholder="Cari wilayah / cabang..."
-                emptyMessage="Wilayah tidak ditemukan."
-                icon={<Building2 className="size-3.5 text-muted-foreground" />}
-                triggerClassName="h-9 rounded-sm px-3 dark:bg-input/30 dark:hover:bg-input/50"
-              />
+          <div className="flex items-center gap-2">
+            <div className="w-36 sm:w-40 shrink-0">
+              <Select
+                value={statusFilter}
+                onValueChange={(val) => {
+                  if (val)
+                    setStatusFilter(
+                      val as "ALL" | "PUBLISHED" | "DRAFT" | "ARCHIVED",
+                    );
+                }}
+              >
+                <SelectTrigger className="w-full">
+                  <SlidersHorizontal className="w-3 h-3 text-muted-foreground mr-1 shrink-0" />
+                  <SelectValue placeholder="Status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="ALL">Semua</SelectItem>
+                  <SelectItem value="PUBLISHED">Published</SelectItem>
+                  <SelectItem value="DRAFT">Draft</SelectItem>
+                  <SelectItem value="ARCHIVED">Archived</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
-          )}
+
+            {access.canSelectCabang && (
+              <div className="min-w-0 flex-1 sm:w-52 sm:flex-none shrink-0">
+                <SearchableSelect
+                  value={selectedCabang}
+                  onValueChange={setSelectedCabang}
+                  options={cabangSelectOptions}
+                  placeholder="Semua Wilayah"
+                  searchPlaceholder="Cari wilayah / cabang..."
+                  emptyMessage="Wilayah tidak ditemukan."
+                  icon={<Building2 className="size-3.5 text-muted-foreground" />}
+                  triggerClassName="h-9 rounded-sm px-3 dark:bg-input/30 dark:hover:bg-input/50"
+                />
+              </div>
+            )}
+          </div>
         </div>
 
         {canManage && (
@@ -285,10 +295,10 @@ export function HistoryTab({
             onClick={handleOpenAdd}
             size="sm"
             disabled={access.isUnlinkedBranchAdmin}
-            className="cursor-pointer"
+            className="shrink-0 cursor-pointer self-start lg:self-auto"
           >
-            <Plus className="w-3.5 h-3.5" />
-            Tambah Sejarah
+            <Plus className="mr-1.5 size-4" />
+            <span>Tambah Sejarah</span>
           </Button>
         )}
       </div>
@@ -314,7 +324,7 @@ export function HistoryTab({
       {/* 2. Content Layout: Data Table + Live Preview */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Kolom Kiri: Tabel Peristiwa (lg:col-span-8) */}
-        <div className="lg:col-span-8 rounded-xl border border-border/80 bg-card overflow-hidden shadow-xs">
+        <div className="lg:col-span-8 rounded-xl border border-border/80 bg-card overflow-hidden">
           <div className="p-4 border-b border-border/70 flex items-center justify-between text-xs md:text-sm font-medium text-muted-foreground bg-muted/20">
             <span>
               Menampilkan{" "}
@@ -422,81 +432,72 @@ export function HistoryTab({
 
                     {/* Aksi Baris */}
                     {itemCanManage && (
-                      <div className="flex items-center gap-1.5 self-end sm:self-center shrink-0">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-sm"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleToggleStatus(item);
-                          }}
-                          aria-label={
-                            item.status === "PUBLISHED"
-                              ? `Jadikan draf ${item.title}`
-                              : `Tayangkan ${item.title}`
-                          }
-                          title={
-                            item.status === "PUBLISHED"
-                              ? "Jadikan Draf"
-                              : "Tayangkan ke Landing Page"
-                          }
-                        >
-                          <CheckCircle2
-                            className={`w-3.5 h-3.5 ${
-                              item.status === "PUBLISHED"
-                                ? "text-emerald-500"
-                                : "text-muted-foreground/50"
-                            }`}
-                          />
-                        </Button>
-
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="icon-sm"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleOpenEdit(item);
-                          }}
-                          aria-label={`Edit ${item.title}`}
-                          title="Edit Peristiwa"
-                        >
-                          <Edit2 className="w-3.5 h-3.5" />
-                        </Button>
-
-                        {item.status !== "ARCHIVED" && (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon-sm"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleArchive(item);
-                            }}
-                            aria-label={`Arsipkan ${item.title}`}
-                            title="Arsipkan Peristiwa"
+                      <div
+                        className="flex items-center self-end sm:self-center shrink-0"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <DropdownMenu>
+                          <DropdownMenuTrigger
+                            render={
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon-sm"
+                                aria-label={`Menu aksi peristiwa: ${item.title}`}
+                                className="size-7 shrink-0 cursor-pointer text-muted-foreground hover:text-foreground"
+                              />
+                            }
                           >
-                            <Archive className="w-3.5 h-3.5 text-muted-foreground" />
-                          </Button>
-                        )}
-
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-sm"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setDeletingTarget({
-                              id: item.id,
-                              title: item.title,
-                            });
-                          }}
-                          aria-label={`Hapus ${item.title}`}
-                          title="Hapus Peristiwa"
-                        >
-                          <Trash2 className="w-3.5 h-3.5 text-red-500" />
-                        </Button>
+                            <MoreVertical className="size-4" aria-hidden="true" />
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent
+                            align="end"
+                            sideOffset={6}
+                            className="min-w-44"
+                          >
+                            <DropdownMenuItem
+                              className="cursor-pointer"
+                              onClick={() => handleOpenEdit(item)}
+                            >
+                              <Edit2 className="size-4 shrink-0" />
+                              <span>Edit Peristiwa</span>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              className="cursor-pointer"
+                              onClick={() => handleToggleStatus(item)}
+                            >
+                              <CheckCircle2 className="size-4 shrink-0" />
+                              <span>
+                                {item.status === "PUBLISHED"
+                                  ? "Jadikan Draf"
+                                  : "Tayangkan"}
+                              </span>
+                            </DropdownMenuItem>
+                            {item.status !== "ARCHIVED" && (
+                              <DropdownMenuItem
+                                className="cursor-pointer"
+                                onClick={() => handleArchive(item)}
+                              >
+                                <Archive className="size-4 shrink-0" />
+                                <span>Arsipkan</span>
+                              </DropdownMenuItem>
+                            )}
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              variant="destructive"
+                              className="cursor-pointer"
+                              onClick={() =>
+                                setDeletingTarget({
+                                  id: item.id,
+                                  title: item.title,
+                                })
+                              }
+                            >
+                              <Trash2 className="size-4 shrink-0" />
+                              <span>Hapus</span>
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </div>
                     )}
                   </div>

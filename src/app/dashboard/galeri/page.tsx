@@ -258,37 +258,36 @@ export default function GaleriCMSPage() {
   }
 
   return (
-    <div className="space-y-6 py-4 sm:py-6 lg:py-8 max-w-7xl mx-auto">
+    <div className="py-4 sm:py-6 lg:py-8 max-w-7xl mx-auto space-y-4">
       {/* 1. Header Page & Actions */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-8">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+            <h1 className="text-lg font-bold tracking-tight text-foreground sm:text-2xl">
               CMS Galeri &amp; Dokumentasi Kegiatan
             </h1>
             {!access.canManage && (
-              <Badge variant="secondary" className="text-xs font-medium">
+              <Badge variant="secondary" className="text-[11px] font-medium">
                 Mode Baca Saja
               </Badge>
             )}
           </div>
-          <p className="text-xs sm:text-sm text-muted-foreground mt-1">
+          <p className="mt-0.5 text-sm text-muted-foreground">
             Kelola dokumentasi arsip foto kegiatan, rekaman liputan video
             (hingga 50MB), dan postingan media sosial PIKI.
           </p>
         </div>
 
         {access.canManage && (
-          <div className="flex items-center gap-2.5 shrink-0">
-            <Button
-              onClick={handleOpenAdd}
-              disabled={access.isUnlinkedBranchAdmin}
-              className="cursor-pointer"
-            >
-              <Plus className="size-4 mr-2" />
-              <span>Tambah Dokumentasi</span>
-            </Button>
-          </div>
+          <Button
+            size="sm"
+            onClick={handleOpenAdd}
+            disabled={access.isUnlinkedBranchAdmin}
+            className="shrink-0 cursor-pointer py-5 self-start sm:self-auto"
+          >
+            <Plus className="mr-1.5 size-4" />
+            <span>Tambah Dokumentasi</span>
+          </Button>
         )}
       </div>
 
@@ -308,7 +307,7 @@ export default function GaleriCMSPage() {
       )}
 
       {/* 3. Toolbar: Media Type Tabs, Search, Popover Filters & View Switcher */}
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-3 pt-2 sm:pt-3">
         {/* Category Tabs (Segmented Control Track per StyleGuide & CMS Pengurus) */}
         <div className="flex items-center overflow-x-auto pb-1 max-w-full">
           <div

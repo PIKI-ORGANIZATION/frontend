@@ -63,12 +63,12 @@ export function DashboardFeature() {
     Math.max(0, totalAnggota - pendingVerifikasi);
 
   return (
-    <div className="space-y-6">
+    <div className="py-4 sm:py-6 lg:py-8 max-w-7xl mx-auto space-y-4">
       {/* 1. Header & Quick Actions */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border/60 pb-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-lg font-bold tracking-tight text-foreground sm:text-2xl">
               Satu Data PIKI
             </h1>
             <Badge
@@ -79,19 +79,19 @@ export function DashboardFeature() {
               {scopeBadgeLabel}
             </Badge>
           </div>
-          <p className="text-xs sm:text-sm text-muted-foreground">
+          <p className="mt-0.5 text-sm text-muted-foreground">
             Pusat analitik eksekutif, sebaran keanggotaan wilayah, dan manajemen
             KTA digital DPP PIKI.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 self-start sm:self-auto">
           <Button
             variant="ghost"
             size="sm"
             onClick={() => refetchStats()}
             disabled={isRefetching}
-            className="text-xs gap-1.5 text-muted-foreground hover:text-foreground"
+            className="text-xs gap-1.5 text-muted-foreground hover:text-foreground cursor-pointer"
           >
             <RotateCcw
               className={`h-3.5 w-3.5 ${isRefetching ? "animate-spin" : ""}`}

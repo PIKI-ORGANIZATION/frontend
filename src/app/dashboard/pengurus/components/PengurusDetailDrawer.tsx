@@ -292,7 +292,7 @@ export function PengurusDetailDrawer({
             {/* Hero Profile: Portrait Image & Typography */}
             <div className="flex flex-col sm:flex-row items-start gap-5 sm:gap-6">
               {/* Featured Portrait Photo */}
-              <div className="w-36 sm:w-44 aspect-[3/4] rounded-xl overflow-hidden relative shrink-0 border border-border/80 shadow-xs bg-muted">
+              <div className="w-36 sm:w-44 aspect-[3/4] rounded-xl overflow-hidden relative shrink-0 border border-border/80 bg-muted">
                 {activeMember.foto ? (
                   <Image
                     src={activeMember.foto}
@@ -386,7 +386,7 @@ export function PengurusDetailDrawer({
               <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 Profil &amp; Rekam Jejak
               </h4>
-              <div className="rounded-xl p-4 sm:p-5 border border-border/80 bg-card shadow-2xs">
+              <div className="rounded-xl p-4 sm:p-5 border border-border/80 bg-card">
                 <p className="text-sm leading-relaxed text-foreground/90 whitespace-pre-line">
                   {activeMember.deskripsi ||
                     "Pengurus resmi Dewan Pimpinan Pusat Persatuan Inteligensia Kristen Indonesia (PIKI) yang aktif berkontribusi dalam perumusan kebijakan, pengabdian masyarakat, dan pengembangan keilmuan nasional."}

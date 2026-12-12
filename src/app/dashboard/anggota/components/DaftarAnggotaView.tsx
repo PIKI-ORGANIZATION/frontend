@@ -1,16 +1,20 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useCallback } from "react";
 import {
   ColumnDef,
+  SortingState,
   flexRender,
   getCoreRowModel,
+  getSortedRowModel,
   useReactTable,
   VisibilityState,
 } from "@tanstack/react-table";
+import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import {
   Table,
   TableBody,
@@ -26,16 +30,30 @@ import {
   DataTableFacetedFilter,
 } from "@/components/data-table";
 import { useGetDaftarAnggota, AnggotaItem } from "@/hooks/api/useAnggota";
+import { useCabangList } from "@/features/wilayah/hooks/useWilayah";
 import { useDebounce } from "@/hooks/useDebounce";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { apiFetch } from "@/lib/api";
+import { exportAnggotaToCsv } from "@/lib/export-anggota-csv";
 import { canAccessDashboardPath } from "@/lib/rbac";
+import { collatorSortFn, dateSortFn } from "@/lib/table-sorting";
 import { AccessDeniedState } from "@/components/dashboard/AccessDeniedState";
 import { AnggotaDetailModal } from "./AnggotaDetailModal";
 import {
   SkeletonTablePage,
   SkeletonTableRows,
 } from "@/components/ui/skeleton-presets";
-import { Eye, Mail, Phone, CreditCard, ShieldCheck } from "lucide-react";
+import {
+  Eye,
+  Mail,
+  Phone,
+  CreditCard,
+  ShieldCheck,
+  Building2,
+  Download,
+  Loader2,
+  X,
+} from "lucide-react";
 import { format } from "date-fns";
 import { id as localeId } from "date-fns/locale";
 
@@ -48,18 +66,41 @@ export function DaftarAnggotaView() {
   );
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-  const [rowSelection, setRowSelection] = useState({});
+  const [selectedCabang, setSelectedCabang] = useState<string>("ALL");
+  const [sorting, setSorting] = useState<SortingState>([]);
+  const [rowSelection, setRowSelection] = useState<Record<string, boolean>>({});
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
   const [statusFilter, setStatusFilter] = useState<Set<string>>(new Set());
+  const [isExportingAll, setIsExportingAll] = useState(false);
+
+  const canFilterCabang = Boolean(user && user.tingkat !== "DPC");
+  const { data: cabangList = [] } = useCabangList({
+    pageSize: 500,
+    enabled: isReady && canView && canFilterCabang,
+  });
+
+  const cabangSelectOptions = useMemo(
+    () => [
+      { value: "ALL", label: "Semua Wilayah" },
+      ...cabangList.map((c) => ({
+        value: c.uuid,
+        label: c.namaCabang,
+      })),
+    ],
+    [cabangList],
+  );
+
+  const selectedCabangLabel = useMemo(() => {
+    if (canFilterCabang && selectedCabang !== "ALL") {
+      return cabangList.find((c) => c.uuid === selectedCabang)?.namaCabang;
+    }
+    if (user?.tingkat === "DPC" && user.cabang) {
+      return user.cabang;
+    }
+    return undefined;
+  }, [canFilterCabang, selectedCabang, cabangList, user]);
 
   const debouncedSearch = useDebounce(searchTerm, 500);
-
-  // Reset pagination ke halaman 1 saat pencarian berubah
-  const [prevSearch, setPrevSearch] = useState(debouncedSearch);
-  if (debouncedSearch !== prevSearch) {
-    setPrevSearch(debouncedSearch);
-    setCurrentPage(1);
-  }
 
   // Convert statusFilter Set to single param for backend API
   const statusKtaParam = useMemo(() => {
@@ -69,9 +110,21 @@ export function DaftarAnggotaView() {
     return undefined;
   }, [statusFilter]);
 
+  const activeCabangParam =
+    canFilterCabang && selectedCabang !== "ALL" ? selectedCabang : undefined;
+
+  // Reset pagination & seleksi saat pencarian berubah
+  const [prevSearch, setPrevSearch] = useState(debouncedSearch);
+  if (debouncedSearch !== prevSearch) {
+    setPrevSearch(debouncedSearch);
+    setCurrentPage(1);
+    setRowSelection({});
+  }
+
   const { data, isLoading, error } = useGetDaftarAnggota(
     {
       search: debouncedSearch,
+      cabangUuid: activeCabangParam,
       statusKta: statusKtaParam,
       currentPage,
       pageSize,
@@ -79,7 +132,7 @@ export function DaftarAnggotaView() {
     { enabled: isReady && canView },
   );
 
-  const anggotaList = data?.data || [];
+  const anggotaList = useMemo(() => data?.data || [], [data?.data]);
   const pagination = data?.pagination;
 
   // Definisi Kolom TanStack Table (Modern Shadcn Admin Style)
@@ -111,6 +164,7 @@ export function DaftarAnggotaView() {
       },
       {
         accessorKey: "namaLengkap",
+        sortingFn: collatorSortFn,
         header: ({ column }) => (
           <DataTableColumnHeader column={column} title="Anggota" />
         ),
@@ -152,6 +206,7 @@ export function DaftarAnggotaView() {
       },
       {
         accessorKey: "noKta",
+        sortingFn: collatorSortFn,
         header: ({ column }) => (
           <DataTableColumnHeader column={column} title="No. KTA" />
         ),
@@ -173,7 +228,13 @@ export function DaftarAnggotaView() {
         },
       },
       {
-        accessorKey: "cabang",
+        id: "cabang",
+        accessorFn: (row) =>
+          row.cabang?.namaCabang ||
+          row.akun?.registrasiList?.dpc ||
+          row.kotaDomisili ||
+          "",
+        sortingFn: collatorSortFn,
         header: ({ column }) => (
           <DataTableColumnHeader column={column} title="Wilayah / Cabang" />
         ),
@@ -203,6 +264,7 @@ export function DaftarAnggotaView() {
       },
       {
         accessorKey: "statusKta",
+        sortingFn: collatorSortFn,
         header: ({ column }) => (
           <DataTableColumnHeader column={column} title="Status KTA" />
         ),
@@ -231,7 +293,9 @@ export function DaftarAnggotaView() {
         },
       },
       {
-        accessorKey: "insert_at",
+        id: "insert_at",
+        accessorFn: (row) => row.insert_at || row.created_at || "",
+        sortingFn: dateSortFn,
         header: ({ column }) => (
           <DataTableColumnHeader column={column} title="Terdaftar" />
         ),
@@ -281,6 +345,7 @@ export function DaftarAnggotaView() {
   const table = useReactTable({
     data: anggotaList,
     columns,
+    getRowId: (row) => row.uuid,
     manualPagination: true,
     pageCount: pagination?.totalPages ?? 1,
     state: {
@@ -288,13 +353,16 @@ export function DaftarAnggotaView() {
         pageIndex: currentPage - 1,
         pageSize,
       },
+      sorting,
       columnVisibility,
       rowSelection,
     },
     enableRowSelection: true,
+    onSortingChange: setSorting,
     onRowSelectionChange: setRowSelection,
     onColumnVisibilityChange: setColumnVisibility,
     getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel(),
     onPaginationChange: (updater) => {
       const nextPagination =
         typeof updater === "function"
@@ -302,8 +370,88 @@ export function DaftarAnggotaView() {
           : updater;
       setCurrentPage(nextPagination.pageIndex + 1);
       setPageSize(nextPagination.pageSize);
+      setRowSelection({});
     },
   });
+
+  const selectedRows = table.getSelectedRowModel().rows;
+  const selectedCount = selectedRows.length;
+
+  const activeSortAnnouncement = useMemo(() => {
+    const active = sorting[0];
+    if (!active) return "";
+    const labels: Record<string, string> = {
+      namaLengkap: "Anggota",
+      noKta: "No. KTA",
+      cabang: "Wilayah / Cabang",
+      statusKta: "Status KTA",
+      insert_at: "Terdaftar",
+    };
+    const label = labels[active.id] ?? active.id;
+    const dir = active.desc ? "turun" : "naik";
+    return `Tabel diurutkan berdasarkan ${label} secara ${dir}, ${anggotaList.length} baris.`;
+  }, [sorting, anggotaList.length]);
+
+  const handleExportSelected = useCallback(() => {
+    const records = selectedRows.map((r) => r.original);
+    if (records.length === 0) {
+      toast.info("Pilih minimal satu anggota untuk diekspor.");
+      return;
+    }
+    const filename = exportAnggotaToCsv(records, {
+      cabangLabel: selectedCabangLabel,
+      isSelectedOnly: true,
+    });
+    toast.success(`${records.length} data anggota terpilih diekspor (${filename}).`);
+  }, [selectedRows, selectedCabangLabel]);
+
+  const handleExportFilteredAll = useCallback(async () => {
+    try {
+      setIsExportingAll(true);
+      const batchSize = 500;
+      const allRecords: AnggotaItem[] = [];
+      let page = 1;
+      let totalPages = 1;
+
+      do {
+        const queryParams = new URLSearchParams();
+        if (debouncedSearch) queryParams.append("search", debouncedSearch);
+        if (activeCabangParam)
+          queryParams.append("cabangUuid", activeCabangParam);
+        if (statusKtaParam) queryParams.append("statusKta", statusKtaParam);
+        queryParams.append("currentPage", String(page));
+        queryParams.append("pageSize", String(batchSize));
+
+        const res = await apiFetch<{
+          success: boolean;
+          data: AnggotaItem[];
+          pagination?: { totalPages?: number };
+        }>(`/anggotas/?${queryParams.toString()}`);
+
+        const items = res.data || [];
+        allRecords.push(...items);
+        totalPages = res.pagination?.totalPages ?? 1;
+        page += 1;
+      } while (page <= totalPages && page <= 20);
+
+      if (allRecords.length === 0) {
+        toast.info("Tidak ada data anggota yang cocok dengan filter saat ini.");
+        return;
+      }
+
+      const filename = exportAnggotaToCsv(allRecords, {
+        cabangLabel: selectedCabangLabel,
+        isSelectedOnly: false,
+      });
+      toast.success(`${allRecords.length} data anggota berhasil diekspor (${filename}).`);
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Gagal mengekspor data anggota.",
+      );
+    } finally {
+      setIsExportingAll(false);
+    }
+  }, [debouncedSearch, activeCabangParam, statusKtaParam, selectedCabangLabel]);
 
   const statusOptions = [
     { label: "Aktif", value: "ACTIVE" },
@@ -316,7 +464,7 @@ export function DaftarAnggotaView() {
         showAction={false}
         columns={6}
         rows={6}
-        className="px-4"
+        className="py-4 sm:py-6 lg:py-8 max-w-7xl mx-auto"
         label="Memuat daftar anggota…"
       />
     );
@@ -345,35 +493,80 @@ export function DaftarAnggotaView() {
   }
 
   return (
-    <div className="space-y-4 px-4">
+    <div className="py-4 sm:py-6 lg:py-8 max-w-7xl mx-auto space-y-4">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+          <h1 className="text-lg font-bold tracking-tight text-foreground sm:text-2xl">
             Daftar Anggota
           </h1>
-          <p className="text-xs sm:text-sm text-muted-foreground mt-1">
+          <p className="mt-0.5 text-sm text-muted-foreground">
             Kelola data seluruh anggota PIKI nasional dan pantau status
             penerbitan KTA Digital.
           </p>
         </div>
+
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={isExportingAll || isLoading || (pagination?.total ?? 0) === 0}
+          onClick={handleExportFilteredAll}
+          className="shrink-0 cursor-pointer self-start sm:self-auto"
+        >
+          {isExportingAll ? (
+            <Loader2 className="mr-1.5 size-4 animate-spin" aria-hidden="true" />
+          ) : (
+            <Download className="mr-1.5 size-4" aria-hidden="true" />
+          )}
+          <span>
+            {selectedCabangLabel
+              ? `Export CSV (${selectedCabangLabel})`
+              : "Export CSV"}
+          </span>
+        </Button>
       </div>
 
       {/* Data Table Card Wrapper */}
-      <div className="rounded-lg space-y-4 mt-10">
+      <div className="rounded-lg space-y-3 pt-1">
         {/* Table Toolbar */}
         <DataTableToolbar
           table={table}
           searchPlaceholder="Cari nama, email, nomor WA..."
           searchValue={searchTerm}
           onSearchChange={setSearchTerm}
-          isFiltered={statusFilter.size > 0 || searchTerm.length > 0}
+          isFiltered={
+            statusFilter.size > 0 ||
+            searchTerm.length > 0 ||
+            (canFilterCabang && selectedCabang !== "ALL")
+          }
           onResetFilters={() => {
             setSearchTerm("");
             setStatusFilter(new Set());
+            setSelectedCabang("ALL");
             setCurrentPage(1);
+            setRowSelection({});
           }}
         >
+          {canFilterCabang && cabangList.length > 0 && (
+            <div className="w-full sm:w-52">
+              <SearchableSelect
+                value={selectedCabang}
+                onValueChange={(val) => {
+                  setSelectedCabang(val);
+                  setCurrentPage(1);
+                  setRowSelection({});
+                }}
+                options={cabangSelectOptions}
+                placeholder="Semua Wilayah"
+                searchPlaceholder="Cari wilayah / cabang..."
+                emptyMessage="Wilayah tidak ditemukan."
+                icon={<Building2 className="size-3.5 text-muted-foreground" />}
+                triggerClassName="h-9 rounded-sm px-3 dark:bg-input/30 dark:hover:bg-input/50"
+              />
+            </div>
+          )}
+
           <DataTableFacetedFilter
             title="Status KTA"
             options={statusOptions}
@@ -381,29 +574,87 @@ export function DaftarAnggotaView() {
             onSelect={(next) => {
               setStatusFilter(next);
               setCurrentPage(1);
+              setRowSelection({});
             }}
           />
         </DataTableToolbar>
 
+        {/* Contextual Bulk Selection Bar */}
+        {selectedCount > 0 && (
+          <div
+            role="region"
+            aria-label="Aksi data terpilih"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/30 bg-primary/5 px-4 py-2.5"
+          >
+            <p className="text-xs sm:text-sm text-foreground">
+              <span className="font-mono font-semibold tabular-nums text-primary">
+                {selectedCount}
+              </span>{" "}
+              anggota dipilih di halaman ini
+            </p>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                size="sm"
+                onClick={handleExportSelected}
+                className="cursor-pointer"
+              >
+                <Download className="mr-1.5 size-3.5" aria-hidden="true" />
+                <span>Export Terpilih ({selectedCount})</span>
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                onClick={() => setRowSelection({})}
+                className="cursor-pointer text-muted-foreground hover:text-foreground"
+              >
+                <X className="mr-1 size-3.5" aria-hidden="true" />
+                <span>Batal Pilih</span>
+              </Button>
+            </div>
+          </div>
+        )}
+
+        <div role="status" className="sr-only">
+          {activeSortAnnouncement}
+        </div>
+
         {/* TanStack Table Element */}
-        <div className="relative rounded-md border border-border overflow-hidden bg-background">
-          <Table>
+        <div
+          role="region"
+          aria-label="Tabel daftar anggota PIKI"
+          tabIndex={0}
+          className="relative rounded-xl border border-border/80 overflow-x-auto bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        >
+          <Table className="min-w-[760px]">
             <TableHeader className="bg-muted/40">
               {table.getHeaderGroups().map((headerGroup) => (
                 <TableRow key={headerGroup.id}>
-                  {headerGroup.headers.map((header) => (
-                    <TableHead
-                      key={header.id}
-                      className="h-12 text-xs font-semibold"
-                    >
-                      {header.isPlaceholder
-                        ? null
-                        : flexRender(
-                            header.column.columnDef.header,
-                            header.getContext(),
-                          )}
-                    </TableHead>
-                  ))}
+                  {headerGroup.headers.map((header) => {
+                    const sorted = header.column.getIsSorted();
+                    const ariaSort =
+                      sorted === "asc"
+                        ? "ascending"
+                        : sorted === "desc"
+                          ? "descending"
+                          : undefined;
+                    return (
+                      <TableHead
+                        key={header.id}
+                        scope="col"
+                        aria-sort={ariaSort}
+                        className="h-12 text-xs font-semibold"
+                      >
+                        {header.isPlaceholder
+                          ? null
+                          : flexRender(
+                              header.column.columnDef.header,
+                              header.getContext(),
+                            )}
+                      </TableHead>
+                    );
+                  })}
                 </TableRow>
               ))}
             </TableHeader>
