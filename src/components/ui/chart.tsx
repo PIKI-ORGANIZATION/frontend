@@ -55,7 +55,7 @@ function ChartContainer({
         data-slot="chart"
         data-chart={chartId}
         className={cn(
-          "flex aspect-video justify-center text-xs [&_.recharts-cartesian-axis-tick_text]:fill-muted-foreground [&_.recharts-cartesian-grid_line[stroke='#ccc']]:stroke-border/50 [&_.recharts-curve.recharts-tooltip-cursor]:stroke-border [&_.recharts-dot[stroke='#fff']]:stroke-transparent [&_.recharts-layer]:outline-none [&_.recharts-polar-grid_[stroke='#ccc']]:stroke-border [&_.recharts-radial-bar-background-sector]:fill-muted [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-muted/40 [&_.recharts-reference-line_[stroke='#ccc']]:stroke-border [&_.recharts-sector[stroke='#fff']]:stroke-transparent [&_.recharts-sector]:outline-none [&_.recharts-surface]:outline-none",
+          "flex aspect-video justify-center text-xs [&_.recharts-cartesian-axis-tick_text]:fill-muted-foreground [&_.recharts-cartesian-grid_line[stroke='#ccc']]:stroke-border/50 [&_.recharts-curve.recharts-tooltip-cursor]:stroke-border [&_.recharts-dot[stroke='#fff']]:stroke-transparent [&_.recharts-layer]:outline-none [&_.recharts-polar-grid_[stroke='#ccc']]:stroke-border [&_.recharts-radial-bar-background-sector]:fill-muted [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-muted/40 [&_.recharts-reference-line_[stroke='#ccc']]:stroke-border [&_.recharts-sector[stroke='#fff']]:stroke-transparent [&_.recharts-sector]:outline-none [&_.recharts-surface]:outline-none [&_.recharts-wrapper]:outline-none [&_.recharts-wrapper_*]:outline-none [&_svg]:outline-none [&_svg_*]:outline-none [&_*:focus]:outline-none",
           className
         )}
         {...props}
@@ -123,6 +123,8 @@ export interface ChartTooltipContentProps {
   hideIndicator?: boolean;
   label?: string | number;
   labelFormatter?: (value: React.ReactNode, payload: TooltipPayloadItem[]) => React.ReactNode;
+  subtitleFormatter?: (payload: TooltipPayloadItem[]) => React.ReactNode;
+  hint?: string;
   labelClassName?: string;
   formatter?: (
     value: number | string,
@@ -145,6 +147,8 @@ function ChartTooltipContent({
   hideIndicator = false,
   label,
   labelFormatter,
+  subtitleFormatter,
+  hint,
   labelClassName,
   formatter,
   color,
@@ -166,22 +170,36 @@ function ChartTooltipContent({
         ? config[label as keyof typeof config]?.label || label
         : itemConfig?.label;
 
-    if (labelFormatter) {
-      return (
-        <div className={cn("font-medium", labelClassName)}>
-          {labelFormatter(value, payload)}
-        </div>
-      );
-    }
+    const resolvedTitle = labelFormatter ? labelFormatter(value, payload) : value;
+    const resolvedSubtitle = subtitleFormatter ? subtitleFormatter(payload) : null;
 
-    if (!value) {
+    if (!resolvedTitle && !resolvedSubtitle) {
       return null;
     }
 
-    return <div className={cn("font-medium", labelClassName)}>{value}</div>;
+    return (
+      <div className="space-y-0.5 border-b border-border/50 pb-2">
+        {resolvedTitle ? (
+          <div
+            className={cn(
+              "text-[12.5px] font-semibold leading-snug tracking-tight text-foreground",
+              labelClassName
+            )}
+          >
+            {resolvedTitle}
+          </div>
+        ) : null}
+        {resolvedSubtitle ? (
+          <div className="text-[11px] font-normal text-muted-foreground">
+            {resolvedSubtitle}
+          </div>
+        ) : null}
+      </div>
+    );
   }, [
     label,
     labelFormatter,
+    subtitleFormatter,
     payload,
     hideLabel,
     labelClassName,
@@ -198,7 +216,7 @@ function ChartTooltipContent({
   return (
     <div
       className={cn(
-        "grid min-w-[8rem] items-start gap-1.5 rounded-lg border border-border/80 bg-background/95 px-2.5 py-1.5 text-xs backdrop-blur-md",
+        "grid min-w-[11rem] max-w-[17rem] items-start gap-2 rounded-xl border border-black/[0.08] bg-popover/98 px-3.5 py-2.5 text-xs backdrop-blur-md shadow-[0_10px_28px_-8px_rgba(15,23,42,0.16)] dark:border-white/10 dark:bg-[#1a1c1f]/95 dark:shadow-[0_12px_32px_-8px_rgba(0,0,0,0.55)]",
         className
       )}
     >
@@ -231,10 +249,10 @@ function ChartTooltipContent({
                     !hideIndicator && (
                       <div
                         className={cn(
-                          "shrink-0 rounded-[2px]",
+                          "shrink-0",
                           {
-                            "h-2.5 w-2.5": indicator === "dot",
-                            "w-1": indicator === "line",
+                            "size-2 rounded-full": indicator === "dot",
+                            "w-1 rounded-full": indicator === "line",
                             "w-0 border-[1.5px] border-dashed bg-transparent":
                               indicator === "dashed",
                             "my-0.5": nestLabel && indicator === "dashed",
@@ -249,19 +267,21 @@ function ChartTooltipContent({
                   )}
                   <div
                     className={cn(
-                      "flex flex-1 justify-between leading-none",
+                      "flex flex-1 justify-between gap-4 leading-none",
                       nestLabel ? "items-end" : "items-center"
                     )}
                   >
-                    <div className="grid gap-1.5">
+                    <div className="grid gap-1">
                       {nestLabel ? tooltipLabel : null}
-                      <span className="text-muted-foreground">
+                      <span className="text-[12px] text-muted-foreground">
                         {itemConfig?.label || item.name}
                       </span>
                     </div>
                     {item.value !== undefined && (
-                      <span className="font-mono font-medium tabular-nums text-foreground ml-3">
-                        {item.value.toLocaleString()}
+                      <span className="font-mono text-[13px] font-semibold tabular-nums text-foreground">
+                        {typeof item.value === "number"
+                          ? item.value.toLocaleString("id-ID")
+                          : item.value}
                       </span>
                     )}
                   </div>
@@ -271,6 +291,11 @@ function ChartTooltipContent({
           );
         })}
       </div>
+      {hint ? (
+        <div className="border-t border-border/45 pt-1.5 text-[11px] font-medium text-primary/85">
+          {hint}
+        </div>
+      ) : null}
     </div>
   );
 }

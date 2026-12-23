@@ -14,6 +14,7 @@ import {
   Settings,
   KeyRound,
   HelpCircle,
+  Briefcase,
 } from "lucide-react";
 import { UserPayload } from "@/lib/utils";
 import {
@@ -197,13 +198,21 @@ export const adminNavGroups: NavGroupData[] = [
           },
           {
             title: "CMS Program Kerja",
+            url: "/dashboard/program-kerja",
             icon: Calendar,
-            isUnderDevelopment: true,
+            requiredPermissions: ["PROGRAM_MANAGE", "MANAGE_ALL_CABANG"],
           },
           {
             title: "CMS Agenda",
+            url: "/dashboard/agenda",
             icon: BookOpen,
-            isUnderDevelopment: true,
+            requiredPermissions: ["AGENDA_MANAGE", "MANAGE_ALL_CABANG"],
+          },
+          {
+            title: "CMS Bidang Profesi",
+            url: "/dashboard/bidang-profesi",
+            icon: Briefcase,
+            requiredPermissions: ["BIDANG_PROFESI_MANAGE", "MANAGE_ALL_CABANG"],
           },
         ],
       },

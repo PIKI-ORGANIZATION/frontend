@@ -55,7 +55,7 @@ export function FaqRowActions({
             size="icon-sm"
             aria-label={`Menu aksi FAQ: ${item.pertanyaan}`}
             className={cn(
-              "size-7 shrink-0 cursor-pointer text-muted-foreground hover:text-foreground",
+              "size-8 shrink-0 cursor-pointer rounded-full text-muted-foreground hover:bg-dashboard-surface hover:text-foreground",
               className,
             )}
           />
@@ -64,10 +64,14 @@ export function FaqRowActions({
         <MoreVertical className="size-4" aria-hidden="true" />
       </DropdownMenuTrigger>
 
-      <DropdownMenuContent align="end" sideOffset={6} className="min-w-44">
+      <DropdownMenuContent
+        align="end"
+        sideOffset={6}
+        className="min-w-44 rounded-xl"
+      >
         {canEdit && (
           <DropdownMenuItem
-            className="cursor-pointer"
+            className="cursor-pointer rounded-lg"
             onClick={() => handlers.onEdit(item)}
           >
             <Edit2 className="size-4 shrink-0" />
@@ -77,7 +81,7 @@ export function FaqRowActions({
 
         {canDuplicate && (
           <DropdownMenuItem
-            className="cursor-pointer"
+            className="cursor-pointer rounded-lg"
             onClick={() => handlers.onDuplicate(item)}
           >
             <Copy className="size-4 shrink-0" />
@@ -88,7 +92,7 @@ export function FaqRowActions({
         {canToggleStatus &&
           (isArchived ? (
             <DropdownMenuItem
-              className="cursor-pointer"
+              className="cursor-pointer rounded-lg"
               onClick={() => handlers.onRestore(item)}
             >
               <RotateCcw className="size-4 shrink-0" />
@@ -96,7 +100,7 @@ export function FaqRowActions({
             </DropdownMenuItem>
           ) : (
             <DropdownMenuItem
-              className="cursor-pointer"
+              className="cursor-pointer rounded-lg"
               onClick={() => handlers.onTogglePublish(item)}
             >
               {item.isPublish ? (
@@ -105,13 +109,13 @@ export function FaqRowActions({
                 <Globe className="size-4 shrink-0" />
               )}
               <span>
-                {item.isPublish ? "Ubah ke Draft" : "Publikasikan"}
+                {item.isPublish ? "Jadikan Draf" : "Tayangkan"}
               </span>
             </DropdownMenuItem>
           ))}
 
         <DropdownMenuItem
-          className="cursor-pointer"
+          className="cursor-pointer rounded-lg"
           onClick={() => handlers.onPreview(item)}
         >
           <Eye className="size-4 shrink-0" />
@@ -123,7 +127,7 @@ export function FaqRowActions({
             <DropdownMenuSeparator />
             <DropdownMenuItem
               variant="destructive"
-              className="cursor-pointer"
+              className="cursor-pointer rounded-lg"
               onClick={() => handlers.onArchive(item)}
             >
               <Trash2 className="size-4 shrink-0" />

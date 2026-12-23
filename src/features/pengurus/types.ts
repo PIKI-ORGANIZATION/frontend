@@ -81,11 +81,18 @@ export interface JabatanItem {
   uuid: string;
   namaJabatan: string;
   levelJabatan: number;
+  _count?: {
+    strukturList: number;
+  };
 }
 
 export interface BidangItem {
   uuid: string;
   namaBidang: string;
+  _count?: {
+    strukturList: number;
+    programList: number;
+  };
 }
 
 export interface StrukturOrganisasiItem {

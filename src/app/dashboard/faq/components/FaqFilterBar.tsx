@@ -1,9 +1,9 @@
 "use client";
 
 import { useMemo } from "react";
-import { RotateCcw } from "lucide-react";
+import { Building2, RotateCcw, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { SearchInput } from "@/components/ui/search-input";
+import { Input } from "@/components/ui/input";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import {
   Select,
@@ -12,8 +12,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  dashboardInputClass,
+  dashboardSelectTriggerClass,
+} from "@/components/dashboard/ui/dashboard-primitives";
 import { FAQ_KATEGORI_OPTIONS, FaqKategori } from "@/features/faq/types";
 import { FaqViewStatus } from "@/features/faq/utils";
+import { cn } from "@/lib/utils";
 
 interface FaqFilterBarProps {
   search: string;
@@ -60,17 +65,31 @@ export function FaqFilterBar({
   );
 
   return (
-    <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
-      <div className="min-w-0 flex-1">
-        <SearchInput
+    <div className="flex flex-col gap-2.5 border-b border-border/50 px-4 py-3.5 sm:px-5 lg:flex-row lg:items-center">
+      <div className="relative min-w-0 flex-1">
+        <Search
+          className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground/75"
+          aria-hidden="true"
+        />
+        <Input
           placeholder="Cari pertanyaan atau jawaban..."
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
-          onClear={() => onSearchChange("")}
+          className={cn(dashboardInputClass, "pl-10 pr-9")}
         />
+        {search ? (
+          <button
+            type="button"
+            aria-label="Hapus pencarian"
+            onClick={() => onSearchChange("")}
+            className="absolute top-1/2 right-2.5 flex size-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            <X className="size-3.5" />
+          </button>
+        ) : null}
       </div>
 
-      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+      <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center">
         <div className="sm:w-44">
           <Select
             value={selectedKategori}
@@ -78,7 +97,10 @@ export function FaqFilterBar({
               if (val) onKategoriChange(val as FaqKategori | "ALL");
             }}
           >
-            <SelectTrigger aria-label="Filter kategori FAQ" className="w-full">
+            <SelectTrigger
+              aria-label="Filter kategori FAQ"
+              className={cn(dashboardSelectTriggerClass, "w-full")}
+            >
               <SelectValue placeholder="Semua Kategori" />
             </SelectTrigger>
             <SelectContent>
@@ -93,7 +115,7 @@ export function FaqFilterBar({
         </div>
 
         {canSelectCabang && (
-          <div className="sm:w-52">
+          <div className="sm:w-56">
             <SearchableSelect
               value={cabangValue}
               onValueChange={onCabangChange}
@@ -101,23 +123,27 @@ export function FaqFilterBar({
               placeholder="Semua Wilayah"
               searchPlaceholder="Cari wilayah / cabang..."
               emptyMessage="Wilayah tidak ditemukan."
-              triggerClassName="h-9 rounded-sm px-3 dark:bg-input/30 dark:hover:bg-input/50"
+              icon={<Building2 className="size-3.5 text-muted-foreground" />}
+              triggerClassName={cn(dashboardSelectTriggerClass, "w-full")}
             />
           </div>
         )}
 
-        <div className="col-span-2 sm:col-span-1 sm:w-40">
+        <div className="sm:w-36">
           <Select
             value={status}
             onValueChange={(val) => val && onStatusChange(val as FaqViewStatus)}
           >
-            <SelectTrigger aria-label="Filter status FAQ" className="w-full">
+            <SelectTrigger
+              aria-label="Filter status FAQ"
+              className={cn(dashboardSelectTriggerClass, "w-full")}
+            >
               <SelectValue placeholder="Semua Status" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="ALL">Semua Status</SelectItem>
-              <SelectItem value="PUBLISHED">Aktif</SelectItem>
-              <SelectItem value="DRAFT">Draft</SelectItem>
+              <SelectItem value="PUBLISHED">Tayang</SelectItem>
+              <SelectItem value="DRAFT">Draf</SelectItem>
               <SelectItem value="ARCHIVED">Arsip</SelectItem>
             </SelectContent>
           </Select>
@@ -129,7 +155,7 @@ export function FaqFilterBar({
             variant="ghost"
             size="sm"
             onClick={onResetFilters}
-            className="col-span-2 cursor-pointer text-xs text-muted-foreground hover:text-foreground sm:col-span-1"
+            className="h-10 cursor-pointer rounded-full px-3.5 text-[13px] text-muted-foreground hover:bg-dashboard-surface hover:text-foreground"
           >
             <RotateCcw className="mr-1.5 size-3.5" />
             Reset

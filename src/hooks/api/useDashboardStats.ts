@@ -1,32 +1,24 @@
 import { useQuery } from "@tanstack/react-query";
-import Cookies from "js-cookie";
-
-const API_BASE = process.env.NEXT_PUBLIC_API_URL;
+import { apiFetch } from "@/lib/api";
 
 export interface DashboardStatsData {
   totalAnggota: number;
   totalBerita: number;
   totalKelasGrit: number;
   pendingApprovalCount: number;
+  totalProgram?: number;
+  totalAgendaMendatang?: number;
+  totalBidangProfesi?: number;
 }
 
 export function useDashboardStats() {
   return useQuery({
     queryKey: ["dashboard", "stats"],
     queryFn: async () => {
-      const token = Cookies.get("token");
-      const res = await fetch(`${API_BASE}/dashboard/stats`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      if (!res.ok) {
-        throw new Error("Gagal mengambil statistik dashboard");
-      }
-
-      const json = await res.json();
-      return json.data as DashboardStatsData;
+      const json = await apiFetch<{ data: DashboardStatsData }>(
+        "/dashboard/stats",
+      );
+      return json.data;
     },
     staleTime: 1000 * 60 * 2, // 2 menit
   });

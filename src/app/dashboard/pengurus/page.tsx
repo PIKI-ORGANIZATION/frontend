@@ -24,6 +24,7 @@ import { PengurusEditorDialog } from "./components/PengurusEditorDialog";
 import { PeriodeEditorDialog } from "./components/PeriodeEditorDialog";
 import { PengurusDetailDrawer } from "./components/PengurusDetailDrawer";
 import { PengurusGridView } from "./components/PengurusGridView";
+import { MasterBidangJabatanTab } from "./components/MasterBidangJabatanTab";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SearchableSelect } from "@/components/ui/searchable-select";
@@ -80,7 +81,7 @@ import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { resolvePengurusCmsAccess, canWriteCabangItem } from "@/lib/rbac";
 import { cn } from "@/lib/utils";
 
-type ActiveTab = "struktur" | "periode";
+type ActiveTab = "struktur" | "periode" | "master";
 type FilterKategori = "ALL" | KategoriPengurus;
 
 export default function PengurusCMSPage() {
@@ -122,10 +123,11 @@ export default function PengurusCMSPage() {
       enabled: isReady && access.canView,
     });
 
-  const { data: jabatanList = [] } = useJabatanList(
+  const { data: jabatanList = [], isLoading: isJabatanLoading } =
+    useJabatanList(isReady && access.canManage);
+  const { data: bidangList = [], isLoading: isBidangLoading } = useBidangList(
     isReady && access.canManage,
   );
-  const { data: bidangList = [] } = useBidangList(isReady && access.canManage);
   const { data: anggotaRes } = useGetDaftarAnggota(
     { pageSize: 200 },
     { enabled: isReady && access.canManage },
@@ -296,7 +298,7 @@ export default function PengurusCMSPage() {
         title="CMS Kepengurusan & Struktur Organisasi"
         description={`Kelola masa bakti periode kepengurusan serta susunan pengurus organisasi sesuai hierarki wilayah DPP, DPD, dan DPC · Cakupan ${access.scope}${!access.canManage ? " (Mode Baca Saja)" : ""}.`}
         actions={
-          access.canManage ? (
+          access.canManage && activeTab !== "master" ? (
             activeTab === "struktur" ? (
               <Button
                 size="sm"
@@ -365,6 +367,14 @@ export default function PengurusCMSPage() {
                 {periodeList.length}
               </span>
             </DashboardTabsTrigger>
+            {access.canManageMaster ? (
+              <DashboardTabsTrigger value="master">
+                <span>Master Bidang &amp; Jabatan</span>
+                <span className="font-mono text-xs tabular-nums opacity-75">
+                  {bidangList.length + jabatanList.length}
+                </span>
+              </DashboardTabsTrigger>
+            ) : null}
           </DashboardTabsList>
         </Tabs>
 
@@ -936,6 +946,17 @@ export default function PengurusCMSPage() {
           </div>
         </div>
       )}
+
+      {/* 5. Tab Panel: Master Bidang & Jabatan (DPP) */}
+      {activeTab === "master" && access.canManageMaster ? (
+        <MasterBidangJabatanTab
+          bidangList={bidangList}
+          jabatanList={jabatanList}
+          isLoadingBidang={isBidangLoading}
+          isLoadingJabang={isJabatanLoading}
+          canDelete={access.canDelete}
+        />
+      ) : null}
 
       {/* Inspector Drawer */}
       <PengurusDetailDrawer

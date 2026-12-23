@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { Button } from "@/components/ui/button";
@@ -16,37 +16,16 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
+  usePublicBidangProfesiList,
+  usePublicMasterPekerjaan,
+} from "@/hooks/api/useBidangProfesi";
 import { useRegistrasiStore } from "@/store/useRegistrasiStore";
-import { ArrowLeft, ArrowRight, Check, ChevronsUpDown } from "lucide-react";
+import { ArrowLeft, ArrowRight, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const step2Schema = z.object({
-  tingkatPendidikan: z.string().min(1, "Pilih tingkat pendidikan terakhir"),
-  pekerjaan: z
-    .string()
-    .trim()
-    .min(3, "Pekerjaan wajib diisi (minimal 3 karakter)"),
-  minatBidang: z.string().min(1, "Pilih minat bidang pelayanan"),
-  motivasiBergabung: z
-    .string()
-    .trim()
-    .min(10, "Ceritakan sedikit motivasi Anda (minimal 10 karakter)"),
-});
-
-type Step2Values = z.infer<typeof step2Schema>;
+const LAINNYA_VALUE = "__LAINNYA__";
 
 const pendidikanOptions = [
   { label: "SMA / SMK Sederajat", value: "SMA/SMK" },
@@ -56,15 +35,43 @@ const pendidikanOptions = [
   { label: "Doktoral (S3)", value: "S3" },
 ];
 
-const minatOptions = [
-  { label: "Kerohanian & Teologi", value: "Kerohanian & Teologi" },
-  { label: "Pendidikan & SDM", value: "Pendidikan & SDM" },
-  { label: "Hukum & Advokasi HAM", value: "Hukum & HAM" },
-  { label: "Ekonomi & Kewirausahaan", value: "Ekonomi & Kewirausahaan" },
-  { label: "Sosial & Lingkungan Hidup", value: "Sosial & Lingkungan" },
-  { label: "Media & Komunikasi Publik", value: "Media & Komunikasi" },
-  { label: "Lainnya", value: "Lainnya" },
-];
+const step2Schema = z
+  .object({
+    tingkatPendidikan: z.string().min(1, "Pilih tingkat pendidikan terakhir"),
+    bidangProfesiSelect: z.string().min(1, "Pilih bidang profesi Anda"),
+    bidangProfesiLainnya: z.string().trim().optional(),
+    pekerjaanSelect: z.string().min(1, "Pilih atau tuliskan pekerjaan saat ini"),
+    pekerjaanLainnya: z.string().trim().optional(),
+    motivasiBergabung: z
+      .string()
+      .trim()
+      .min(10, "Ceritakan sedikit motivasi Anda (minimal 10 karakter)"),
+  })
+  .superRefine((values, ctx) => {
+    if (
+      values.bidangProfesiSelect === LAINNYA_VALUE &&
+      (!values.bidangProfesiLainnya || values.bidangProfesiLainnya.length < 3)
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Tuliskan bidang profesi Anda (minimal 3 karakter)",
+        path: ["bidangProfesiLainnya"],
+      });
+    }
+
+    if (
+      values.pekerjaanSelect === LAINNYA_VALUE &&
+      (!values.pekerjaanLainnya || values.pekerjaanLainnya.length < 3)
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Tuliskan pekerjaan saat ini (minimal 3 karakter)",
+        path: ["pekerjaanLainnya"],
+      });
+    }
+  });
+
+type Step2Values = z.infer<typeof step2Schema>;
 
 export function Step2Kualifikasi({
   onNext,
@@ -75,8 +82,17 @@ export function Step2Kualifikasi({
 }) {
   const { data, updateData } = useRegistrasiStore();
 
-  const [openPendidikan, setOpenPendidikan] = React.useState(false);
-  const [openBidang, setOpenBidang] = React.useState(false);
+  const bidangProfesiQuery = usePublicBidangProfesiList({ pageSize: 100 });
+  const masterPekerjaanQuery = usePublicMasterPekerjaan();
+
+  const bidangList = React.useMemo(
+    () => bidangProfesiQuery.data?.items ?? [],
+    [bidangProfesiQuery.data?.items],
+  );
+  const pekerjaanList = React.useMemo(
+    () => masterPekerjaanQuery.data ?? [],
+    [masterPekerjaanQuery.data],
+  );
 
   const form = useForm<Step2Values>({
     resolver: zodResolver(step2Schema),
@@ -85,21 +101,134 @@ export function Step2Kualifikasi({
     shouldFocusError: true,
     defaultValues: {
       tingkatPendidikan: data.tingkatPendidikan || "",
-      pekerjaan: data.pekerjaan || "",
-      minatBidang: data.minatBidang || "",
+      bidangProfesiSelect:
+        data.bidangProfesiSelectValue ||
+        (data.minatBidang ? LAINNYA_VALUE : ""),
+      bidangProfesiLainnya:
+        data.bidangProfesiLainnya ||
+        (!data.bidangProfesiSelectValue && data.minatBidang
+          ? data.minatBidang
+          : ""),
+      pekerjaanSelect:
+        data.pekerjaanSelectValue ||
+        data.pekerjaanUuid ||
+        (data.pekerjaan ? LAINNYA_VALUE : ""),
+      pekerjaanLainnya:
+        data.pekerjaanLainnya ||
+        (!data.pekerjaanUuid && data.pekerjaan ? data.pekerjaan : ""),
       motivasiBergabung: data.motivasiBergabung || "",
     },
   });
 
+  const selectedBidang = useWatch({
+    control: form.control,
+    name: "bidangProfesiSelect",
+  });
+  const selectedPekerjaan = useWatch({
+    control: form.control,
+    name: "pekerjaanSelect",
+  });
+
+  const bidangOptions = React.useMemo(() => {
+    const mapped = bidangList.map((b) => ({
+      value: b.uuid,
+      label: b.nama,
+      subLabel:
+        b.pekerjaanList.length > 0
+          ? b.pekerjaanList
+              .slice(0, 3)
+              .map((p) => p.nama)
+              .join(", ")
+          : undefined,
+      searchKey: `${b.nama} ${b.pekerjaanList.map((p) => p.nama).join(" ")}`,
+    }));
+
+    return [
+      ...mapped,
+      {
+        value: LAINNYA_VALUE,
+        label: "Lainnya (Belum Terdaftar)",
+        subLabel: "Tuliskan bidang profesi Anda secara manual",
+        searchKey: "lainnya belum terdaftar manual",
+      },
+    ];
+  }, [bidangList]);
+
+  // Prioritaskan master pekerjaan yang sesuai dengan Bidang Profesi yang dipilih
+  const pekerjaanOptions = React.useMemo(() => {
+    const isMasterBidang =
+      Boolean(selectedBidang) && selectedBidang !== LAINNYA_VALUE;
+
+    const sorted = [...pekerjaanList].sort((a, b) => {
+      if (isMasterBidang) {
+        const aMatch = a.bidangProfesiUuid === selectedBidang ? 0 : 1;
+        const bMatch = b.bidangProfesiUuid === selectedBidang ? 0 : 1;
+        if (aMatch !== bMatch) return aMatch - bMatch;
+      }
+      return a.nama.localeCompare(b.nama, "id");
+    });
+
+    const mapped = sorted.map((p) => ({
+      value: p.uuid,
+      label: p.nama,
+      subLabel: p.bidangProfesi?.nama || undefined,
+      searchKey: `${p.nama} ${p.bidangProfesi?.nama ?? ""}`,
+    }));
+
+    return [
+      ...mapped,
+      {
+        value: LAINNYA_VALUE,
+        label: "Lainnya (Tulis Manual)",
+        subLabel: "Jika pekerjaan Anda belum ada di daftar",
+        searchKey: "lainnya manual belum ada",
+      },
+    ];
+  }, [pekerjaanList, selectedBidang]);
+
   function onSubmit(values: Step2Values) {
+    const matchedBidang =
+      values.bidangProfesiSelect !== LAINNYA_VALUE
+        ? bidangList.find((b) => b.uuid === values.bidangProfesiSelect)
+        : undefined;
+
+    const resolvedBidangLabel =
+      values.bidangProfesiSelect === LAINNYA_VALUE
+        ? (values.bidangProfesiLainnya || "").trim()
+        : matchedBidang?.nama || "";
+
+    const matchedPekerjaan =
+      values.pekerjaanSelect !== LAINNYA_VALUE
+        ? pekerjaanList.find((p) => p.uuid === values.pekerjaanSelect)
+        : undefined;
+
+    const resolvedPekerjaanLabel =
+      values.pekerjaanSelect === LAINNYA_VALUE
+        ? (values.pekerjaanLainnya || "").trim()
+        : matchedPekerjaan?.nama || "";
+
     updateData({
       tingkatPendidikan: values.tingkatPendidikan,
-      pekerjaan: values.pekerjaan.trim(),
-      minatBidang: values.minatBidang,
+      minatBidang: resolvedBidangLabel,
+      bidangProfesiSelectValue: values.bidangProfesiSelect,
+      bidangProfesiLainnya:
+        values.bidangProfesiSelect === LAINNYA_VALUE
+          ? (values.bidangProfesiLainnya || "").trim()
+          : "",
+      pekerjaan: resolvedPekerjaanLabel,
+      pekerjaanUuid: matchedPekerjaan?.uuid || undefined,
+      pekerjaanSelectValue: values.pekerjaanSelect,
+      pekerjaanLainnya:
+        values.pekerjaanSelect === LAINNYA_VALUE
+          ? (values.pekerjaanLainnya || "").trim()
+          : "",
       motivasiBergabung: values.motivasiBergabung.trim(),
     });
     onNext();
   }
+
+  const triggerBase =
+    "h-12 w-full rounded-sm border-input bg-transparent px-4 text-base md:text-sm font-normal";
 
   return (
     <Form {...form}>
@@ -108,110 +237,34 @@ export function Step2Kualifikasi({
         onSubmit={form.handleSubmit(onSubmit)}
         className="space-y-5 sm:space-y-6"
       >
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+        <div className="grid grid-cols-1 gap-4 sm:gap-5">
+          {/* 1. Tingkat Pendidikan */}
           <FormField
             control={form.control}
             name="tingkatPendidikan"
             render={({ field, fieldState }) => (
-              <FormItem className="flex flex-col md:col-span-2">
+              <FormItem className="flex flex-col">
                 <FormLabel>
                   Tingkat Pendidikan <span className="text-destructive">*</span>
                 </FormLabel>
-                <Popover open={openPendidikan} onOpenChange={setOpenPendidikan}>
-                  <PopoverTrigger
-                    render={
-                      <FormControl>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          role="combobox"
-                          aria-expanded={openPendidikan}
-                          aria-invalid={Boolean(fieldState.error)}
-                          className={cn(
-                            "w-full justify-between h-12 px-4 font-normal cursor-pointer rounded-sm border-input bg-transparent text-base md:text-sm",
-                            !field.value && "text-muted-foreground",
-                            fieldState.error &&
-                              "border-destructive ring-1 ring-destructive/20",
-                          )}
-                        >
-                          <span className="truncate">
-                            {field.value
-                              ? pendidikanOptions.find(
-                                  (opt) => opt.value === field.value,
-                                )?.label
-                              : "Pilih tingkat pendidikan..."}
-                          </span>
-                          <ChevronsUpDown
-                            className="ml-2 h-4 w-4 shrink-0 opacity-50"
-                            aria-hidden="true"
-                          />
-                        </Button>
-                      </FormControl>
-                    }
-                  />
-                  <PopoverContent
-                    className="w-[var(--anchor-width,280px)] min-w-[240px] p-0"
-                    align="start"
-                  >
-                    <Command>
-                      <CommandInput placeholder="Cari pendidikan..." />
-                      <CommandList
-                        data-lenis-prevent
-                        className="max-h-60 overflow-y-auto overscroll-contain"
-                      >
-                        <CommandEmpty>
-                          Tingkat pendidikan tidak ditemukan.
-                        </CommandEmpty>
-                        <CommandGroup>
-                          {pendidikanOptions.map((opt) => (
-                            <CommandItem
-                              key={opt.value}
-                              value={opt.label}
-                              className="cursor-pointer"
-                              onSelect={() => {
-                                form.setValue("tingkatPendidikan", opt.value, {
-                                  shouldValidate: true,
-                                  shouldTouch: true,
-                                });
-                                setOpenPendidikan(false);
-                              }}
-                            >
-                              <Check
-                                className={cn(
-                                  "mr-2 h-4 w-4 text-primary",
-                                  field.value === opt.value
-                                    ? "opacity-100"
-                                    : "opacity-0",
-                                )}
-                                aria-hidden="true"
-                              />
-                              {opt.label}
-                            </CommandItem>
-                          ))}
-                        </CommandGroup>
-                      </CommandList>
-                    </Command>
-                  </PopoverContent>
-                </Popover>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          <FormField
-            control={form.control}
-            name="pekerjaan"
-            render={({ field }) => (
-              <FormItem className="md:col-span-2">
-                <FormLabel>
-                  Pekerjaan Saat Ini <span className="text-destructive">*</span>
-                </FormLabel>
                 <FormControl>
-                  <Input
-                    autoComplete="organization-title"
-                    enterKeyHint="next"
-                    placeholder="Contoh: Wiraswasta, PNS, Dosen, Karyawan Swasta"
-                    {...field}
+                  <SearchableSelect
+                    value={field.value}
+                    onValueChange={(val) => {
+                      form.setValue("tingkatPendidikan", val, {
+                        shouldValidate: true,
+                        shouldTouch: true,
+                      });
+                    }}
+                    options={pendidikanOptions}
+                    placeholder="Pilih tingkat pendidikan…"
+                    searchPlaceholder="Cari pendidikan…"
+                    emptyMessage="Tingkat pendidikan tidak ditemukan."
+                    triggerClassName={cn(
+                      triggerBase,
+                      fieldState.error &&
+                        "border-destructive ring-1 ring-destructive/20",
+                    )}
                   />
                 </FormControl>
                 <FormMessage />
@@ -219,99 +272,181 @@ export function Step2Kualifikasi({
             )}
           />
 
+          {/* 2. Bidang Profesi (dari Master Bidang Profesi) */}
           <FormField
             control={form.control}
-            name="minatBidang"
+            name="bidangProfesiSelect"
             render={({ field, fieldState }) => (
-              <FormItem className="flex flex-col md:col-span-2">
+              <FormItem className="flex flex-col">
                 <FormLabel>
-                  Minat Bidang Pelayanan{" "}
-                  <span className="text-destructive">*</span>
+                  Bidang Profesi <span className="text-destructive">*</span>
                 </FormLabel>
-                <Popover open={openBidang} onOpenChange={setOpenBidang}>
-                  <PopoverTrigger
-                    render={
-                      <FormControl>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          role="combobox"
-                          aria-expanded={openBidang}
-                          aria-invalid={Boolean(fieldState.error)}
-                          className={cn(
-                            "w-full justify-between h-12 px-4 font-normal cursor-pointer rounded-sm border-input bg-transparent text-base md:text-sm",
-                            !field.value && "text-muted-foreground",
-                            fieldState.error &&
-                              "border-destructive ring-1 ring-destructive/20",
-                          )}
-                        >
-                          <span className="truncate">
-                            {field.value
-                              ? minatOptions.find(
-                                  (opt) => opt.value === field.value,
-                                )?.label
-                              : "Pilih bidang yang diminati..."}
-                          </span>
-                          <ChevronsUpDown
-                            className="ml-2 h-4 w-4 shrink-0 opacity-50"
-                            aria-hidden="true"
-                          />
-                        </Button>
-                      </FormControl>
+                <FormControl>
+                  <SearchableSelect
+                    value={field.value}
+                    onValueChange={(val) => {
+                      form.setValue("bidangProfesiSelect", val, {
+                        shouldValidate: true,
+                        shouldTouch: true,
+                      });
+                      if (val !== LAINNYA_VALUE) {
+                        form.setValue("bidangProfesiLainnya", "", {
+                          shouldValidate: false,
+                        });
+                      }
+                    }}
+                    options={bidangOptions}
+                    disabled={bidangProfesiQuery.isLoading}
+                    placeholder={
+                      bidangProfesiQuery.isLoading
+                        ? "Memuat daftar bidang profesi…"
+                        : "Pilih bidang profesi Anda…"
                     }
+                    searchPlaceholder="Cari bidang profesi atau keahlian…"
+                    emptyMessage="Bidang profesi tidak ditemukan. Pilih opsi Lainnya."
+                    icon={
+                      bidangProfesiQuery.isLoading ? (
+                        <Loader2 className="size-4 animate-spin" />
+                      ) : undefined
+                    }
+                    triggerClassName={cn(
+                      triggerBase,
+                      fieldState.error &&
+                        "border-destructive ring-1 ring-destructive/20",
+                    )}
                   />
-                  <PopoverContent
-                    className="w-[var(--anchor-width,280px)] min-w-[240px] p-0"
-                    align="start"
-                  >
-                    <Command>
-                      <CommandInput placeholder="Cari bidang..." />
-                      <CommandList
-                        data-lenis-prevent
-                        className="max-h-60 overflow-y-auto overscroll-contain"
-                      >
-                        <CommandEmpty>Bidang tidak ditemukan.</CommandEmpty>
-                        <CommandGroup>
-                          {minatOptions.map((opt) => (
-                            <CommandItem
-                              key={opt.value}
-                              value={opt.label}
-                              className="cursor-pointer"
-                              onSelect={() => {
-                                form.setValue("minatBidang", opt.value, {
-                                  shouldValidate: true,
-                                  shouldTouch: true,
-                                });
-                                setOpenBidang(false);
-                              }}
-                            >
-                              <Check
-                                className={cn(
-                                  "mr-2 h-4 w-4 text-primary",
-                                  field.value === opt.value
-                                    ? "opacity-100"
-                                    : "opacity-0",
-                                )}
-                                aria-hidden="true"
-                              />
-                              {opt.label}
-                            </CommandItem>
-                          ))}
-                        </CommandGroup>
-                      </CommandList>
-                    </Command>
-                  </PopoverContent>
-                </Popover>
+                </FormControl>
+                <FormDescription className="text-xs">
+                  Pilih bidang profesi yang paling sesuai dengan latar belakang
+                  keahlian Anda.
+                </FormDescription>
                 <FormMessage />
               </FormItem>
             )}
           />
 
+          {/* Input Manual Bidang Profesi (jika Lainnya) */}
+          {selectedBidang === LAINNYA_VALUE ? (
+            <FormField
+              control={form.control}
+              name="bidangProfesiLainnya"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>
+                    Sebutkan Bidang Profesi Anda{" "}
+                    <span className="text-destructive">*</span>
+                  </FormLabel>
+                  <FormControl>
+                    <Input
+                      enterKeyHint="next"
+                      placeholder="Contoh: Kelautan & Perikanan, Penerbangan, Seni Pertunjukan"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormDescription className="text-xs">
+                    Isian ini dicatat pada berkas pendaftaran Anda untuk
+                    ditinjau pengurus.
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          ) : null}
+
+          {/* 3. Pekerjaan Saat Ini (dari Master Pekerjaan + fallback Lainnya) */}
+          <FormField
+            control={form.control}
+            name="pekerjaanSelect"
+            render={({ field, fieldState }) => (
+              <FormItem className="flex flex-col">
+                <FormLabel>
+                  Pekerjaan Saat Ini <span className="text-destructive">*</span>
+                </FormLabel>
+                <FormControl>
+                  <SearchableSelect
+                    value={field.value}
+                    onValueChange={(val) => {
+                      form.setValue("pekerjaanSelect", val, {
+                        shouldValidate: true,
+                        shouldTouch: true,
+                      });
+                      if (val !== LAINNYA_VALUE) {
+                        form.setValue("pekerjaanLainnya", "", {
+                          shouldValidate: false,
+                        });
+                        // Jika pekerjaan terpetakan ke suatu Bidang Profesi dan user belum memilih bidang, otomatis bantu pilihkan
+                        const matched = pekerjaanList.find(
+                          (p) => p.uuid === val,
+                        );
+                        if (
+                          matched?.bidangProfesiUuid &&
+                          !form.getValues("bidangProfesiSelect")
+                        ) {
+                          form.setValue(
+                            "bidangProfesiSelect",
+                            matched.bidangProfesiUuid,
+                            { shouldValidate: true },
+                          );
+                        }
+                      }
+                    }}
+                    options={pekerjaanOptions}
+                    disabled={masterPekerjaanQuery.isLoading}
+                    placeholder={
+                      masterPekerjaanQuery.isLoading
+                        ? "Memuat daftar pekerjaan…"
+                        : "Pilih pekerjaan saat ini…"
+                    }
+                    searchPlaceholder="Cari pekerjaan (mis. Dokter, Dosen, Programmer)…"
+                    emptyMessage="Pekerjaan tidak ditemukan. Pilih Lainnya (Tulis Manual)."
+                    icon={
+                      masterPekerjaanQuery.isLoading ? (
+                        <Loader2 className="size-4 animate-spin" />
+                      ) : undefined
+                    }
+                    triggerClassName={cn(
+                      triggerBase,
+                      fieldState.error &&
+                        "border-destructive ring-1 ring-destructive/20",
+                    )}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          {/* Input Manual Pekerjaan (jika Lainnya) */}
+          {selectedPekerjaan === LAINNYA_VALUE ? (
+            <FormField
+              control={form.control}
+              name="pekerjaanLainnya"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>
+                    Sebutkan Pekerjaan Saat Ini{" "}
+                    <span className="text-destructive">*</span>
+                  </FormLabel>
+                  <FormControl>
+                    <Input
+                      autoComplete="organization-title"
+                      enterKeyHint="next"
+                      placeholder="Contoh: Wiraswasta, Konsultan Pajak, Arsitek"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          ) : null}
+
+          {/* 4. Motivasi Bergabung */}
           <FormField
             control={form.control}
             name="motivasiBergabung"
             render={({ field }) => (
-              <FormItem className="md:col-span-2">
+              <FormItem>
                 <FormLabel>
                   Motivasi Bergabung <span className="text-destructive">*</span>
                 </FormLabel>

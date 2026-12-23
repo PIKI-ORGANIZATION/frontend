@@ -135,7 +135,12 @@ export const DASHBOARD_ROUTE_POLICIES: readonly DashboardRoutePolicy[] = [
   },
   {
     pattern: "/dashboard/akun",
-    requiredPermissions: ["AKUN_CREATE", "AKUN_UPDATE"],
+    requiredPermissions: [
+      "AKUN_CREATE",
+      "AKUN_UPDATE",
+      "ROLE_READ",
+      "MANAGE_ALL_CABANG",
+    ],
   },
   {
     pattern: "/dashboard/konten/landing",
@@ -185,6 +190,18 @@ export const DASHBOARD_ROUTE_POLICIES: readonly DashboardRoutePolicy[] = [
       "STRUKTUR_UPDATE",
       "MANAGE_ALL_CABANG",
     ],
+  },
+  {
+    pattern: "/dashboard/program-kerja",
+    requiredPermissions: ["PROGRAM_MANAGE", "MANAGE_ALL_CABANG"],
+  },
+  {
+    pattern: "/dashboard/agenda",
+    requiredPermissions: ["AGENDA_MANAGE", "MANAGE_ALL_CABANG"],
+  },
+  {
+    pattern: "/dashboard/bidang-profesi",
+    requiredPermissions: ["BIDANG_PROFESI_MANAGE", "MANAGE_ALL_CABANG"],
   },
 ];
 
@@ -589,5 +606,113 @@ export function resolveFaqCmsAccess(
     canArchive,
     canSelectCabang: superAdmin,
     isUnlinkedBranchAdmin,
+  };
+}
+
+export interface ProgramKerjaCmsAccess {
+  scope: AdminScope;
+  canView: boolean;
+  canManage: boolean;
+  canSelectCabang: boolean;
+  isUnlinkedBranchAdmin: boolean;
+}
+
+/**
+ * Matriks hak akses CMS Program Kerja selaras dengan backend (/api/v1/program-kerja).
+ */
+export function resolveProgramKerjaCmsAccess(
+  user: UserPayload | null | undefined,
+): ProgramKerjaCmsAccess {
+  if (!user || !hasRole(user, ROLE_GROUPS.ADMINS)) {
+    return {
+      scope: "UNLINKED",
+      canView: false,
+      canManage: false,
+      canSelectCabang: false,
+      isUnlinkedBranchAdmin: false,
+    };
+  }
+
+  const scope = resolveAdminScope(user);
+  const superAdmin = isSuperAdmin(user);
+  const canManage = superAdmin || hasPermission(user, "PROGRAM_MANAGE");
+  const isUnlinkedBranchAdmin = !superAdmin && canManage && !user.cabangId;
+
+  return {
+    scope,
+    canView: canManage,
+    canManage,
+    canSelectCabang: superAdmin,
+    isUnlinkedBranchAdmin,
+  };
+}
+
+export interface AgendaCmsAccess {
+  scope: AdminScope;
+  canView: boolean;
+  canManage: boolean;
+  canSelectCabang: boolean;
+  isUnlinkedBranchAdmin: boolean;
+}
+
+/**
+ * Matriks hak akses CMS Agenda Kegiatan selaras dengan backend (/api/v1/agenda).
+ */
+export function resolveAgendaCmsAccess(
+  user: UserPayload | null | undefined,
+): AgendaCmsAccess {
+  if (!user || !hasRole(user, ROLE_GROUPS.ADMINS)) {
+    return {
+      scope: "UNLINKED",
+      canView: false,
+      canManage: false,
+      canSelectCabang: false,
+      isUnlinkedBranchAdmin: false,
+    };
+  }
+
+  const scope = resolveAdminScope(user);
+  const superAdmin = isSuperAdmin(user);
+  const canManage = superAdmin || hasPermission(user, "AGENDA_MANAGE");
+  const isUnlinkedBranchAdmin = !superAdmin && canManage && !user.cabangId;
+
+  return {
+    scope,
+    canView: canManage,
+    canManage,
+    canSelectCabang: superAdmin,
+    isUnlinkedBranchAdmin,
+  };
+}
+
+export interface BidangProfesiCmsAccess {
+  scope: AdminScope;
+  canView: boolean;
+  canManage: boolean;
+}
+
+/**
+ * Matriks hak akses CMS Bidang Profesi selaras dengan backend (/api/v1/bidang-profesi).
+ * Bersifat nasional (tidak bergantung pada penautan cabang).
+ */
+export function resolveBidangProfesiCmsAccess(
+  user: UserPayload | null | undefined,
+): BidangProfesiCmsAccess {
+  if (!user || !hasRole(user, ROLE_GROUPS.ADMINS)) {
+    return {
+      scope: "UNLINKED",
+      canView: false,
+      canManage: false,
+    };
+  }
+
+  const scope = resolveAdminScope(user);
+  const superAdmin = isSuperAdmin(user);
+  const canManage = superAdmin || hasPermission(user, "BIDANG_PROFESI_MANAGE");
+
+  return {
+    scope,
+    canView: canManage,
+    canManage,
   };
 }

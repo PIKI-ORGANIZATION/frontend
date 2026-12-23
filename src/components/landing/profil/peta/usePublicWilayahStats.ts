@@ -30,9 +30,10 @@ const EMPTY_DATASET: WilayahStatsDataset = {
   dpcByCode: {},
 };
 
-export function usePublicWilayahStats() {
+export function usePublicWilayahStats(options?: { enabled?: boolean }) {
   const query = useQuery({
     queryKey: ["public", "statistik-wilayah"],
+    enabled: options?.enabled ?? true,
     queryFn: async () => {
       const res = await apiFetch<PublicWilayahStatsApiResponse>(
         "/dashboard/public/statistik-wilayah",

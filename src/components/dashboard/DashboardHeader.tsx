@@ -267,6 +267,72 @@ export function DashboardHeader({ user }: DashboardHeaderProps) {
       );
     }
 
+    if (pathname.startsWith("/dashboard/program-kerja")) {
+      const isNew = pathname.includes("/baru") || pathname.includes("/create");
+      const isEdit = pathname.endsWith("/edit");
+      return (
+        <>
+          <BreadcrumbItem className="hidden sm:block">
+            <span className="text-muted-foreground">Manajemen Konten</span>
+          </BreadcrumbItem>
+          <BreadcrumbSeparator className="hidden sm:block" />
+          <BreadcrumbItem>
+            <BreadcrumbPage className="font-semibold text-foreground">
+              {isNew
+                ? "Tambah Program Kerja"
+                : isEdit
+                  ? "Sunting Program Kerja"
+                  : "CMS Program Kerja"}
+            </BreadcrumbPage>
+          </BreadcrumbItem>
+        </>
+      );
+    }
+
+    if (pathname.startsWith("/dashboard/agenda")) {
+      const isNew = pathname.includes("/baru") || pathname.includes("/create");
+      const isEdit = pathname.endsWith("/edit");
+      return (
+        <>
+          <BreadcrumbItem className="hidden sm:block">
+            <span className="text-muted-foreground">Manajemen Konten</span>
+          </BreadcrumbItem>
+          <BreadcrumbSeparator className="hidden sm:block" />
+          <BreadcrumbItem>
+            <BreadcrumbPage className="font-semibold text-foreground">
+              {isNew
+                ? "Tambah Agenda"
+                : isEdit
+                  ? "Sunting Agenda"
+                  : "CMS Agenda"}
+            </BreadcrumbPage>
+          </BreadcrumbItem>
+        </>
+      );
+    }
+
+    if (pathname.startsWith("/dashboard/bidang-profesi")) {
+      const isNew = pathname.includes("/baru") || pathname.includes("/create");
+      const isEdit = pathname.endsWith("/edit");
+      return (
+        <>
+          <BreadcrumbItem className="hidden sm:block">
+            <span className="text-muted-foreground">Manajemen Konten</span>
+          </BreadcrumbItem>
+          <BreadcrumbSeparator className="hidden sm:block" />
+          <BreadcrumbItem>
+            <BreadcrumbPage className="font-semibold text-foreground">
+              {isNew
+                ? "Tambah Bidang Profesi"
+                : isEdit
+                  ? "Sunting Bidang Profesi"
+                  : "CMS Bidang Profesi"}
+            </BreadcrumbPage>
+          </BreadcrumbItem>
+        </>
+      );
+    }
+
     if (pathname.startsWith("/dashboard/wilayah")) {
       return (
         <>

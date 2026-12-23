@@ -12,7 +12,7 @@ interface FaqStatsBarProps {
   isLoading: boolean;
 }
 
-/** Mini stats ringkas: Total, Aktif, dan Draft (sekaligus filter cepat). */
+/** Ringkasan status FAQ terpadu dalam satu pill bar interaktif. */
 export function FaqStatsBar({
   stats,
   activeStatus,
@@ -23,12 +23,12 @@ export function FaqStatsBar({
     return (
       <SkeletonGroup
         label="Memuat ringkasan FAQ…"
-        className="flex flex-wrap items-center gap-2"
+        className="inline-flex items-center gap-2 rounded-full bg-card p-1.5"
       >
         {[0, 1, 2].map((i) => (
           <Skeleton
             key={i}
-            className="h-9 w-28 rounded-lg"
+            className="h-7 w-24 rounded-full"
             style={shimmerDelay(i)}
           />
         ))}
@@ -42,16 +42,16 @@ export function FaqStatsBar({
     value: number;
     dot: string;
   }[] = [
-    { status: "ALL", label: "Total", value: stats.total, dot: "bg-primary" },
+    { status: "ALL", label: "Semua", value: stats.total, dot: "bg-primary" },
     {
       status: "PUBLISHED",
-      label: "Aktif",
+      label: "Tayang",
       value: stats.published,
       dot: "bg-emerald-500",
     },
     {
       status: "DRAFT",
-      label: "Draft",
+      label: "Draf",
       value: stats.draft,
       dot: "bg-amber-500",
     },
@@ -60,8 +60,8 @@ export function FaqStatsBar({
   return (
     <div
       role="group"
-      aria-label="Ringkasan statistik FAQ"
-      className="flex flex-wrap items-center gap-2"
+      aria-label="Ringkasan status FAQ"
+      className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-full border border-black/[0.04] bg-card p-1.5 text-xs dark:border-border/60"
     >
       {items.map((item) => {
         const isActive = activeStatus === item.status;
@@ -70,20 +70,24 @@ export function FaqStatsBar({
             key={item.status}
             type="button"
             aria-pressed={isActive}
-            onClick={() => onSelectStatus(isActive ? "ALL" : item.status)}
+            onClick={() =>
+              onSelectStatus(
+                isActive && item.status !== "ALL" ? "ALL" : item.status,
+              )
+            }
             className={cn(
-              "inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-1.5 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+              "inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary",
               isActive
-                ? "border-primary/60 bg-primary/10 text-foreground"
-                : "border-border/70 bg-card/70 text-muted-foreground hover:border-border hover:bg-card hover:text-foreground",
+                ? "bg-dashboard-surface font-medium text-foreground dark:bg-muted"
+                : "text-muted-foreground hover:text-foreground",
             )}
           >
             <span
-              className={cn("size-1.5 rounded-full shrink-0", item.dot)}
+              className={cn("size-1.5 shrink-0 rounded-full", item.dot)}
               aria-hidden="true"
             />
-            <span className="font-medium">{item.label}</span>
-            <span className="font-mono text-xs font-semibold tabular-nums text-foreground">
+            <span>{item.label}</span>
+            <span className="font-mono font-semibold tabular-nums text-foreground">
               {item.value}
             </span>
           </button>

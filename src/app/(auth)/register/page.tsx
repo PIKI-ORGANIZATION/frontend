@@ -36,13 +36,13 @@ export default function RegisterPage() {
     {
       step: 2,
       title: "Kualifikasi",
-      description: "Pendidikan dan Pekerjaan",
+      description: "Pendidikan, Profesi, dan Pekerjaan",
       content: <Step2Kualifikasi onNext={nextStep} onPrev={prevStep} />,
     },
     {
       step: 3,
-      title: "Pilih Wilayah",
-      description: "Pilih DPC/DPP tempat mendaftar",
+      title: "Cabang Keanggotaan",
+      description: "Pilih DPC tempat Anda bergabung",
       content: <Step3Wilayah onNext={nextStep} onPrev={prevStep} />,
     },
     {

@@ -10,11 +10,15 @@ import {
 import { usePublicStruktur } from "@/features/pengurus/hooks/usePengurus";
 import { initialPengurusData } from "@/features/pengurus/data/dummyPengurusData";
 
-export function StructureSection() {
+export function StructureSection({
+  cabangUuid = "pusat",
+}: {
+  cabangUuid?: string;
+} = {}) {
   const containerRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLDivElement>(null);
 
-  const { items, isLoaded } = usePublicStruktur();
+  const { items, isLoaded } = usePublicStruktur({ cabangUuid });
 
   // Hanya tampilkan Pimpinan Inti yang berstatus PUBLISHED (fallback ke data awal)
   const pimpinanInti = useMemo(() => {

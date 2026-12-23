@@ -54,22 +54,23 @@ const defaultNavItems: iNavItem[] = [
   {
     heading: "Tentang",
     href: "/organisasi",
-    subheading: "Struktur dan informasi pengurus",
+    subheading: "Sejarah, visi misi, dan kepengurusan",
   },
   {
-    heading: "Berita",
-    href: "/berita",
-    subheading: "Kabar terkini DPP, DPD, dan DPC",
+    heading: "Satu Data",
+    href: "/satu-data",
+    subheading: "Statistik nasional dan peta sebaran PIKI",
   },
   {
     heading: "Publikasi",
     href: "#",
-    subheading: "Kabar, jurnal, dan galeri PIKI",
+    subheading: "Program, agenda, berita, galeri, dan FAQ",
     subItems: [
-      { heading: "Berita", href: "/berita" },
-      { heading: "Program", href: "/program-kerja" },
-      { heading: "Galeri", href: "/galeri" },
+      { heading: "Program Kerja", href: "/program-kerja" },
       { heading: "Agenda", href: "/agenda" },
+      { heading: "Berita", href: "/berita" },
+      { heading: "Galeri", href: "/galeri" },
+      { heading: "FAQ", href: "/faq" },
     ],
   },
   {
@@ -122,7 +123,6 @@ const NavLink: React.FC<iNavLinkProps> = ({
   href,
   subItems,
   setIsActive,
-  index,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const ref = useRef<HTMLAnchorElement | null>(null);
@@ -287,9 +287,17 @@ const CurvedNavbar: React.FC<
       initial="initial"
       animate="enter"
       exit="exit"
-      className="h-[100dvh] w-screen max-w-screen-sm fixed right-0 top-0 z-40 bg-background shadow-2xl flex flex-col"
+      data-lenis-prevent
+      data-lenis-prevent-wheel
+      data-lenis-prevent-touch
+      className="h-[100dvh] w-screen max-w-screen-sm fixed right-0 top-0 z-40 bg-background shadow-2xl flex flex-col overscroll-contain"
     >
-      <div className="flex-1 pt-16 md:pt-24 overflow-y-auto custom-scrollbar">
+      <div
+        data-lenis-prevent
+        data-lenis-prevent-wheel
+        data-lenis-prevent-touch
+        className="flex-1 min-h-0 pt-16 md:pt-24 overflow-y-auto overscroll-contain custom-scrollbar"
+      >
         <div className="flex flex-col text-5xl gap-3 mt-0 px-10 md:px-24">
           <div className="text-foreground border-b border-foreground/10 uppercase text-xs tracking-[0.2em] mb-4 pb-2">
             <p>Navigasi</p>
@@ -381,7 +389,10 @@ const Header: React.FC<iHeaderProps> = ({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={handleClick}
-            className="fixed inset-0 bg-black/40 backdrop-blur-sm z-30"
+            data-lenis-prevent
+            data-lenis-prevent-wheel
+            data-lenis-prevent-touch
+            className="fixed inset-0 bg-black/40 backdrop-blur-sm z-30 overscroll-contain"
           />
         )}
       </AnimatePresence>

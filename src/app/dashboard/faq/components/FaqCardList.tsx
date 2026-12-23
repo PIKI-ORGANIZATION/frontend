@@ -5,7 +5,7 @@ import { FaqCard } from "./FaqCard";
 import { FaqEmptyState } from "./FaqEmptyState";
 import { FaqListViewProps, resolveCabangLabel } from "./faq-view.types";
 
-/** Daftar compact FAQ card (skeleton shimmer → kosong → daftar kartu expandable). */
+/** Daftar compact FAQ (skeleton shimmer → kosong → daftar baris expandable). */
 export function FaqCardList({
   items,
   isLoading,
@@ -18,12 +18,14 @@ export function FaqCardList({
 }: FaqListViewProps) {
   if (isLoading) {
     return (
-      <SkeletonList
-        count={5}
-        label="Memuat daftar FAQ…"
-        className="space-y-2.5"
-        cardProps={{ badgeCount: 4, lines: 1, showActions: false }}
-      />
+      <div className="p-4 sm:p-5">
+        <SkeletonList
+          count={5}
+          label="Memuat daftar FAQ…"
+          className="space-y-3"
+          cardProps={{ badgeCount: 2, lines: 1, showActions: false }}
+        />
+      </div>
     );
   }
 
@@ -37,7 +39,7 @@ export function FaqCardList({
   }
 
   return (
-    <div className="space-y-4 mt-2 md:mt-4 lg:mt-6">
+    <div className="divide-y divide-border/40">
       {items.map((item) => (
         <FaqCard
           key={item.uuid}

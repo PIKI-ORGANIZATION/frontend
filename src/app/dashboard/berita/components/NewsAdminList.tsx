@@ -18,6 +18,7 @@ import {
   Search,
   X,
 } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SearchableSelect } from "@/components/ui/searchable-select";
@@ -68,7 +69,9 @@ import {
   tingkatOf,
   TingkatOrganisasi,
 } from "@/lib/news";
-import { cn } from "@/lib/utils";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { hasAnyPermission, hasPermission, isSuperAdmin } from "@/lib/rbac";
+import { NewsTaxonomiesTab } from "./NewsTaxonomiesTab";
 
 const STATUS = ["", "PUBLISHED", "DRAFT", "ARCHIVED"] as const;
 
@@ -81,7 +84,11 @@ const STATUS_META: Record<string, { label: string; tone: StatusTone }> = {
 };
 
 export function NewsAdminList() {
+  const { user } = useCurrentUser();
   const scope = useNewsScope();
+  const [activeMainTab, setActiveMainTab] = useState<"berita" | "taksonomi">(
+    "berita",
+  );
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [tingkat, setTingkat] = useState<"SEMUA" | TingkatOrganisasi>("SEMUA");
@@ -90,6 +97,29 @@ export function NewsAdminList() {
   const debouncedSearch = useDebounce(search, 350);
   const cabangQuery = useNewsCabangOptions(Boolean(scope?.isManageAll));
   const archiveNews = useArchiveNews();
+
+  const superAdmin = isSuperAdmin(user);
+  const canCreateKategori =
+    superAdmin || hasPermission(user, "NEWS_KATEGORI_CREATE");
+  const canUpdateKategori =
+    superAdmin || hasPermission(user, "NEWS_KATEGORI_UPDATE");
+  const canDeleteKategori =
+    superAdmin || hasPermission(user, "NEWS_KATEGORI_DELETE");
+  const canCreateTag = superAdmin || hasPermission(user, "NEWS_TAG_CREATE");
+  const canUpdateTag = superAdmin || hasPermission(user, "NEWS_TAG_UPDATE");
+  const canDeleteTag = superAdmin || hasPermission(user, "NEWS_TAG_DELETE");
+  const canAccessTaxonomies =
+    superAdmin ||
+    hasAnyPermission(user, [
+      "NEWS_KATEGORI_READ",
+      "NEWS_KATEGORI_CREATE",
+      "NEWS_KATEGORI_UPDATE",
+      "NEWS_KATEGORI_DELETE",
+      "NEWS_TAG_READ",
+      "NEWS_TAG_CREATE",
+      "NEWS_TAG_UPDATE",
+      "NEWS_TAG_DELETE",
+    ]);
 
   const canFetchNews = Boolean(
     scope && scope.canRead && scope.hasCabangBinding,
@@ -214,7 +244,7 @@ export function NewsAdminList() {
             : `Kelola publikasi berita untuk cakupan ${scope.cabangName || tingkatLabel(scope.tingkat)}.`
         }
         actions={
-          scope.canCreate ? (
+          scope.canCreate && activeMainTab === "berita" ? (
             <Button
               size="sm"
               className={dashboardPrimaryButtonClass}
@@ -228,7 +258,39 @@ export function NewsAdminList() {
         }
       />
 
-      {/* 2. Tab Tingkatan (Sliding Pill) + Ringkasan Status Terpadu */}
+      {/* 1b. Top-level Tabs: Daftar Berita | Kategori & Tag */}
+      {canAccessTaxonomies ? (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Tabs
+            value={activeMainTab}
+            onValueChange={(value) =>
+              setActiveMainTab(value as "berita" | "taksonomi")
+            }
+          >
+            <DashboardTabsList aria-label="Menu pengelolaan berita">
+              <DashboardTabsTrigger value="berita">
+                Daftar Berita
+              </DashboardTabsTrigger>
+              <DashboardTabsTrigger value="taksonomi">
+                Kategori &amp; Tag
+              </DashboardTabsTrigger>
+            </DashboardTabsList>
+          </Tabs>
+        </div>
+      ) : null}
+
+      {activeMainTab === "taksonomi" && canAccessTaxonomies ? (
+        <NewsTaxonomiesTab
+          canCreateKategori={canCreateKategori}
+          canUpdateKategori={canUpdateKategori}
+          canDeleteKategori={canDeleteKategori}
+          canCreateTag={canCreateTag}
+          canUpdateTag={canUpdateTag}
+          canDeleteTag={canDeleteTag}
+        />
+      ) : (
+        <>
+          {/* 2. Tab Tingkatan (Sliding Pill) + Ringkasan Status Terpadu */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         {scope.isManageAll ? (
           <Tabs
@@ -608,6 +670,8 @@ export function NewsAdminList() {
           </div>
         )}
       </div>
+        </>
+      )}
 
       <ConfirmDialog
         open={Boolean(archiveId)}

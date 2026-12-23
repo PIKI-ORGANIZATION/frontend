@@ -233,6 +233,60 @@ export function useArchiveNews() {
   });
 }
 
+export interface AdminNewsKategoriItem {
+  uuid: string;
+  nama_kategori: string;
+  slug: string;
+  deskripsi?: string | null;
+  status_kategori: "ACTIVE" | "INACTIVE" | string;
+  _count?: {
+    news: number;
+  };
+}
+
+export interface AdminNewsTagItem {
+  uuid: string;
+  nama_tag: string;
+  jumlah_penggunaan?: number;
+  status_tag: "ACTIVE" | "INACTIVE" | string;
+  _count?: {
+    news: number;
+  };
+}
+
+export function useAdminNewsKategoriList(enabled = true) {
+  return useQuery<AdminNewsKategoriItem[]>({
+    queryKey: ["news", "taxonomy", "admin-kategori"],
+    enabled,
+    queryFn: async () => {
+      const res = await fetch(
+        `${API_BASE}/news-kategori/?fixed=all&pageSize=200`,
+        { headers: authHeaders() },
+      );
+      if (!res.ok) await readError(res);
+      const json = await res.json();
+      const rows = json?.data?.result ?? json?.result ?? [];
+      return Array.isArray(rows) ? rows : [];
+    },
+  });
+}
+
+export function useAdminNewsTagList(enabled = true) {
+  return useQuery<AdminNewsTagItem[]>({
+    queryKey: ["news", "taxonomy", "admin-tag"],
+    enabled,
+    queryFn: async () => {
+      const res = await fetch(`${API_BASE}/news-tags/?fixed=all&pageSize=200`, {
+        headers: authHeaders(),
+      });
+      if (!res.ok) await readError(res);
+      const json = await res.json();
+      const rows = json?.data?.result ?? json?.result ?? [];
+      return Array.isArray(rows) ? rows : [];
+    },
+  });
+}
+
 export function useCreateNewsKategori() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -248,14 +302,57 @@ export function useCreateNewsKategori() {
       });
       if (!res.ok) await readError(res);
       const json = await res.json();
-      return (json?.data ?? json) as {
-        uuid: string;
-        nama_kategori: string;
-        slug: string;
-      };
+      return (json?.data ?? json) as AdminNewsKategoriItem;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["news", "taxonomy"] });
+    },
+  });
+}
+
+export function useUpdateNewsKategori() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      uuid,
+      values,
+    }: {
+      uuid: string;
+      values: {
+        nama?: string;
+        slug?: string;
+        deskripsi?: string;
+        status_kategori?: "ACTIVE" | "INACTIVE";
+      };
+    }) => {
+      const res = await fetch(`${API_BASE}/news-kategori/${uuid}/update`, {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify(values),
+      });
+      if (!res.ok) await readError(res);
+      const json = await res.json();
+      return (json?.data ?? json) as AdminNewsKategoriItem;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["news"] });
+    },
+  });
+}
+
+export function useDeleteNewsKategori() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (uuid: string) => {
+      const res = await fetch(`${API_BASE}/news-kategori/${uuid}/delete`, {
+        method: "POST",
+        headers: authHeaders(),
+      });
+      if (!res.ok) await readError(res);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["news"] });
     },
   });
 }
@@ -271,13 +368,55 @@ export function useCreateNewsTag() {
       });
       if (!res.ok) await readError(res);
       const json = await res.json();
-      return (json?.data ?? json) as {
-        uuid: string;
-        nama_tag: string;
-      };
+      return (json?.data ?? json) as AdminNewsTagItem;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["news", "taxonomy"] });
+    },
+  });
+}
+
+export function useUpdateNewsTag() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      uuid,
+      values,
+    }: {
+      uuid: string;
+      values: {
+        nama_tag?: string;
+        status_tag?: "ACTIVE" | "INACTIVE";
+      };
+    }) => {
+      const res = await fetch(`${API_BASE}/news-tags/${uuid}/update`, {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify(values),
+      });
+      if (!res.ok) await readError(res);
+      const json = await res.json();
+      return (json?.data ?? json) as AdminNewsTagItem;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["news"] });
+    },
+  });
+}
+
+export function useDeleteNewsTag() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (uuid: string) => {
+      const res = await fetch(`${API_BASE}/news-tags/${uuid}/delete`, {
+        method: "POST",
+        headers: authHeaders(),
+      });
+      if (!res.ok) await readError(res);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["news"] });
     },
   });
 }

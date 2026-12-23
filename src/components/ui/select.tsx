@@ -269,8 +269,11 @@ const SelectContent = React.forwardRef<HTMLDivElement, SelectContentProps>(
         align={align}
         alignOffset={alignOffset}
         data-slot="select-content"
+        data-lenis-prevent
+        data-lenis-prevent-wheel
+        data-lenis-prevent-touch
         className={cn(
-          "z-50 min-w-(--anchor-width) w-auto max-h-72 overflow-x-hidden overflow-y-auto rounded-sm bg-popover p-1 text-popover-foreground shadow-md ring-1 ring-foreground/10 outline-hidden",
+          "z-50 min-w-(--anchor-width) w-auto max-h-72 overflow-x-hidden overflow-y-auto overscroll-contain rounded-sm bg-popover p-1 text-popover-foreground shadow-md ring-1 ring-foreground/10 outline-hidden",
           className,
         )}
         {...props}

@@ -257,7 +257,7 @@ export function useJabatanList(enabled = true) {
     enabled,
     queryFn: async () => {
       const res = await apiFetch<ApiListEnvelope<JabatanItem>>(
-        "/jabatan?pageSize=100",
+        "/jabatan?fixed=all&pageSize=200",
       );
       return extractResult(res);
     },
@@ -271,12 +271,128 @@ export function useBidangList(enabled = true) {
     enabled,
     queryFn: async () => {
       const res = await apiFetch<ApiListEnvelope<BidangItem>>(
-        "/bidang?pageSize=100",
+        "/bidang?fixed=all&pageSize=200",
       );
       return extractResult(res);
     },
     staleTime: 60 * 1000,
   });
+}
+
+export function useBidangMutations() {
+  const queryClient = useQueryClient();
+
+  const invalidate = () => {
+    queryClient.invalidateQueries({ queryKey: ["pengurus"] });
+    queryClient.invalidateQueries({ queryKey: ["program-kerja"] });
+  };
+
+  const createBidang = useMutation({
+    mutationFn: async (values: { namaBidang: string }) => {
+      const res = await apiFetch<{
+        data?: { message?: string; data?: BidangItem };
+      }>("/bidang", {
+        method: "POST",
+        body: JSON.stringify(values),
+      });
+      return res?.data?.data ?? null;
+    },
+    onSuccess: () => {
+      invalidate();
+    },
+  });
+
+  const updateBidang = useMutation({
+    mutationFn: async ({
+      uuid,
+      values,
+    }: {
+      uuid: string;
+      values: { namaBidang: string };
+    }) => {
+      return apiFetch<{
+        data?: { message?: string; data?: BidangItem };
+      }>(`/bidang/${uuid}/update`, {
+        method: "POST",
+        body: JSON.stringify(values),
+      });
+    },
+    onSuccess: () => {
+      invalidate();
+    },
+  });
+
+  const deleteBidang = useMutation({
+    mutationFn: async (uuid: string) => {
+      return apiFetch<{ message?: string }>(`/bidang/${uuid}/delete`, {
+        method: "POST",
+      });
+    },
+    onSuccess: () => {
+      invalidate();
+    },
+  });
+
+  return { createBidang, updateBidang, deleteBidang };
+}
+
+export function useJabatanMutations() {
+  const queryClient = useQueryClient();
+
+  const invalidate = () => {
+    queryClient.invalidateQueries({ queryKey: ["pengurus"] });
+  };
+
+  const createJabatan = useMutation({
+    mutationFn: async (values: {
+      namaJabatan: string;
+      levelJabatan: number;
+    }) => {
+      const res = await apiFetch<{
+        data?: { message?: string; data?: JabatanItem };
+      }>("/jabatan", {
+        method: "POST",
+        body: JSON.stringify(values),
+      });
+      return res?.data?.data ?? null;
+    },
+    onSuccess: () => {
+      invalidate();
+    },
+  });
+
+  const updateJabatan = useMutation({
+    mutationFn: async ({
+      uuid,
+      values,
+    }: {
+      uuid: string;
+      values: { namaJabatan: string; levelJabatan: number };
+    }) => {
+      return apiFetch<{
+        data?: { message?: string; data?: JabatanItem };
+      }>(`/jabatan/${uuid}/update`, {
+        method: "POST",
+        body: JSON.stringify(values),
+      });
+    },
+    onSuccess: () => {
+      invalidate();
+    },
+  });
+
+  const deleteJabatan = useMutation({
+    mutationFn: async (uuid: string) => {
+      return apiFetch<{ message?: string }>(`/jabatan/${uuid}/delete`, {
+        method: "POST",
+      });
+    },
+    onSuccess: () => {
+      invalidate();
+    },
+  });
+
+  return { createJabatan, updateJabatan, deleteJabatan };
 }
 
 // =============================================================
@@ -285,17 +401,20 @@ export function useBidangList(enabled = true) {
 
 export function usePublicStruktur(params?: {
   periodeUuid?: string;
+  cabangUuid?: string;
   pageSize?: number;
 }) {
   const periodeUuid = params?.periodeUuid;
+  const cabangUuid = params?.cabangUuid;
   const pageSize = params?.pageSize ?? 100;
 
   const qs = useMemo(() => {
     const p = new URLSearchParams();
     if (periodeUuid) p.append("periodeUuid", periodeUuid);
+    if (cabangUuid) p.append("cabangUuid", cabangUuid);
     p.append("pageSize", String(pageSize));
     return p.toString();
-  }, [periodeUuid, pageSize]);
+  }, [periodeUuid, cabangUuid, pageSize]);
 
   const query = useQuery({
     queryKey: ["pengurus", "public", qs],

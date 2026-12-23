@@ -3,7 +3,6 @@
 import { useCallback, useMemo, useState } from "react";
 import { AlertCircle, Plus } from "lucide-react";
 import { AccessDeniedState } from "@/components/dashboard/AccessDeniedState";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -12,6 +11,11 @@ import {
   SkeletonList,
   shimmerDelay,
 } from "@/components/ui/skeleton-presets";
+import {
+  DashboardPageHeader,
+  DashboardPageShell,
+  dashboardPrimaryButtonClass,
+} from "@/components/dashboard/ui/dashboard-primitives";
 import { useFaqList } from "@/features/faq/hooks/useFaq";
 import { useFaqActions } from "@/features/faq/hooks/useFaqActions";
 import { useFaqFilters } from "@/features/faq/hooks/useFaqFilters";
@@ -129,7 +133,7 @@ export default function FaqCMSPage() {
 
   if (!isReady) {
     return (
-      <div className="mx-auto max-w-5xl space-y-5 py-4 sm:py-6">
+      <DashboardPageShell>
         <SkeletonGroup
           label="Memuat halaman CMS FAQ…"
           className="flex flex-wrap items-center gap-2"
@@ -137,7 +141,7 @@ export default function FaqCMSPage() {
           {[0, 1, 2].map((i) => (
             <Skeleton
               key={i}
-              className="h-9 w-28 rounded-lg"
+              className="h-9 w-28 rounded-full"
               style={shimmerDelay(i)}
             />
           ))}
@@ -145,10 +149,10 @@ export default function FaqCMSPage() {
         <SkeletonList
           count={4}
           label="Memuat daftar FAQ…"
-          className="space-y-2.5"
-          cardProps={{ badgeCount: 4, lines: 1, showActions: false }}
+          className="space-y-3"
+          cardProps={{ badgeCount: 2, lines: 1, showActions: false }}
         />
-      </div>
+      </DashboardPageShell>
     );
   }
 
@@ -162,45 +166,33 @@ export default function FaqCMSPage() {
   }
 
   return (
-    <div className="py-4 sm:py-6 lg:py-8 max-w-7xl mx-auto space-y-4 ">
+    <DashboardPageShell>
       {/* 1. Header + Tambah FAQ */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-lg font-bold tracking-tight text-foreground sm:text-2xl">
-              CMS Pertanyaan Umum (FAQ)
-            </h1>
-            {!access.canCreate && !access.canUpdate && (
-              <Badge variant="secondary" className="text-[11px] font-medium">
-                Mode Baca Saja
-              </Badge>
-            )}
-          </div>
-          <p className="mt-0.5 text-sm text-muted-foreground">
-            Kelola pertanyaan dan jawaban yang tampil pada halaman publik FAQ.
-          </p>
-        </div>
-
-        {access.canCreate && (
-          <Button
-            size="sm"
-            onClick={() => {
-              setEditingItem(null);
-              setEditorOpen(true);
-            }}
-            disabled={access.isUnlinkedBranchAdmin}
-            className="shrink-0 cursor-pointer py-5 self-start sm:self-auto"
-          >
-            <Plus className="mr-1.5 size-4" />
-            <span>Tambah FAQ</span>
-          </Button>
-        )}
-      </div>
+      <DashboardPageHeader
+        title="CMS Pertanyaan Umum (FAQ)"
+        description={`Kelola pertanyaan dan jawaban yang tampil pada halaman publik FAQ${!access.canCreate && !access.canUpdate ? " · Mode Baca Saja" : ""}.`}
+        actions={
+          access.canCreate ? (
+            <Button
+              size="sm"
+              onClick={() => {
+                setEditingItem(null);
+                setEditorOpen(true);
+              }}
+              disabled={access.isUnlinkedBranchAdmin}
+              className={dashboardPrimaryButtonClass}
+            >
+              <Plus className="size-4" />
+              <span>Tambah FAQ</span>
+            </Button>
+          ) : undefined
+        }
+      />
 
       {access.isUnlinkedBranchAdmin && (
         <div
           role="alert"
-          className="flex items-start gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-200"
+          className="flex items-start gap-3 rounded-2xl bg-amber-500/10 px-4 py-3.5 text-sm text-amber-800 dark:text-amber-200"
         >
           <AlertCircle className="mt-0.5 size-4 shrink-0" />
           <div>
@@ -215,8 +207,8 @@ export default function FaqCMSPage() {
         </div>
       )}
 
-      {/* 2. Mini stats: Total, Aktif, Draft */}
-      <div className="mb-4 md:mb-6 lg:mb-8">
+      {/* 2. Ringkasan Status Terpadu */}
+      <div>
         <FaqStatsBar
           stats={filters.stats}
           activeStatus={filters.status}
@@ -225,36 +217,37 @@ export default function FaqCMSPage() {
         />
       </div>
 
-      {/* 3. Search + Filter Kategori, Wilayah, Status */}
-      <FaqFilterBar
-        search={filters.search}
-        onSearchChange={filters.setSearch}
-        selectedKategori={selectedKategori}
-        kategoriCounts={filters.kategoriCounts}
-        onKategoriChange={handleKategoriChange}
-        status={filters.status}
-        onStatusChange={filters.setStatus}
-        canSelectCabang={access.canSelectCabang}
-        cabangValue={selectedCabang}
-        onCabangChange={setSelectedCabang}
-        cabangOptions={cabangList}
-        hasActiveFilters={hasActiveFilters}
-        onResetFilters={handleResetFilters}
-      />
+      {/* 3. Unified Surface Card: Filter Bar + Daftar FAQ */}
+      <div className="overflow-hidden rounded-2xl border border-black/[0.04] bg-card dark:border-border/60">
+        <FaqFilterBar
+          search={filters.search}
+          onSearchChange={filters.setSearch}
+          selectedKategori={selectedKategori}
+          kategoriCounts={filters.kategoriCounts}
+          onKategoriChange={handleKategoriChange}
+          status={filters.status}
+          onStatusChange={filters.setStatus}
+          canSelectCabang={access.canSelectCabang}
+          cabangValue={selectedCabang}
+          onCabangChange={setSelectedCabang}
+          cabangOptions={cabangList}
+          hasActiveFilters={hasActiveFilters}
+          onResetFilters={handleResetFilters}
+        />
 
-      {/* 4. Daftar Compact Expandable FAQ Card */}
-      <FaqCardList
-        items={filters.visibleItems}
-        isLoading={isLoading}
-        hasActiveFilters={hasActiveFilters}
-        onResetFilters={handleResetFilters}
-        cabangNameMap={cabangNameMap}
-        canWriteItem={canWriteItem}
-        permissions={permissions}
-        handlers={handlers}
-      />
+        <FaqCardList
+          items={filters.visibleItems}
+          isLoading={isLoading}
+          hasActiveFilters={hasActiveFilters}
+          onResetFilters={handleResetFilters}
+          cabangNameMap={cabangNameMap}
+          canWriteItem={canWriteItem}
+          permissions={permissions}
+          handlers={handlers}
+        />
+      </div>
 
-      {/* 5. Dialog Pratinjau, Editor & Konfirmasi Hapus/Arsip */}
+      {/* 4. Dialog Pratinjau, Editor & Konfirmasi Hapus/Arsip */}
       <FaqPreviewDialog
         item={previewItem}
         onClose={() => setPreviewItem(null)}
@@ -286,6 +279,6 @@ export default function FaqCMSPage() {
           setArchiveTarget(null);
         }}
       />
-    </div>
+    </DashboardPageShell>
   );
 }

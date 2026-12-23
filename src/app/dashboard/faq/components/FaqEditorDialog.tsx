@@ -22,13 +22,20 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
+  dashboardGhostButtonClass,
+  dashboardInputClass,
+  dashboardPrimaryButtonClass,
+  dashboardSelectTriggerClass,
+} from "@/components/dashboard/ui/dashboard-primitives";
+import {
   FaqApiItem,
   FaqFormValues,
   FaqKategori,
   FAQ_KATEGORI_OPTIONS,
 } from "@/features/faq/types";
-import { HelpCircle, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 
 interface FaqEditorDialogProps {
   open: boolean;
@@ -39,6 +46,9 @@ interface FaqEditorDialogProps {
   isSubmitting: boolean;
   onSave: (values: FaqFormValues) => Promise<void>;
 }
+
+const textareaClass =
+  "min-h-28 rounded-xl border-transparent bg-dashboard-surface px-3.5 py-2.5 text-[13.5px] leading-relaxed placeholder:text-muted-foreground/75 focus-visible:border-primary/40 focus-visible:bg-card focus-visible:ring-0 dark:border-border/50 dark:bg-muted/50";
 
 function FaqEditorForm({
   editingItem,
@@ -106,9 +116,9 @@ function FaqEditorForm({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 pt-2">
+    <form onSubmit={handleSubmit} noValidate className="space-y-4 pt-2">
       <div className="space-y-1.5">
-        <Label htmlFor="faq-pertanyaan">
+        <Label htmlFor="faq-pertanyaan" className="text-[13px] font-medium">
           Pertanyaan <span className="text-destructive">*</span>
         </Label>
         <Input
@@ -116,12 +126,12 @@ function FaqEditorForm({
           value={pertanyaan}
           onChange={(e) => setPertanyaan(e.target.value)}
           placeholder="Contoh: Bagaimana cara mendaftar KTA PIKI?"
-          required
+          className={dashboardInputClass}
         />
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="faq-jawaban">
+        <Label htmlFor="faq-jawaban" className="text-[13px] font-medium">
           Jawaban <span className="text-destructive">*</span>
         </Label>
         <Textarea
@@ -130,20 +140,25 @@ function FaqEditorForm({
           value={jawaban}
           onChange={(e) => setJawaban(e.target.value)}
           placeholder="Tuliskan penjelasan lengkap dan mudah dipahami..."
-          required
+          className={textareaClass}
         />
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label htmlFor="faq-kategori">Kategori</Label>
+          <Label htmlFor="faq-kategori" className="text-[13px] font-medium">
+            Kategori
+          </Label>
           <Select
             value={kategori}
             onValueChange={(val) => {
               if (val) setKategori(val as FaqKategori);
             }}
           >
-            <SelectTrigger id="faq-kategori">
+            <SelectTrigger
+              id="faq-kategori"
+              className={cn(dashboardSelectTriggerClass, "w-full")}
+            >
               <SelectValue placeholder="Pilih kategori" />
             </SelectTrigger>
             <SelectContent>
@@ -157,19 +172,25 @@ function FaqEditorForm({
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="faq-urutan">Urutan Tampil</Label>
+          <Label htmlFor="faq-urutan" className="text-[13px] font-medium">
+            Urutan Tampil
+          </Label>
           <Input
             id="faq-urutan"
             type="number"
+            min={0}
             value={urutan}
             onChange={(e) => setUrutan(e.target.value)}
+            className={dashboardInputClass}
           />
         </div>
       </div>
 
       {canSelectCabang && (
         <div className="space-y-1.5">
-          <Label htmlFor="faq-cabang">Wilayah / Cabang Pemilik</Label>
+          <Label htmlFor="faq-cabang" className="text-[13px] font-medium">
+            Wilayah / Cabang Pemilik
+          </Label>
           <SearchableSelect
             id="faq-cabang"
             value={cabangUuid}
@@ -178,14 +199,14 @@ function FaqEditorForm({
             placeholder="Pilih wilayah pemilik..."
             searchPlaceholder="Cari wilayah / cabang..."
             emptyMessage="Wilayah tidak ditemukan."
-            triggerClassName="h-9 rounded-sm px-3 dark:bg-input/30 dark:hover:bg-input/50"
+            triggerClassName={cn(dashboardSelectTriggerClass, "w-full")}
           />
         </div>
       )}
 
       <label
         htmlFor="faq-publish"
-        className="flex items-start gap-3 rounded-lg border border-border/80 bg-muted/20 p-3 cursor-pointer"
+        className="flex cursor-pointer items-start gap-3 rounded-xl bg-dashboard-surface p-3.5 transition-colors hover:bg-muted/70 dark:bg-muted/50"
       >
         <input
           id="faq-publish"
@@ -195,26 +216,32 @@ function FaqEditorForm({
           className="mt-0.5 size-4 rounded accent-primary"
         />
         <div className="space-y-0.5">
-          <span className="text-sm font-medium text-foreground block">
+          <span className="block text-[13.5px] font-medium text-foreground">
             Tayangkan ke Halaman Publik
           </span>
-          <span className="text-xs text-muted-foreground block">
-            Jika dicentang, FAQ akan tampil di halaman /faq dan section FAQ beranda.
+          <span className="block text-xs leading-relaxed text-muted-foreground">
+            Jika dicentang, FAQ akan tampil di halaman /faq dan section FAQ
+            beranda.
           </span>
         </div>
       </label>
 
-      <DialogFooter className="pt-2 gap-2">
+      <DialogFooter className="gap-2 pt-3">
         <Button
           type="button"
-          variant="outline"
+          variant="ghost"
           onClick={onCancel}
           disabled={isSubmitting}
+          className={dashboardGhostButtonClass}
         >
           Batal
         </Button>
-        <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+        <Button
+          type="submit"
+          disabled={isSubmitting}
+          className={dashboardPrimaryButtonClass}
+        >
+          {isSubmitting && <Loader2 className="size-4 animate-spin" />}
           {editingItem ? "Simpan Perubahan" : "Tambah FAQ"}
         </Button>
       </DialogFooter>
@@ -233,14 +260,14 @@ export function FaqEditorDialog({
 }: FaqEditorDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-xl max-h-[90vh] overflow-y-auto p-6">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-lg font-bold">
-            <HelpCircle className="w-5 h-5 text-primary" />
-            <span>{editingItem ? "Edit FAQ" : "Tambah FAQ Baru"}</span>
+      <DialogContent className="max-h-[90vh] overflow-y-auto rounded-2xl border border-black/[0.04] bg-card p-6 dark:border-border/60 sm:max-w-xl">
+        <DialogHeader className="space-y-1">
+          <DialogTitle className="text-lg font-semibold tracking-tight text-foreground">
+            {editingItem ? "Edit FAQ" : "Tambah FAQ Baru"}
           </DialogTitle>
-          <DialogDescription className="text-xs sm:text-sm text-muted-foreground">
-            Kelola daftar pertanyaan dan jawaban resmi sesuai cakupan wilayah Anda.
+          <DialogDescription className="text-[13px] text-muted-foreground">
+            Kelola daftar pertanyaan dan jawaban resmi sesuai cakupan wilayah
+            Anda.
           </DialogDescription>
         </DialogHeader>
 

@@ -11,20 +11,24 @@ export function MinimalFooter() {
       href: "/organisasi",
     },
     {
-      title: "Sejarah",
-      href: "/sejarah",
+      title: "Program Kerja",
+      href: "/program-kerja",
     },
     {
-      title: "Visi & Misi",
-      href: "/visi-misi",
+      title: "Agenda Kegiatan",
+      href: "/agenda",
     },
     {
-      title: "Struktur Pengurus",
-      href: "/struktur",
+      title: "Daftar Anggota",
+      href: "/register",
     },
   ];
 
   const resources = [
+    {
+      title: "Satu Data",
+      href: "/satu-data",
+    },
     {
       title: "Berita & Artikel",
       href: "/berita",
@@ -34,12 +38,8 @@ export function MinimalFooter() {
       href: "/galeri",
     },
     {
-      title: "Satu Data",
-      href: "/satu-data",
-    },
-    {
-      title: "Hubungi Kami",
-      href: "/kontak",
+      title: "Pertanyaan Umum",
+      href: "/faq",
     },
   ];
 
@@ -120,13 +120,13 @@ export function MinimalFooter() {
             </span>
             <div className="flex flex-col gap-2">
               {company.map(({ href, title }, i) => (
-                <a
+                <Link
                   key={i}
                   className="w-max text-sm text-muted-foreground duration-200 hover:text-primary hover:underline"
                   href={href}
                 >
                   {title}
-                </a>
+                </Link>
               ))}
             </div>
           </div>

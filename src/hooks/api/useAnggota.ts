@@ -26,18 +26,31 @@ export interface AnggotaItem {
     namaCabang: string;
     provinsi: string;
   };
+  pekerjaanRef?: {
+    uuid: string;
+    nama: string;
+  } | null;
   created_at?: string;
   insert_at?: string;
 }
 
+export interface DaftarAnggotaParams {
+  search?: string;
+  cabangUuid?: string;
+  statusKta?: string;
+  statusKeanggotaan?: string;
+  approvalStatus?: "pending" | "approved";
+  kodeProvinsi?: string;
+  provinsi?: string;
+  kodeKabupaten?: string;
+  bulan?: string;
+  bidangProfesiUuid?: string;
+  currentPage?: number;
+  pageSize?: number;
+}
+
 export function useGetDaftarAnggota(
-  params?: {
-    search?: string;
-    cabangUuid?: string;
-    statusKta?: string;
-    currentPage?: number;
-    pageSize?: number;
-  },
+  params?: DaftarAnggotaParams,
   options?: { enabled?: boolean },
 ) {
   return useQuery({
@@ -57,6 +70,18 @@ export function useGetDaftarAnggota(
         queryParams.append("cabangUuid", params.cabangUuid);
       if (params?.statusKta)
         queryParams.append("statusKta", params.statusKta);
+      if (params?.statusKeanggotaan)
+        queryParams.append("statusKeanggotaan", params.statusKeanggotaan);
+      if (params?.approvalStatus)
+        queryParams.append("approvalStatus", params.approvalStatus);
+      if (params?.kodeProvinsi)
+        queryParams.append("kodeProvinsi", params.kodeProvinsi);
+      if (params?.provinsi) queryParams.append("provinsi", params.provinsi);
+      if (params?.kodeKabupaten)
+        queryParams.append("kodeKabupaten", params.kodeKabupaten);
+      if (params?.bulan) queryParams.append("bulan", params.bulan);
+      if (params?.bidangProfesiUuid)
+        queryParams.append("bidangProfesiUuid", params.bidangProfesiUuid);
       if (params?.currentPage)
         queryParams.append("currentPage", params.currentPage.toString());
       if (params?.pageSize)

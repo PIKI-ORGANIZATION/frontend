@@ -1,26 +1,27 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
+import { ArrowUpRight, MapPin } from "lucide-react";
 import {
   DashboardMetricCard,
   DashboardMetricCardSkeleton,
 } from "@/components/dashboard/ui/dashboard-primitives";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { canAccessDashboardPath } from "@/lib/rbac";
+import type { SatuDataAdminResponse } from "@/types/cms";
+import { countMatchingLabels } from "./satu-data.constants";
 
 interface OverviewStatsCardsProps {
-  totalAnggota?: number;
-  totalKtaAktif?: number;
-  pendingVerifikasi?: number;
-  totalCabang?: number;
+  satuData?: SatuDataAdminResponse;
+  pendingFallback?: number;
   isLoading?: boolean;
 }
 
 export function OverviewStatsCards({
-  totalAnggota = 0,
-  totalKtaAktif = 0,
-  pendingVerifikasi = 0,
-  totalCabang = 34,
+  satuData,
+  pendingFallback = 0,
   isLoading = false,
 }: OverviewStatsCardsProps) {
   const { user } = useCurrentUser();
@@ -30,57 +31,152 @@ export function OverviewStatsCards({
     "/dashboard/verifikasi",
     user,
   );
+  const canAccessProgram = canAccessDashboardPath(
+    "/dashboard/program-kerja",
+    user,
+  );
+  const canAccessAgenda = canAccessDashboardPath("/dashboard/agenda", user);
   const canAccessWilayah = canAccessDashboardPath("/dashboard/wilayah", user);
 
   if (isLoading) {
-    return <DashboardMetricCardSkeleton count={4} />;
+    return (
+      <div className="space-y-4">
+        <DashboardMetricCardSkeleton count={4} />
+        <Skeleton className="h-12 w-full rounded-2xl" />
+      </div>
+    );
   }
 
-  const activeRatio =
-    totalAnggota > 0 ? Math.round((totalKtaAktif / totalAnggota) * 100) : 0;
+  const ringkasan = satuData?.ringkasan;
+  const totalAnggota = ringkasan?.totalAnggota ?? 0;
+  const anggotaTerverifikasi = ringkasan?.anggotaTerverifikasi ?? 0;
+  const totalRegistrasi = ringkasan?.totalRegistrasi ?? 0;
+  const totalProgram = ringkasan?.totalProgram ?? 0;
+  const totalAgenda = ringkasan?.totalAgenda ?? 0;
+  const agendaMendatang = ringkasan?.agendaMendatang ?? 0;
+
+  const verifiedRatio =
+    totalAnggota > 0
+      ? Math.round((anggotaTerverifikasi / totalAnggota) * 100)
+      : 0;
+
+  const pendingRegistrasi = satuData
+    ? countMatchingLabels(satuData.registrasi.perStatusVerifikasi, (label) =>
+        label.includes("PENDING"),
+      )
+    : pendingFallback;
+
+  const programAktif = countMatchingLabels(
+    satuData?.program.perStatusProgram,
+    (label) => label === "AKTIF",
+  );
+  const programPublished = countMatchingLabels(
+    satuData?.program.perStatusPublikasi,
+    (label) => label === "PUBLISHED",
+  );
+
+  const wilayah = satuData?.wilayah ?? null;
+  const wilayahMappedRatio =
+    wilayah && wilayah.totalAnggota > 0
+      ? Math.round((wilayah.mappedAnggota / wilayah.totalAnggota) * 100)
+      : 0;
 
   return (
     <section
-      aria-label="Ringkasan statistik keanggotaan"
-      className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
+      aria-label="Ringkasan statistik utama Satu Data PIKI"
+      className="space-y-3.5"
     >
-      <DashboardMetricCard
-        label="Total Anggota Terdaftar"
-        value={totalAnggota.toLocaleString("id-ID")}
-        helper="Seluruh anggota dalam cakupan aktif"
-        href={canAccessAnggota ? "/dashboard/anggota" : undefined}
-        hrefLabel={`Lihat seluruh ${totalAnggota} anggota terdaftar`}
-      />
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <DashboardMetricCard
+          label="Total Anggota"
+          value={totalAnggota.toLocaleString("id-ID")}
+          badgeText={`${verifiedRatio}% terverifikasi`}
+          badgeTone={verifiedRatio > 0 ? "positive" : "neutral"}
+          helper={`${anggotaTerverifikasi.toLocaleString("id-ID")} disetujui DPC & DPP`}
+          href={canAccessAnggota ? "/dashboard/anggota" : undefined}
+          hrefLabel={`Lihat seluruh ${totalAnggota} anggota terdaftar`}
+        />
 
-      <DashboardMetricCard
-        label="KTA Digital Aktif"
-        value={totalKtaAktif.toLocaleString("id-ID")}
-        badgeText={`${activeRatio}%`}
-        badgeTone={activeRatio > 0 ? "positive" : "neutral"}
-        helper="Dari total anggota terdaftar"
-        href={canAccessAnggota ? "/dashboard/anggota" : undefined}
-        hrefLabel={`Lihat ${totalKtaAktif} anggota KTA aktif`}
-      />
+        <DashboardMetricCard
+          label="Antrean Verifikasi"
+          value={pendingRegistrasi.toLocaleString("id-ID")}
+          badgeText={pendingRegistrasi > 0 ? "Perlu ditinjau" : "Tuntas"}
+          badgeTone={pendingRegistrasi > 0 ? "warning" : "positive"}
+          helper={`Dari ${totalRegistrasi.toLocaleString("id-ID")} total pendaftaran masuk`}
+          href={canAccessVerifikasi ? "/dashboard/verifikasi" : undefined}
+          hrefLabel={`Buka ${pendingRegistrasi} antrean verifikasi pendaftaran`}
+        />
 
-      <DashboardMetricCard
-        label="Antrean Verifikasi"
-        value={pendingVerifikasi.toLocaleString("id-ID")}
-        badgeText={pendingVerifikasi > 0 ? "Perlu ditinjau" : "Tuntas"}
-        badgeTone={pendingVerifikasi > 0 ? "warning" : "positive"}
-        helper={
-          pendingVerifikasi > 0 ? "Menunggu persetujuan" : "Tidak ada tertunda"
-        }
-        href={canAccessVerifikasi ? "/dashboard/verifikasi" : undefined}
-        hrefLabel={`Buka ${pendingVerifikasi} antrean verifikasi`}
-      />
+        <DashboardMetricCard
+          label="Program Kerja"
+          value={totalProgram.toLocaleString("id-ID")}
+          badgeText={`${programAktif.toLocaleString("id-ID")} aktif`}
+          badgeTone={programAktif > 0 ? "positive" : "neutral"}
+          helper={`${programPublished.toLocaleString("id-ID")} program tayang di publik`}
+          href={canAccessProgram ? "/dashboard/program-kerja" : undefined}
+          hrefLabel={`Kelola ${totalProgram} program kerja`}
+        />
 
-      <DashboardMetricCard
-        label="Jaringan DPD & DPC"
-        value={totalCabang.toLocaleString("id-ID")}
-        helper="Wilayah kepengurusan terdaftar"
-        href={canAccessWilayah ? "/dashboard/wilayah" : undefined}
-        hrefLabel={`Kelola ${totalCabang} jaringan DPD dan DPC`}
-      />
+        <DashboardMetricCard
+          label="Agenda Mendatang"
+          value={agendaMendatang.toLocaleString("id-ID")}
+          badgeText={`Total ${totalAgenda.toLocaleString("id-ID")}`}
+          badgeTone="neutral"
+          helper="Jadwal kegiatan yang akan datang"
+          href={canAccessAgenda ? "/dashboard/agenda" : undefined}
+          hrefLabel={`Lihat ${agendaMendatang} agenda mendatang`}
+        />
+      </div>
+
+      {/* Ringkasan Jaringan Wilayah Nasional (khusus DPP saat data.wilayah tersedia) */}
+      {wilayah ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-black/[0.04] bg-card px-5 py-3.5 text-[13px] dark:border-border/60">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+            <span className="inline-flex items-center gap-2 font-medium text-foreground">
+              <MapPin
+                className="size-4 text-primary"
+                aria-hidden="true"
+              />
+              <span>Jaringan Wilayah Nasional</span>
+            </span>
+
+            <span className="text-muted-foreground">
+              DPD Aktif:{" "}
+              <strong className="font-mono tabular-nums text-foreground">
+                {wilayah.totalDpdAktif.toLocaleString("id-ID")}/
+                {wilayah.totalProvinsi.toLocaleString("id-ID")}
+              </strong>{" "}
+              provinsi
+            </span>
+
+            <span className="text-muted-foreground">
+              DPC Aktif:{" "}
+              <strong className="font-mono tabular-nums text-foreground">
+                {wilayah.totalDpcAktif.toLocaleString("id-ID")}
+              </strong>{" "}
+              kab/kota
+            </span>
+
+            <span className="text-muted-foreground">
+              Terpetakan wilayah:{" "}
+              <strong className="font-mono tabular-nums text-foreground">
+                {wilayah.mappedAnggota.toLocaleString("id-ID")} (
+                {wilayahMappedRatio}%)
+              </strong>
+            </span>
+          </div>
+
+          {canAccessWilayah ? (
+            <Link
+              href="/dashboard/wilayah"
+              className="inline-flex items-center gap-1 text-xs font-medium text-primary transition-colors hover:underline"
+            >
+              <span>Kelola Wilayah</span>
+              <ArrowUpRight className="size-3.5" aria-hidden="true" />
+            </Link>
+          ) : null}
+        </div>
+      ) : null}
     </section>
   );
 }
