@@ -20,6 +20,7 @@ export interface RegistrasiData {
   // Step 3
   dpp: string;
   dpc: string;
+  dpcId?: string;
   kode_provinsi?: string;
   kode_kabupaten?: string;
   

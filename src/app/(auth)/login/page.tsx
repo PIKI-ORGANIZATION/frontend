@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef, Suspense } from "react";
 import { FlutedGlass } from "@paper-design/shaders-react";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -15,6 +15,7 @@ import { notifyAuthChange } from "@/hooks/useCurrentUser";
 import { hasRole, ROLE_GROUPS } from "@/lib/rbac";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
+import { FormAlert } from "@/components/ui/form-alert";
 import Image from "next/image";
 import * as z from "zod";
 import { useForm } from "react-hook-form";
@@ -32,35 +33,117 @@ import { AuthBreadcrumb } from "@/components/auth/AuthBreadcrumb";
 const API_BASE = process.env.NEXT_PUBLIC_API_URL;
 
 const loginSchema = z.object({
-  identifier: z.string().min(1, "Email / Username tidak boleh kosong"),
-  password: z.string().min(1, "Password tidak boleh kosong"),
+  identifier: z
+    .string()
+    .trim()
+    .min(1, "Email atau username wajib diisi"),
+  password: z.string().min(1, "Password wajib diisi"),
   remember: z.boolean().default(false).optional(),
 });
 
 type LoginValues = z.infer<typeof loginSchema>;
 
+interface AuthErrorState {
+  title: string;
+  message: string;
+  isCredentialError: boolean;
+}
+
+function humanizeLoginError(rawMessage?: string, status?: number): AuthErrorState {
+  const normalized = (rawMessage || "").toLowerCase();
+
+  if (
+    status === 401 ||
+    normalized.includes("credential") ||
+    normalized.includes("kredensial") ||
+    normalized.includes("password salah") ||
+    normalized.includes("invalid") ||
+    normalized.includes("tidak ditemukan") ||
+    normalized.includes("not found")
+  ) {
+    return {
+      title: "Gagal masuk",
+      message:
+        "Email/username atau password tidak sesuai. Silakan periksa kembali dan coba lagi.",
+      isCredentialError: true,
+    };
+  }
+
+  if (status === 429 || normalized.includes("terlalu banyak") || normalized.includes("too many")) {
+    return {
+      title: "Terlalu banyak percobaan",
+      message:
+        "Anda telah melakukan terlalu banyak percobaan masuk. Tunggu beberapa saat sebelum mencoba lagi.",
+      isCredentialError: false,
+    };
+  }
+
+  if (
+    normalized.includes("failed to fetch") ||
+    normalized.includes("networkerror") ||
+    normalized.includes("load failed")
+  ) {
+    return {
+      title: "Koneksi terganggu",
+      message:
+        "Tidak dapat terhubung ke server. Periksa koneksi internet Anda lalu coba lagi.",
+      isCredentialError: false,
+    };
+  }
+
+  if (status === 403 || normalized.includes("nonaktif") || normalized.includes("suspend") || normalized.includes("verifikasi")) {
+    return {
+      title: "Akses dibatasi",
+      message:
+        rawMessage ||
+        "Akun Anda belum aktif atau tidak memiliki izin untuk masuk. Hubungi admin cabang Anda.",
+      isCredentialError: false,
+    };
+  }
+
+  return {
+    title: "Gagal masuk",
+    message:
+      rawMessage ||
+      "Terjadi kesalahan saat memproses permintaan masuk. Silakan coba beberapa saat lagi.",
+    isCredentialError: false,
+  };
+}
+
 function ExpiredSessionBanner() {
   const searchParams = useSearchParams();
-  const hasNotified = useRef(false);
+  const [dismissed, setDismissed] = useState(false);
 
-  useEffect(() => {
-    if (searchParams.get("expired") === "true" && !hasNotified.current) {
-      hasNotified.current = true;
-      toast.warning("Sesi login Anda telah berakhir. Silakan masuk kembali.");
-    }
-  }, [searchParams]);
+  if (searchParams.get("expired") !== "true" || dismissed) {
+    return null;
+  }
 
-  return null;
+  return (
+    <div className="mt-6">
+      <FormAlert
+        variant="warning"
+        title="Sesi login berakhir"
+        message="Demi keamanan akun, sesi Anda telah berakhir. Silakan masuk kembali untuk melanjutkan."
+        onDismiss={() => setDismissed(true)}
+      />
+    </div>
+  );
 }
 
 export default function LoginPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const prefersReducedMotion = useReducedMotion();
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [authError, setAuthError] = useState<AuthErrorState | null>(null);
+  const alertContainerRef = useRef<HTMLDivElement>(null);
 
   const form = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
+    mode: "onTouched",
+    reValidateMode: "onChange",
+    shouldFocusError: true,
     defaultValues: {
       identifier: "",
       password: "",
@@ -68,8 +151,21 @@ export default function LoginPage() {
     },
   });
 
+  const clearAuthError = () => {
+    if (authError) {
+      setAuthError(null);
+    }
+  };
+
+  useEffect(() => {
+    if (authError) {
+      alertContainerRef.current?.focus();
+    }
+  }, [authError]);
+
   const onSubmit = async (values: LoginValues) => {
     setIsLoading(true);
+    setAuthError(null);
 
     try {
       const requestLogin = (isFromAdmin: boolean) =>
@@ -79,29 +175,36 @@ export default function LoginPage() {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            identifier: values.identifier,
+            identifier: values.identifier.trim(),
             password: values.password,
             ...(isFromAdmin ? { isFromAdmin: true } : {}),
           }),
         });
 
       let res = await requestLogin(false);
-      let data = await res.json();
+      let data: { message?: string; accessToken?: string } = {};
+      try {
+        data = await res.json();
+      } catch {
+        data = {};
+      }
 
       if (!res.ok) {
-        throw new Error(
-          data.message || "Login gagal. Periksa kembali kredensial Anda.",
-        );
+        setAuthError(humanizeLoginError(data.message, res.status));
+        return;
       }
 
       const preview = data.accessToken ? decodeToken(data.accessToken) : null;
       if (preview && hasRole(preview, ROLE_GROUPS.ADMINS)) {
         res = await requestLogin(true);
-        data = await res.json();
+        try {
+          data = await res.json();
+        } catch {
+          data = {};
+        }
         if (!res.ok) {
-          throw new Error(
-            data.message || "Login admin gagal. Periksa kembali kredensial Anda.",
-          );
+          setAuthError(humanizeLoginError(data.message, res.status));
+          return;
         }
       }
 
@@ -129,11 +232,15 @@ export default function LoginPage() {
           router.push("/portal");
         }
       } else {
-        throw new Error("Token tidak ditemukan di response");
+        setAuthError(
+          humanizeLoginError("Token autentikasi tidak ditemukan di respons server."),
+        );
       }
     } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : "Terjadi kesalahan sistem",
+      setAuthError(
+        humanizeLoginError(
+          err instanceof Error ? err.message : "Terjadi kesalahan sistem",
+        ),
       );
     } finally {
       setIsLoading(false);
@@ -141,17 +248,14 @@ export default function LoginPage() {
   };
 
   return (
-    <section className="min-h-[calc(100vh-140px)] bg-white p-3 text-black antialiased [font-synthesis:none] dark:bg-[#050505] dark:text-white">
-      <Suspense fallback={null}>
-        <ExpiredSessionBanner />
-      </Suspense>
+    <section className="min-h-[calc(100vh-140px)] bg-white p-2.5 sm:p-3 text-black antialiased [font-synthesis:none] dark:bg-[#050505] dark:text-white">
       <div className="grid min-h-[calc(100vh-1.5rem)] gap-4 sm:gap-6 lg:grid-cols-[0.94fr_1.06fr]">
         {/* Left Side - Login Form */}
-        <div className="flex min-h-[60vh] sm:min-h-[500px] lg:min-h-0 items-center justify-center rounded-2xl lg:rounded-md border border-black/10 bg-white px-6 py-10 sm:px-10 sm:py-16 lg:px-14 lg:py-20 xl:px-20 dark:border-white/5 dark:bg-[#0a0a0c]">
+        <div className="relative flex min-h-[60vh] sm:min-h-[500px] lg:min-h-0 items-center justify-center rounded-2xl lg:rounded-md border border-black/10 bg-white px-4 py-8 sm:px-10 sm:py-16 lg:px-14 lg:py-20 xl:px-20 dark:border-white/5 dark:bg-[#0a0a0c]">
           <div className="mx-auto w-full max-w-[460px]">
             <AuthBreadcrumb
               crumbs={[{ label: "Login" }]}
-              className="absolute top-20"
+              className="mb-6 sm:mb-8 lg:mb-10"
             />
             <div>
               <h1 className="text-3xl font-medium tracking-tight sm:text-4xl text-black dark:text-white">
@@ -162,62 +266,127 @@ export default function LoginPage() {
               </p>
             </div>
 
+            <Suspense fallback={null}>
+              <ExpiredSessionBanner />
+            </Suspense>
+
+            {authError && (
+              <div
+                ref={alertContainerRef}
+                tabIndex={-1}
+                className="mt-6 outline-none"
+              >
+                <FormAlert
+                  variant="error"
+                  title={authError.title}
+                  message={authError.message}
+                  onDismiss={() => setAuthError(null)}
+                />
+              </div>
+            )}
+
             <Form {...form}>
               <form
+                noValidate
                 onSubmit={form.handleSubmit(onSubmit)}
-                className="mt-10 space-y-4"
+                className={cn("space-y-4", authError ? "mt-6" : "mt-8 sm:mt-10")}
               >
                 <FormField
                   control={form.control}
                   name="identifier"
-                  render={({ field }) => (
-                    <FormItem className="space-y-2">
-                      <FormLabel>Email / Username</FormLabel>
-                      <FormControl>
-                        <Input
-                          placeholder="Masukkan email atau username"
-                          className="bg-transparent dark:border-white/20"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
+                  render={({ field, fieldState }) => {
+                    const hasError = Boolean(
+                      fieldState.error || authError?.isCredentialError,
+                    );
+                    return (
+                      <FormItem className="space-y-2">
+                        <FormLabel>Email / Username</FormLabel>
+                        <FormControl>
+                          <Input
+                            type="text"
+                            placeholder="Masukkan email atau username"
+                            autoComplete="username"
+                            autoCorrect="off"
+                            autoCapitalize="none"
+                            spellCheck={false}
+                            enterKeyHint="next"
+                            disabled={isLoading}
+                            aria-invalid={hasError}
+                            className={cn(
+                              "bg-transparent dark:border-white/20",
+                              hasError &&
+                                "border-destructive focus-visible:ring-destructive/30 dark:border-destructive",
+                            )}
+                            {...field}
+                            onChange={(e) => {
+                              clearAuthError();
+                              field.onChange(e);
+                            }}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    );
+                  }}
                 />
 
                 <FormField
                   control={form.control}
                   name="password"
-                  render={({ field }) => (
-                    <FormItem className="space-y-2">
-                      <FormLabel>Password</FormLabel>
-                      <FormControl>
-                        <div className="relative">
-                          <Input
-                            type={showPassword ? "text" : "password"}
-                            placeholder="Masukkan password Anda"
-                            className="bg-transparent pr-10 dark:border-white/20"
-                            {...field}
-                          />
-                          <button
-                            type="button"
-                            onClick={() => setShowPassword(!showPassword)}
-                            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                          >
-                            {showPassword ? (
-                              <EyeOff className="size-4" />
-                            ) : (
-                              <Eye className="size-4" />
-                            )}
-                          </button>
-                        </div>
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
+                  render={({ field, fieldState }) => {
+                    const hasError = Boolean(
+                      fieldState.error || authError?.isCredentialError,
+                    );
+                    return (
+                      <FormItem className="space-y-2">
+                        <FormLabel>Password</FormLabel>
+                        <FormControl>
+                          <div className="relative">
+                            <Input
+                              type={showPassword ? "text" : "password"}
+                              placeholder="Masukkan password Anda"
+                              autoComplete="current-password"
+                              enterKeyHint="done"
+                              disabled={isLoading}
+                              aria-invalid={hasError}
+                              className={cn(
+                                "bg-transparent pr-10 dark:border-white/20",
+                                hasError &&
+                                  "border-destructive focus-visible:ring-destructive/30 dark:border-destructive",
+                              )}
+                              {...field}
+                              onChange={(e) => {
+                                clearAuthError();
+                                field.onChange(e);
+                              }}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowPassword((prev) => !prev)}
+                              disabled={isLoading}
+                              aria-pressed={showPassword}
+                              aria-label={
+                                showPassword
+                                  ? "Sembunyikan password"
+                                  : "Tampilkan password"
+                              }
+                              className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer rounded-md p-1 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
+                            >
+                              {showPassword ? (
+                                <EyeOff className="size-4" aria-hidden="true" />
+                              ) : (
+                                <Eye className="size-4" aria-hidden="true" />
+                              )}
+                            </button>
+                          </div>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    );
+                  }}
                 />
 
-                <div className="flex items-center justify-between pt-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
                   <FormField
                     control={form.control}
                     name="remember"
@@ -227,6 +396,7 @@ export default function LoginPage() {
                           <Checkbox
                             checked={field.value}
                             onCheckedChange={field.onChange}
+                            disabled={isLoading}
                             className="border-black/50 dark:border-white/50"
                           />
                         </FormControl>
@@ -252,12 +422,16 @@ export default function LoginPage() {
                 <Button
                   type="submit"
                   disabled={isLoading}
-                  className={"w-full py-5 text-sm font-medium"}
+                  aria-busy={isLoading}
+                  className="w-full cursor-pointer py-5 text-sm font-medium"
                 >
                   {isLoading && (
-                    <Loader2 className="mr-2 size-4 animate-spin" />
+                    <Loader2
+                      className="mr-2 size-4 animate-spin"
+                      aria-hidden="true"
+                    />
                   )}
-                  Masuk
+                  {isLoading ? "Memverifikasi akun..." : "Masuk"}
                 </Button>
               </form>
             </Form>
@@ -278,7 +452,7 @@ export default function LoginPage() {
         </div>
 
         {/* Right Side - Marketing Testimonial and Mockup */}
-        <div className="relative flex min-h-[450px] sm:min-h-[550px] lg:min-h-0 flex-col overflow-hidden rounded-2xl lg:rounded-md bg-linear-to-b from-black to-white p-8 text-white dark:to-[#050505] sm:p-10 md:p-12 lg:p-16">
+        <div className="relative flex min-h-[420px] sm:min-h-[550px] lg:min-h-0 flex-col overflow-hidden rounded-2xl lg:rounded-md bg-linear-to-b from-black to-white p-6 text-white dark:to-[#050505] sm:p-10 md:p-12 lg:p-16">
           {/* Background Shader */}
           <div className="absolute inset-0 z-0 pointer-events-none">
             <FlutedGlass
@@ -307,7 +481,11 @@ export default function LoginPage() {
           <div className="relative z-10 h-full w-full">
             <div className="max-w-[460px] lg:pt-12">
               <motion.div
-                initial={{ opacity: 0, y: 12, filter: "blur(6px)" }}
+                initial={
+                  prefersReducedMotion
+                    ? false
+                    : { opacity: 0, y: 12, filter: "blur(6px)" }
+                }
                 whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
                 viewport={{ once: true, margin: "-10%" }}
                 transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
@@ -330,7 +508,11 @@ export default function LoginPage() {
                 </div>
               </motion.div>
               <motion.blockquote
-                initial={{ opacity: 0, y: 18, filter: "blur(8px)" }}
+                initial={
+                  prefersReducedMotion
+                    ? false
+                    : { opacity: 0, y: 18, filter: "blur(8px)" }
+                }
                 whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
                 viewport={{ once: true, margin: "-10%" }}
                 transition={{
@@ -350,7 +532,11 @@ export default function LoginPage() {
 
             <div className="mt-10 sm:mt-12 w-full h-[300px] sm:h-[400px] md:h-[500px] lg:h-150 translate-y-[15%] sm:translate-y-[10%] overflow-hidden rounded-2xl border border-white/15 bg-black/70 p-2 shadow-[0_30px_90px_rgba(0,0,0,0.5)] backdrop-blur-xl lg:absolute lg:left-[10%] lg:-bottom-24 lg:mt-0 lg:w-[80%] lg:max-w-none lg:origin-bottom-left lg:translate-y-0 lg:-rotate-3 xl:left-[13%] xl:-bottom-[800px] xl:w-[95%] 2xl:-bottom-[100px] 2xl:w-[95%]">
               <motion.div
-                initial={{ opacity: 0, y: 72, filter: "blur(10px)" }}
+                initial={
+                  prefersReducedMotion
+                    ? false
+                    : { opacity: 0, y: 72, filter: "blur(10px)" }
+                }
                 whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
                 viewport={{ once: true, margin: "-10%" }}
                 transition={{

@@ -3,6 +3,7 @@
 import * as React from "react"
 import * as LabelPrimitive from "@radix-ui/react-label"
 import { Slot } from "@radix-ui/react-slot"
+import { AlertCircle } from "lucide-react"
 import {
   Controller,
   ControllerProps,
@@ -157,9 +158,15 @@ const FormMessage = React.forwardRef<
     <p
       ref={ref}
       id={formMessageId}
-      className={cn("text-sm font-medium text-destructive", className)}
+      className={cn(
+        "flex items-start gap-1.5 text-xs sm:text-[13px] font-medium text-destructive leading-snug",
+        className,
+      )}
       {...props}
-    />
+    >
+      <AlertCircle className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+      <span>{body}</span>
+    </p>
   )
 })
 FormMessage.displayName = "FormMessage"

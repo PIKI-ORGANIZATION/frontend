@@ -55,17 +55,23 @@ export default function RegisterPage() {
 
   return (
     <div className="flex w-full min-h-[calc(100vh-140px)] bg-background">
-      {/* Right Content - Form Area */}
-      <div className="flex-1 flex flex-col px-6 py-8 md:px-16 lg:px-32 lg:py-22 overflow-y-auto bg-muted/20">
+      {/* Form Area — desktop tetap sama, mobile & tablet padding lebih proporsional */}
+      <div className="flex-1 flex flex-col px-3.5 py-5 sm:px-6 sm:py-8 md:px-12 lg:px-32 lg:py-22 overflow-y-auto bg-muted/20">
         <div className="w-full max-w-4xl mx-auto flex-1 flex flex-col">
           {/* Mobile Header */}
-          <div className="lg:hidden flex items-center gap-3 mb-8 pb-4 border-b border-foreground/10">
-            <Image src="/logo1.png" width={40} height={40} alt="Logo" />
+          <div className="lg:hidden flex items-center gap-3 mb-5 sm:mb-7 pb-3.5 sm:pb-4 border-b border-foreground/10">
+            <Image
+              src="/logo1.png"
+              width={36}
+              height={36}
+              alt="Logo PIKI"
+              className="size-9 sm:size-10 shrink-0 object-contain"
+            />
             <div>
-              <h1 className="font-bold text-lg leading-tight">
+              <h1 className="font-bold text-base sm:text-lg leading-tight">
                 Pendaftaran Anggota
               </h1>
-              <p className="text-primary font-medium text-sm">PIKI</p>
+              <p className="text-primary font-medium text-xs sm:text-sm">PIKI</p>
             </div>
           </div>
 
@@ -75,16 +81,16 @@ export default function RegisterPage() {
                 { label: "Login", href: "/login" },
                 { label: "Register" },
               ]}
-              className="mb-6"
+              className="mb-4 sm:mb-6"
             />
             <RegistrationStepper
               steps={steps}
               currentStep={currentStep}
               headerTitle="Formulir Pendaftaran"
-              headerStatus="Step 1-4"
+              headerStatus={`Step ${currentStep}/4`}
             />
 
-            <div className="mt-8 text-center">
+            <div className="mt-6 sm:mt-8 text-center">
               <p className="text-sm text-muted-foreground">
                 Sudah punya akun?{" "}
                 <Link

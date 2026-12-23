@@ -1,8 +1,11 @@
+"use client";
+
 import * as React from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { Button } from "@/components/ui/button";
+import { FormAlert } from "@/components/ui/form-alert";
 import {
   Form,
   FormControl,
@@ -32,12 +35,13 @@ import {
   Loader2,
   Check,
   ChevronsUpDown,
+  RotateCcw,
 } from "lucide-react";
 import { useDpp, useDpc } from "@/hooks/api/useWilayah";
 import { cn } from "@/lib/utils";
 
 const step3Schema = z.object({
-  dpp: z.string().min(1, "Pilih Provinsi (DPP) terlebih dahulu"),
+  dpp: z.string().min(1, "Pilih Provinsi (DPD) terlebih dahulu"),
   dpcId: z.string().min(1, "Pilih Kabupaten/Kota (DPC) tempat mendaftar"),
 });
 
@@ -67,48 +71,59 @@ export function Step3Wilayah({
 
   const form = useForm<Step3Values>({
     resolver: zodResolver(step3Schema),
+    mode: "onTouched",
+    reValidateMode: "onChange",
+    shouldFocusError: true,
     defaultValues: {
       dpp: data.dpp || "",
-      dpcId: "",
+      dpcId: data.dpcId || "",
     },
   });
 
-  const selectedDpp = form.watch("dpp");
+  const selectedDpp = useWatch({ control: form.control, name: "dpp" });
 
-  // Queries
-  const { data: dppList, isLoading: isLoadingDpp } = useDpp();
+  const {
+    data: dppList,
+    isLoading: isLoadingDpp,
+    isError: isErrorDpp,
+    refetch: refetchDpp,
+  } = useDpp();
+
   const selectedDppData = React.useMemo(() => {
     return dppList?.data?.find((d: DppData) => d.dpp === selectedDpp);
-  }, [dppList?.data, selectedDpp]);
+  }, [dppList, selectedDpp]);
 
   const sortedDppList = React.useMemo(() => {
     if (!dppList?.data) return [];
     return [...dppList.data].sort((a: DppData, b: DppData) =>
       a.dpp.localeCompare(b.dpp, "id"),
     );
-  }, [dppList?.data]);
+  }, [dppList]);
 
-  const { data: dpcList, isLoading: isLoadingDpc } = useDpc(
-    selectedDpp,
-    selectedDppData?.kode_provinsi || undefined,
-  );
+  const {
+    data: dpcList,
+    isLoading: isLoadingDpc,
+    isError: isErrorDpc,
+    refetch: refetchDpc,
+  } = useDpc(selectedDpp, selectedDppData?.kode_provinsi || undefined);
 
   const [openDpp, setOpenDpp] = React.useState(false);
   const [openDpc, setOpenDpc] = React.useState(false);
 
   function onSubmit(values: Step3Values) {
-    const selectedDppData = dppList?.data?.find(
+    const matchedDpp = dppList?.data?.find(
       (d: DppData) => d.dpp === values.dpp,
     );
-    const selectedDpcData = dpcList?.data?.find(
+    const matchedDpc = dpcList?.data?.find(
       (d: DpcData) => d.id.toString() === values.dpcId,
     );
 
     updateData({
       dpp: values.dpp,
-      kode_provinsi: selectedDppData?.kode_provinsi || "",
-      dpc: selectedDpcData?.dpc || "",
-      kode_kabupaten: selectedDpcData?.kode_kabupaten || "",
+      dpcId: values.dpcId,
+      kode_provinsi: matchedDpp?.kode_provinsi || "",
+      dpc: matchedDpc?.dpc || "",
+      kode_kabupaten: matchedDpc?.kode_kabupaten || "",
     });
 
     onNext();
@@ -116,73 +131,125 @@ export function Step3Wilayah({
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-        <div className="space-y-5">
+      <form
+        noValidate
+        onSubmit={form.handleSubmit(onSubmit)}
+        className="space-y-5 sm:space-y-6"
+      >
+        {(isErrorDpp || isErrorDpc) && (
+          <div className="space-y-2">
+            <FormAlert
+              variant="error"
+              title="Gagal memuat daftar wilayah"
+              message="Periksa koneksi internet Anda lalu coba muat ulang daftar provinsi/kabupaten."
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="cursor-pointer gap-1.5"
+              onClick={() => {
+                if (isErrorDpp) void refetchDpp();
+                if (isErrorDpc) void refetchDpc();
+              }}
+            >
+              <RotateCcw className="size-3.5" aria-hidden="true" />
+              Muat Ulang Wilayah
+            </Button>
+          </div>
+        )}
+
+        <div className="space-y-4 sm:space-y-5">
           <FormField
             control={form.control}
             name="dpp"
-            render={({ field }) => (
+            render={({ field, fieldState }) => (
               <FormItem className="flex flex-col">
-                <FormLabel>Provinsi (DPP)</FormLabel>
+                <FormLabel>
+                  Provinsi (DPD) <span className="text-destructive">*</span>
+                </FormLabel>
                 <Popover open={openDpp} onOpenChange={setOpenDpp}>
                   <PopoverTrigger
                     render={
                       <FormControl>
                         <Button
+                          type="button"
                           variant="outline"
                           role="combobox"
                           aria-expanded={openDpp}
+                          aria-invalid={Boolean(fieldState.error)}
                           className={cn(
-                            "w-full justify-between h-12 font-normal",
+                            "w-full justify-between h-12 px-4 font-normal cursor-pointer rounded-sm border-input bg-transparent text-base md:text-sm",
                             !field.value && "text-muted-foreground",
+                            fieldState.error &&
+                              "border-destructive ring-1 ring-destructive/20",
                           )}
                           disabled={isLoadingDpp}
                         >
-                          {isLoadingDpp ? (
-                            <span className="flex items-center">
-                              <Loader2 className="mr-2 h-4 w-4 animate-spin" />{" "}
-                              Memuat...
-                            </span>
-                          ) : field.value ? (
-                            dppList?.data?.find(
-                              (d: DppData) => d.dpp === field.value,
-                            )?.dpp
-                          ) : (
-                            "Pilih Provinsi..."
-                          )}
-                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                          <span className="truncate">
+                            {isLoadingDpp ? (
+                              <span className="flex items-center">
+                                <Loader2
+                                  className="mr-2 h-4 w-4 animate-spin"
+                                  aria-hidden="true"
+                                />
+                                Memuat daftar provinsi...
+                              </span>
+                            ) : field.value ? (
+                              dppList?.data?.find(
+                                (d: DppData) => d.dpp === field.value,
+                              )?.dpp || field.value
+                            ) : (
+                              "Pilih Provinsi..."
+                            )}
+                          </span>
+                          <ChevronsUpDown
+                            className="ml-2 h-4 w-4 shrink-0 opacity-50"
+                            aria-hidden="true"
+                          />
                         </Button>
                       </FormControl>
                     }
                   />
                   <PopoverContent
-                    className="w-[--radix-popover-trigger-width] p-0"
+                    className="w-[var(--anchor-width,280px)] min-w-[240px] p-0"
                     align="start"
                   >
                     <Command>
                       <CommandInput placeholder="Cari provinsi..." />
-                      <CommandList>
+                      <CommandList
+                        data-lenis-prevent
+                        className="max-h-60 overflow-y-auto overscroll-contain"
+                      >
                         <CommandEmpty>Provinsi tidak ditemukan.</CommandEmpty>
                         <CommandGroup>
                           {sortedDppList.map((dpp: DppData) => (
                             <CommandItem
                               key={dpp.dpp}
                               value={dpp.dpp}
+                              className="cursor-pointer"
                               onSelect={() => {
+                                const changed = field.value !== dpp.dpp;
                                 form.setValue("dpp", dpp.dpp, {
                                   shouldValidate: true,
+                                  shouldTouch: true,
                                 });
-                                form.setValue("dpcId", ""); // Reset DPC if DPP changes
+                                if (changed) {
+                                  form.setValue("dpcId", "", {
+                                    shouldValidate: false,
+                                  });
+                                }
                                 setOpenDpp(false);
                               }}
                             >
                               <Check
                                 className={cn(
-                                  "mr-2 h-4 w-4",
+                                  "mr-2 h-4 w-4 text-primary",
                                   field.value === dpp.dpp
                                     ? "opacity-100"
                                     : "opacity-0",
                                 )}
+                                aria-hidden="true"
                               />
                               {dpp.dpp}
                             </CommandItem>
@@ -200,47 +267,67 @@ export function Step3Wilayah({
           <FormField
             control={form.control}
             name="dpcId"
-            render={({ field }) => (
+            render={({ field, fieldState }) => (
               <FormItem className="flex flex-col">
-                <FormLabel>Kabupaten / Kota (DPC)</FormLabel>
+                <FormLabel>
+                  Kabupaten / Kota (DPC){" "}
+                  <span className="text-destructive">*</span>
+                </FormLabel>
                 <Popover open={openDpc} onOpenChange={setOpenDpc}>
                   <PopoverTrigger
                     render={
                       <FormControl>
                         <Button
+                          type="button"
                           variant="outline"
                           role="combobox"
                           aria-expanded={openDpc}
+                          aria-invalid={Boolean(fieldState.error)}
                           className={cn(
-                            "w-full justify-between h-12 font-normal",
+                            "w-full justify-between h-12 px-4 font-normal cursor-pointer rounded-sm border-input bg-transparent text-base md:text-sm",
                             !field.value && "text-muted-foreground",
+                            fieldState.error &&
+                              "border-destructive ring-1 ring-destructive/20",
                           )}
                           disabled={!selectedDpp || isLoadingDpc}
                         >
-                          {isLoadingDpc ? (
-                            <span className="flex items-center">
-                              <Loader2 className="mr-2 h-4 w-4 animate-spin" />{" "}
-                              Memuat...
-                            </span>
-                          ) : field.value ? (
-                            dpcList?.data?.find(
-                              (d: DpcData) => d.id.toString() === field.value,
-                            )?.dpc
-                          ) : (
-                            "Pilih Kabupaten/Kota..."
-                          )}
-                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                          <span className="truncate">
+                            {isLoadingDpc ? (
+                              <span className="flex items-center">
+                                <Loader2
+                                  className="mr-2 h-4 w-4 animate-spin"
+                                  aria-hidden="true"
+                                />
+                                Memuat kabupaten/kota...
+                              </span>
+                            ) : field.value ? (
+                              dpcList?.data?.find(
+                                (d: DpcData) => d.id.toString() === field.value,
+                              )?.dpc || data.dpc || "Terpilih"
+                            ) : !selectedDpp ? (
+                              "Pilih Provinsi terlebih dahulu..."
+                            ) : (
+                              "Pilih Kabupaten/Kota..."
+                            )}
+                          </span>
+                          <ChevronsUpDown
+                            className="ml-2 h-4 w-4 shrink-0 opacity-50"
+                            aria-hidden="true"
+                          />
                         </Button>
                       </FormControl>
                     }
                   />
                   <PopoverContent
-                    className="w-[--radix-popover-trigger-width] p-0"
+                    className="w-[var(--anchor-width,280px)] min-w-[240px] p-0"
                     align="start"
                   >
                     <Command>
                       <CommandInput placeholder="Cari kabupaten/kota..." />
-                      <CommandList>
+                      <CommandList
+                        data-lenis-prevent
+                        className="max-h-60 overflow-y-auto overscroll-contain"
+                      >
                         <CommandEmpty>
                           Kabupaten/kota tidak ditemukan.
                         </CommandEmpty>
@@ -248,31 +335,24 @@ export function Step3Wilayah({
                           {dpcList?.data?.map((dpc: DpcData) => (
                             <CommandItem
                               key={dpc.id}
-                              value={dpc.dpc} // Use name for fuzzy searching
+                              value={dpc.dpc}
+                              className="cursor-pointer"
                               onSelect={() => {
-                                // Find ID by name (cmd value is lowercase string so we must search by lowercase)
-                                const selected = dpcList?.data?.find(
-                                  (d: DpcData) =>
-                                    d.dpc.toLowerCase() ===
-                                    dpc.dpc.toLowerCase(),
-                                );
-                                if (selected) {
-                                  form.setValue(
-                                    "dpcId",
-                                    selected.id.toString(),
-                                    { shouldValidate: true },
-                                  );
-                                }
+                                form.setValue("dpcId", dpc.id.toString(), {
+                                  shouldValidate: true,
+                                  shouldTouch: true,
+                                });
                                 setOpenDpc(false);
                               }}
                             >
                               <Check
                                 className={cn(
-                                  "mr-2 h-4 w-4",
+                                  "mr-2 h-4 w-4 text-primary",
                                   field.value === dpc.id.toString()
                                     ? "opacity-100"
                                     : "opacity-0",
                                 )}
+                                aria-hidden="true"
                               />
                               {dpc.dpc}
                             </CommandItem>
@@ -282,7 +362,7 @@ export function Step3Wilayah({
                     </Command>
                   </PopoverContent>
                 </Popover>
-                <FormDescription>
+                <FormDescription className="text-xs">
                   Anda akan terdaftar secara resmi di DPC ini.
                 </FormDescription>
                 <FormMessage />
@@ -291,12 +371,22 @@ export function Step3Wilayah({
           />
         </div>
 
-        <div className="flex justify-between pt-4">
-          <Button type="button" variant="ghost" size="lg" onClick={onPrev}>
-            <ArrowLeft className="mr-2 w-4 h-4" /> Kembali
+        <div className="flex flex-col-reverse sm:flex-row sm:justify-between gap-2.5 pt-3 sm:pt-4">
+          <Button
+            type="button"
+            variant="ghost"
+            size="lg"
+            onClick={onPrev}
+            className="w-full sm:w-auto cursor-pointer"
+          >
+            <ArrowLeft className="mr-2 w-4 h-4" aria-hidden="true" /> Kembali
           </Button>
-          <Button type="submit" size="lg">
-            Lanjut <ArrowRight className="ml-2 w-4 h-4" />
+          <Button
+            type="submit"
+            size="lg"
+            className="w-full sm:w-auto cursor-pointer"
+          >
+            Lanjut <ArrowRight className="ml-2 w-4 h-4" aria-hidden="true" />
           </Button>
         </div>
       </form>
