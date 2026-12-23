@@ -14,11 +14,18 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import {
+  dashboardGhostButtonClass,
+  dashboardInputClass,
+  dashboardPrimaryButtonClass,
+  dashboardSelectTriggerClass,
+} from "@/components/dashboard/ui/dashboard-primitives";
+import {
   PeriodeKepengurusanItem,
   PeriodeFormValues,
 } from "@/features/pengurus/types";
-import { Calendar, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 
 interface PeriodeEditorDialogProps {
   open: boolean;
@@ -47,7 +54,8 @@ function PeriodeEditorForm({
 }) {
   const currentYear = new Date().getFullYear();
   const [namaPeriode, setNamaPeriode] = useState(
-    editingPeriode?.namaPeriode || `Masa Bakti ${currentYear}-${currentYear + 5}`,
+    editingPeriode?.namaPeriode ||
+      `Masa Bakti ${currentYear}-${currentYear + 5}`,
   );
   const [tahunMulai, setTahunMulai] = useState(
     String(editingPeriode?.tahunMulai ?? currentYear),
@@ -78,8 +86,14 @@ function PeriodeEditorForm({
     }
     const mulai = Number(tahunMulai);
     const selesai = Number(tahunSelesai);
-    if (!Number.isInteger(mulai) || !Number.isInteger(selesai) || selesai < mulai) {
-      toast.error("Tahun selesai harus lebih besar atau sama dengan tahun mulai");
+    if (
+      !Number.isInteger(mulai) ||
+      !Number.isInteger(selesai) ||
+      selesai < mulai
+    ) {
+      toast.error(
+        "Tahun selesai harus lebih besar atau sama dengan tahun mulai",
+      );
       return;
     }
 
@@ -95,9 +109,9 @@ function PeriodeEditorForm({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 pt-2">
+    <form onSubmit={handleSubmit} noValidate className="space-y-4 pt-2">
       <div className="space-y-1.5">
-        <Label htmlFor="periode-nama">
+        <Label htmlFor="periode-nama" className="text-[13px] font-medium">
           Nama Periode <span className="text-destructive">*</span>
         </Label>
         <Input
@@ -105,13 +119,13 @@ function PeriodeEditorForm({
           value={namaPeriode}
           onChange={(e) => setNamaPeriode(e.target.value)}
           placeholder="Contoh: Periode Bakti 2025-2030"
-          required
+          className={dashboardInputClass}
         />
       </div>
 
       <div className="grid grid-cols-2 gap-4">
         <div className="space-y-1.5">
-          <Label htmlFor="periode-mulai">
+          <Label htmlFor="periode-mulai" className="text-[13px] font-medium">
             Tahun Mulai <span className="text-destructive">*</span>
           </Label>
           <Input
@@ -119,11 +133,11 @@ function PeriodeEditorForm({
             type="number"
             value={tahunMulai}
             onChange={(e) => setTahunMulai(e.target.value)}
-            required
+            className={dashboardInputClass}
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="periode-selesai">
+          <Label htmlFor="periode-selesai" className="text-[13px] font-medium">
             Tahun Selesai <span className="text-destructive">*</span>
           </Label>
           <Input
@@ -131,14 +145,16 @@ function PeriodeEditorForm({
             type="number"
             value={tahunSelesai}
             onChange={(e) => setTahunSelesai(e.target.value)}
-            required
+            className={dashboardInputClass}
           />
         </div>
       </div>
 
       {canSelectCabang && (
         <div className="space-y-1.5">
-          <Label htmlFor="periode-cabang">Wilayah / Cabang Pemilik</Label>
+          <Label htmlFor="periode-cabang" className="text-[13px] font-medium">
+            Wilayah / Cabang Pemilik
+          </Label>
           <SearchableSelect
             id="periode-cabang"
             value={cabangUuid}
@@ -146,13 +162,14 @@ function PeriodeEditorForm({
             options={selectCabangOptions}
             placeholder="Pilih wilayah pemilik..."
             searchPlaceholder="Cari cabang..."
+            triggerClassName={cn(dashboardSelectTriggerClass, "w-full")}
           />
         </div>
       )}
 
       <label
         htmlFor="periode-aktif"
-        className="flex items-start gap-3 rounded-lg border border-border/80 bg-muted/20 p-3 cursor-pointer"
+        className="flex cursor-pointer items-start gap-3 rounded-xl bg-dashboard-surface p-3.5 transition-colors hover:bg-muted/70 dark:bg-muted/50"
       >
         <input
           id="periode-aktif"
@@ -162,26 +179,32 @@ function PeriodeEditorForm({
           className="mt-0.5 size-4 rounded accent-primary"
         />
         <div className="space-y-0.5">
-          <span className="text-sm font-medium text-foreground block">
+          <span className="block text-[13.5px] font-medium text-foreground">
             Jadikan Periode Aktif
           </span>
-          <span className="text-xs text-muted-foreground block">
-            Mengaktifkan periode ini akan otomatis menonaktifkan periode lain di cabang yang sama.
+          <span className="block text-xs leading-relaxed text-muted-foreground">
+            Mengaktifkan periode ini akan otomatis menonaktifkan periode lain di
+            cabang yang sama.
           </span>
         </div>
       </label>
 
-      <DialogFooter className="pt-2 gap-2">
+      <DialogFooter className="gap-2 pt-3">
         <Button
           type="button"
-          variant="outline"
+          variant="ghost"
           onClick={onCancel}
           disabled={isSubmitting}
+          className={dashboardGhostButtonClass}
         >
           Batal
         </Button>
-        <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+        <Button
+          type="submit"
+          disabled={isSubmitting}
+          className={dashboardPrimaryButtonClass}
+        >
+          {isSubmitting && <Loader2 className="size-4 animate-spin" />}
           {editingPeriode ? "Simpan Perubahan" : "Tambah Periode"}
         </Button>
       </DialogFooter>
@@ -200,17 +223,14 @@ export function PeriodeEditorDialog({
 }: PeriodeEditorDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg p-6">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-lg font-bold">
-            <Calendar className="w-5 h-5 text-primary" />
-            <span>
-              {editingPeriode
-                ? `Edit Periode: ${editingPeriode.namaPeriode}`
-                : "Tambah Periode Kepengurusan"}
-            </span>
+      <DialogContent className="rounded-2xl border border-black/[0.04] bg-card p-6 dark:border-border/60 sm:max-w-lg">
+        <DialogHeader className="space-y-1">
+          <DialogTitle className="text-lg font-semibold tracking-tight text-foreground">
+            {editingPeriode
+              ? `Edit Periode: ${editingPeriode.namaPeriode}`
+              : "Tambah Periode Kepengurusan"}
           </DialogTitle>
-          <DialogDescription className="text-xs sm:text-sm text-muted-foreground">
+          <DialogDescription className="text-[13px] text-muted-foreground">
             Kelola masa bakti kepengurusan organisasi per tingkat wilayah.
           </DialogDescription>
         </DialogHeader>

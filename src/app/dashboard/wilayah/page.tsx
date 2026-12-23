@@ -1,16 +1,16 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import {
-  Building2,
-  Building,
-  Network,
-  Share2,
-  ShieldAlert,
-} from "lucide-react";
+import { Building2, Building, Share2, ShieldAlert } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Badge } from "@/components/ui/badge";
+import { Tabs } from "@/components/ui/tabs";
 import { SkeletonTablePage } from "@/components/ui/skeleton-presets";
+import {
+  DashboardPageHeader,
+  DashboardPageShell,
+  DashboardTabsList,
+  DashboardTabsTrigger,
+} from "@/components/dashboard/ui/dashboard-primitives";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { resolveWilayahAccess, WilayahScope } from "@/lib/rbac";
 import {
@@ -27,27 +27,22 @@ type WilayahTabType = "dpd" | "dpc" | "cabang";
 
 const SCOPE_META: Record<
   Exclude<WilayahScope, "UNLINKED">,
-  { badge: string; badgeClass: string; description: string }
+  { label: string; description: string }
 > = {
   DPP: {
-    badge: "Cakupan Nasional (DPP)",
-    badgeClass: "bg-primary/10 text-primary border-primary/20",
+    label: "Cakupan Nasional (DPP)",
     description:
-      "Kelola struktur kepengurusan DPD (Provinsi), DPC (Kabupaten/Kota), dan tautan profil cabang resmi PIKI secara nasional.",
+      "Kelola struktur kepengurusan DPD (Provinsi), DPC (Kabupaten/Kota), dan tautan profil cabang resmi PIKI",
   },
   DPD: {
-    badge: "Cakupan Provinsi (DPD)",
-    badgeClass:
-      "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20",
+    label: "Cakupan Provinsi (DPD)",
     description:
-      "Kelola informasi kepengurusan DPD provinsi Anda serta pantau daftar DPC yang berada di bawah wilayah provinsi Anda.",
+      "Kelola informasi kepengurusan DPD provinsi Anda serta pantau daftar DPC di wilayah provinsi Anda",
   },
   DPC: {
-    badge: "Cakupan Kabupaten/Kota (DPC)",
-    badgeClass:
-      "bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border-cyan-500/20",
+    label: "Cakupan Kabupaten/Kota (DPC)",
     description:
-      "Lihat dan perbarui informasi kepengurusan, kontak, serta nomor SK untuk DPC di wilayah kabupaten/kota Anda.",
+      "Lihat dan perbarui informasi kepengurusan, kontak, serta nomor SK untuk DPC di wilayah kabupaten/kota Anda",
   },
 };
 
@@ -57,7 +52,6 @@ export default function WilayahDanCabangPage() {
 
   const [selectedTab, setSelectedTab] = useState<WilayahTabType | null>(null);
 
-  // Hanya jalankan query sesuai hak akses peran agar tidak memicu 403 Forbidden
   const shouldFetchMasterProvinsi =
     isReady &&
     (access.canCreateDpd || access.canCreateDpc || access.canFilterProvinsi);
@@ -146,34 +140,27 @@ export default function WilayahDanCabangPage() {
         tabCount={3}
         columns={5}
         rows={6}
-        className="px-4 sm:px-6"
+        className="mx-auto w-full max-w-[1440px] py-4 sm:py-5 lg:py-6"
         label="Memuat cakupan wilayah akun…"
       />
     );
   }
 
-  // 0b. Unlinked Admin State (Belum ditautkan ke Cabang / DPD / DPC)
+  // 0b. Unlinked Admin State
   if (access.scope === "UNLINKED") {
     return (
-      <div className="py-4 sm:py-6 lg:py-8 max-w-7xl mx-auto space-y-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className="text-lg font-bold tracking-tight text-foreground sm:text-2xl">
-              Manajemen Wilayah &amp; Cabang
-            </h1>
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-6 sm:p-8 max-w-full">
+      <DashboardPageShell>
+        <DashboardPageHeader title="Manajemen Wilayah & Cabang" />
+        <div className="rounded-2xl border border-amber-500/25 bg-card p-6 sm:p-8">
           <div className="flex items-start gap-4">
-            <div className="h-10 w-10 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-              <ShieldAlert className="h-5 w-5" />
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-500/12 text-amber-600 dark:text-amber-400">
+              <ShieldAlert className="h-5 w-5" aria-hidden="true" />
             </div>
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <h2 className="text-base font-semibold text-foreground">
                 Akun Belum Ditautkan ke Wilayah DPD / DPC
               </h2>
-              <p className="text-sm text-muted-foreground leading-relaxed">
+              <p className="text-[13.5px] text-muted-foreground leading-relaxed">
                 Akun admin Anda saat ini belum memiliki tautan ke profil Cabang
                 yang terhubung dengan DPD atau DPC. Silakan hubungi{" "}
                 <span className="font-medium text-foreground">
@@ -186,90 +173,65 @@ export default function WilayahDanCabangPage() {
             </div>
           </div>
         </div>
-      </div>
+      </DashboardPageShell>
     );
   }
 
   const scopeMeta = SCOPE_META[access.scope];
 
   return (
-    <div className="py-4 sm:py-6 lg:py-8 max-w-7xl mx-auto space-y-4">
+    <DashboardPageShell>
       {/* 1. Page Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-lg font-bold tracking-tight text-foreground sm:text-2xl">
-              Manajemen Wilayah &amp; Cabang
-            </h1>
-            <Badge
-              variant="outline"
-              className={cn(
-                "text-[11px] font-medium px-2 py-0.5 rounded-md",
-                scopeMeta.badgeClass,
-              )}
-            >
-              {scopeMeta.badge}
-            </Badge>
-          </div>
-          <p className="mt-0.5 text-sm text-muted-foreground">
+      <DashboardPageHeader
+        title="Manajemen Wilayah & Cabang"
+        description={
+          <>
             {scopeMeta.description}
-          </p>
-        </div>
-      </div>
+            <span className="mx-2 text-border" aria-hidden="true">
+              •
+            </span>
+            <span className="font-medium text-foreground/80">
+              {scopeMeta.label}
+            </span>
+          </>
+        }
+      />
 
-      {/* 2. Navigation Tabs (Tampil bila akun memiliki > 1 tab sesuai cakupan wilayah) */}
-      {availableTabs.length > 1 && (
-        <div className="flex items-center overflow-x-auto pt-2 sm:pt-3 pb-1 max-w-full">
-          <div
-            role="tablist"
-            aria-label="Filter Wilayah dan Cabang"
-            className="inline-flex items-center gap-1 p-1 rounded-md bg-muted/60 dark:bg-muted/40 border border-border"
-          >
-            {availableTabs.map((tab) => {
-              const isSelected = activeTab === tab.id;
-              const Icon = tab.icon;
-
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={isSelected}
-                  onClick={() => setSelectedTab(tab.id)}
-                  className={cn(
-                    "flex items-center gap-2 px-3 py-2 text-sm rounded-sm transition-all whitespace-nowrap cursor-pointer select-none",
-                    "focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-primary",
-                    isSelected
-                      ? "bg-background text-foreground font-medium shadow-2xs"
-                      : "text-muted-foreground hover:text-foreground hover:bg-background/40 font-normal border border-transparent",
-                  )}
-                >
-                  <Icon
-                    className={cn(
-                      "size-3.5 shrink-0",
-                      isSelected ? "text-primary" : "text-muted-foreground",
-                    )}
-                  />
-                  <span>{tab.label}</span>
-                  <span
-                    className={cn(
-                      "ml-1 px-2 py-0.5 shrink-0 rounded-full text-xs font-mono transition-colors",
-                      isSelected
-                        ? "bg-primary/10 text-primary font-semibold"
-                        : "bg-muted text-muted-foreground",
-                    )}
-                  >
-                    {tab.count}
-                  </span>
-                </button>
-              );
-            })}
+      {/* 2. Floating Pill Tab Bar (CSS Anchor Positioning Sliding Indicator) */}
+      {availableTabs.length > 1 && activeTab && (
+        <Tabs
+          value={activeTab}
+          onValueChange={(value) => setSelectedTab(value as WilayahTabType)}
+        >
+          <div className="flex items-center">
+            <DashboardTabsList aria-label="Kategori wilayah dan cabang">
+              {availableTabs.map((tab) => {
+                const Icon = tab.icon;
+                const isSelected = activeTab === tab.id;
+                return (
+                  <DashboardTabsTrigger key={tab.id} value={tab.id}>
+                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{tab.label}</span>
+                    <span
+                      className={cn(
+                        "inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold tabular-nums transition-colors",
+                        isSelected
+                          ? "bg-primary-foreground/20 text-primary-foreground"
+                          : "bg-dashboard-surface text-muted-foreground dark:bg-muted",
+                      )}
+                    >
+                      {tab.count}
+                    </span>
+                  </DashboardTabsTrigger>
+                );
+              })}
+            </DashboardTabsList>
           </div>
-        </div>
+        </Tabs>
       )}
 
       {/* 3. Tab Contents */}
-      <div className="space-y-4">
+      <div>
         {activeTab === "dpd" && access.canViewDpd && (
           <DpdTab
             masterProvinsi={masterProvinsi}
@@ -299,6 +261,6 @@ export default function WilayahDanCabangPage() {
           />
         )}
       </div>
-    </div>
+    </DashboardPageShell>
   );
 }

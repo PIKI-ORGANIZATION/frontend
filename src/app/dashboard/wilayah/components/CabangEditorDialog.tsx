@@ -1,16 +1,10 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
-import { ArrowLeft, ArrowRight, Building2, Loader2 } from "lucide-react";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { ArrowLeft, ArrowRight, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FormStepper } from "@/components/ui/form-stepper";
+import { DashboardDetailSheet, useSheetSession } from "@/components/dashboard/ui/dashboard-sheet";
 import {
   CabangFormValues,
   CabangItem,
@@ -37,7 +31,9 @@ interface CabangEditorDialogProps {
   isSubmitting: boolean;
 }
 
-interface CabangWizardInnerProps {
+interface CabangWizardSheetProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   cabang: CabangItem | null;
   cabangList: CabangItem[];
   dpdList: DpdItem[];
@@ -45,11 +41,14 @@ interface CabangWizardInnerProps {
   masterProvinsi: MasterProvinsi[];
   isSuperAdmin: boolean;
   onSave: (payload: CabangFormValues) => Promise<unknown>;
-  onCancel: () => void;
   isSubmitting: boolean;
 }
 
-function CabangWizardInner({
+const CABANG_FORM_ID = "cabang-wizard-form";
+
+function CabangWizardSheet({
+  open,
+  onOpenChange,
   cabang,
   cabangList,
   dpdList,
@@ -57,9 +56,8 @@ function CabangWizardInner({
   masterProvinsi,
   isSuperAdmin,
   onSave,
-  onCancel,
   isSubmitting,
-}: CabangWizardInnerProps) {
+}: CabangWizardSheetProps) {
   const form = useCabangForm({
     cabang,
     cabangList,
@@ -85,37 +83,109 @@ function CabangWizardInner({
   const activeStepMeta = CABANG_WIZARD_STEPS[form.currentStep];
   const isLastStep = form.currentStep === CABANG_WIZARD_STEPS.length - 1;
 
-  return (
-    <form
-      onSubmit={form.handleSubmit}
-      noValidate
-      className="flex min-h-0 flex-1 flex-col overflow-hidden"
-    >
-      {/* Sticky Stepper Bar */}
-      <div className="shrink-0 border-b border-border/80 bg-muted/15 px-6 py-3.5">
-        <FormStepper
-          steps={CABANG_WIZARD_STEPS}
-          currentStep={form.currentStep}
-          completedSteps={form.completedSteps}
-          errorSteps={form.errorSteps}
-          onStepClick={form.handleStepClick}
-          canClickStep={form.canJumpToStep}
-          ariaLabel="Tahapan profil cabang"
-        />
+  const footerContent = (
+    <div className="flex items-center justify-between gap-3">
+      <div>
+        {form.currentStep === 0 ? (
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => onOpenChange(false)}
+            disabled={isSubmitting}
+            className="h-10 rounded-full bg-dashboard-surface px-4 text-[13.5px] font-medium text-foreground hover:bg-muted dark:bg-muted/70 cursor-pointer"
+          >
+            Batal
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={form.handlePrevStep}
+            disabled={isSubmitting}
+            className="h-10 gap-1.5 rounded-full bg-dashboard-surface px-4 text-[13.5px] font-medium text-foreground hover:bg-muted dark:bg-muted/70 cursor-pointer"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            <span>Kembali</span>
+          </Button>
+        )}
       </div>
 
-      {/* Scrollable Step Content */}
-      <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
-        <div className="mb-4">
+      <div className="flex items-center gap-3">
+        <span className="hidden font-mono text-xs tabular-nums text-muted-foreground sm:inline">
+          Langkah {form.currentStep + 1} / {CABANG_WIZARD_STEPS.length}
+        </span>
+
+        {!isLastStep ? (
+          <Button
+            type="button"
+            onClick={form.handleNextStep}
+            disabled={isSubmitting}
+            className="h-10 gap-1.5 rounded-full bg-primary px-5 text-[13.5px] font-medium text-primary-foreground hover:bg-primary/90 cursor-pointer"
+          >
+            <span>Lanjut</span>
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Button>
+        ) : (
+          <Button
+            type="submit"
+            form={CABANG_FORM_ID}
+            disabled={isSubmitting}
+            aria-busy={isSubmitting}
+            className="h-10 gap-1.5 rounded-full bg-primary px-5 text-[13.5px] font-medium text-primary-foreground hover:bg-primary/90 cursor-pointer"
+          >
+            {isSubmitting && (
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            )}
+            <span>
+              {form.isEditing ? "Simpan Perubahan" : "Simpan Profil Cabang"}
+            </span>
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+
+  return (
+    <DashboardDetailSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      size="lg"
+      title={
+        cabang
+          ? `Edit Profil Cabang: ${cabang.namaCabang}`
+          : "Tambah Profil Cabang Baru"
+      }
+      description={
+        cabang
+          ? "Perbarui informasi profil publik, kontak, visi-misi, serta tautan wilayah cabang."
+          : "Lengkapi 3 langkah singkat untuk membuat profil cabang resmi PIKI."
+      }
+      headerExtra={
+        <div className="rounded-2xl bg-dashboard-surface/75 px-4 py-3 dark:bg-muted/35">
+          <FormStepper
+            steps={CABANG_WIZARD_STEPS}
+            currentStep={form.currentStep}
+            completedSteps={form.completedSteps}
+            errorSteps={form.errorSteps}
+            onStepClick={form.handleStepClick}
+            canClickStep={form.canJumpToStep}
+            ariaLabel="Tahapan profil cabang"
+          />
+        </div>
+      }
+      footer={footerContent}
+    >
+      <form id={CABANG_FORM_ID} onSubmit={form.handleSubmit} noValidate>
+        <div className="mb-5">
           <h3
             ref={stepHeadingRef}
             tabIndex={-1}
-            className="text-sm font-semibold text-foreground outline-none sm:text-base"
+            className="text-[15px] font-semibold text-foreground outline-none"
           >
             {form.currentStep + 1}. {activeStepMeta.label}
           </h3>
           {activeStepMeta.description && (
-            <p className="mt-0.5 text-xs text-muted-foreground">
+            <p className="mt-0.5 text-[13px] text-muted-foreground">
               {activeStepMeta.description}
             </p>
           )}
@@ -161,71 +231,8 @@ function CabangWizardInner({
             onRemoveMisi={form.handleRemoveMisi}
           />
         )}
-      </div>
-
-      {/* Sticky Footer Navigation */}
-      <div className="flex shrink-0 items-center justify-between gap-3 border-t border-border/80 bg-muted/15 px-6 py-3.5">
-        <div>
-          {form.currentStep === 0 ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={onCancel}
-              disabled={isSubmitting}
-              className="cursor-pointer"
-            >
-              Batal
-            </Button>
-          ) : (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={form.handlePrevStep}
-              disabled={isSubmitting}
-              className="cursor-pointer gap-1.5"
-            >
-              <ArrowLeft className="size-3.5" aria-hidden="true" />
-              <span>Kembali</span>
-            </Button>
-          )}
-        </div>
-
-        <div className="flex items-center gap-3">
-          <span className="hidden font-mono text-xs tabular-nums text-muted-foreground sm:inline">
-            Langkah {form.currentStep + 1} / {CABANG_WIZARD_STEPS.length}
-          </span>
-
-          {!isLastStep ? (
-            <Button
-              type="button"
-              size="sm"
-              onClick={form.handleNextStep}
-              disabled={isSubmitting}
-              className="cursor-pointer gap-1.5"
-            >
-              <span>Lanjut</span>
-              <ArrowRight className="size-3.5" aria-hidden="true" />
-            </Button>
-          ) : (
-            <Button
-              type="submit"
-              size="sm"
-              disabled={isSubmitting}
-              className="cursor-pointer gap-1.5"
-            >
-              {isSubmitting && (
-                <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
-              )}
-              <span>
-                {form.isEditing ? "Simpan Perubahan" : "Simpan Profil Cabang"}
-              </span>
-            </Button>
-          )}
-        </div>
-      </div>
-    </form>
+      </form>
+    </DashboardDetailSheet>
   );
 }
 
@@ -241,40 +248,21 @@ export function CabangEditorDialog({
   onSave,
   isSubmitting,
 }: CabangEditorDialogProps) {
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[88vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
-        <DialogHeader className="shrink-0 border-b border-border/80 px-6 py-4">
-          <DialogTitle className="flex items-center gap-2 text-base font-bold text-foreground sm:text-lg">
-            <Building2 className="size-4 shrink-0 text-primary" aria-hidden="true" />
-            <span className="truncate">
-              {cabang
-                ? `Edit Profil Cabang: ${cabang.namaCabang}`
-                : "Tambah Profil Cabang Baru"}
-            </span>
-          </DialogTitle>
-          <DialogDescription className="text-xs text-muted-foreground sm:text-sm">
-            {cabang
-              ? "Perbarui informasi profil publik, kontak, visi-misi, serta tautan wilayah cabang."
-              : "Lengkapi 3 langkah singkat untuk membuat profil cabang resmi PIKI."}
-          </DialogDescription>
-        </DialogHeader>
+  const session = useSheetSession(open);
 
-        {open && (
-          <CabangWizardInner
-            key={cabang?.uuid || "new-cabang"}
-            cabang={cabang}
-            cabangList={cabangList}
-            dpdList={dpdList}
-            dpcList={dpcList}
-            masterProvinsi={masterProvinsi}
-            isSuperAdmin={isSuperAdmin}
-            onSave={onSave}
-            onCancel={() => onOpenChange(false)}
-            isSubmitting={isSubmitting}
-          />
-        )}
-      </DialogContent>
-    </Dialog>
+  return (
+    <CabangWizardSheet
+      key={`${session}-${cabang?.uuid || "new-cabang"}`}
+      open={open}
+      onOpenChange={onOpenChange}
+      cabang={cabang}
+      cabangList={cabangList}
+      dpdList={dpdList}
+      dpcList={dpcList}
+      masterProvinsi={masterProvinsi}
+      isSuperAdmin={isSuperAdmin}
+      onSave={onSave}
+      isSubmitting={isSubmitting}
+    />
   );
 }

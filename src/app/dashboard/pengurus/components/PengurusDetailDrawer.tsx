@@ -1,25 +1,30 @@
 "use client";
 
-import React, { useEffect, useRef, useState, useCallback, useSyncExternalStore } from "react";
-import { createPortal } from "react-dom";
+import React from "react";
 import Image from "next/image";
-import gsap from "gsap";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  DashboardDetailSheet,
+  DetailField,
+  DetailSection,
+  StatusDotPill,
+} from "@/components/dashboard/ui/dashboard-sheet";
+import {
+  dashboardGhostButtonClass,
+  dashboardPrimaryButtonClass,
+} from "@/components/dashboard/ui/dashboard-primitives";
 import { PengurusItem } from "@/features/pengurus/types";
 import {
-  X,
   ChevronLeft,
   ChevronRight,
+  Edit2,
   Eye,
   EyeOff,
-  Edit2,
+  Globe,
+  Mail,
   Trash2,
   Users,
-  Mail,
-  Globe,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
 
 interface PengurusDetailDrawerProps {
   item: PengurusItem | null;
@@ -33,8 +38,6 @@ interface PengurusDetailDrawerProps {
   onNavigate?: (item: PengurusItem) => void;
 }
 
-const emptySubscribe = () => () => {};
-
 export function PengurusDetailDrawer({
   item,
   allItems,
@@ -46,464 +49,112 @@ export function PengurusDetailDrawer({
   onToggleStatus,
   onNavigate,
 }: PengurusDetailDrawerProps) {
-  const isMounted = useSyncExternalStore(
-    emptySubscribe,
-    () => true,
-    () => false,
+  const currentIndex = item
+    ? allItems.findIndex((m) => m.id === item.id)
+    : -1;
+  const isBlobOrData =
+    item?.foto?.startsWith("data:") || item?.foto?.startsWith("blob:");
+  const itemCanManage = Boolean(
+    item && canManage && (canManageItem ? canManageItem(item) : true),
   );
 
-  // Maintain active member and rendering state cleanly across animations
-  const [prevItem, setPrevItem] = useState<PengurusItem | null>(item);
-  const [activeMember, setActiveMember] = useState<PengurusItem | null>(item);
-  const [isRendered, setIsRendered] = useState<boolean>(Boolean(item));
+  const kategoriLabel =
+    item?.kategori === "INTI"
+      ? "Pimpinan Inti"
+      : item?.kategori === "BIDANG"
+        ? "Dewan Pengurus & Bidang"
+        : "Dewan Penasehat & Pakar";
 
-  // Canonical React pattern: update state when props change during render
-  if (item !== prevItem) {
-    setPrevItem(item);
-    if (item) {
-      setActiveMember(item);
-      setIsRendered(true);
-    }
-  }
-
-  const drawerRef = useRef<HTMLDivElement>(null);
-  const overlayRef = useRef<HTMLDivElement>(null);
-  const contentRef = useRef<HTMLDivElement>(null);
-  const isClosingRef = useRef(false);
-  const lastAnimatedIdRef = useRef<string | null>(null);
-
-  // Smooth GSAP Close sequence (slides from left to right: x: 0% -> 100%)
-  const handleClose = useCallback(() => {
-    if (isClosingRef.current) return;
-    isClosingRef.current = true;
-
-    // 1. Quick fade out of inner content
-    if (contentRef.current) {
-      gsap.to(contentRef.current, {
-        opacity: 0,
-        duration: 0.15,
-        ease: "power2.in",
-        overwrite: "auto",
-      });
-    }
-
-    // 2. Fade out overlay backdrop
-    if (overlayRef.current) {
-      gsap.to(overlayRef.current, {
-        opacity: 0,
-        duration: 0.35,
-        ease: "power2.inOut",
-        overwrite: "auto",
-      });
-    }
-
-    // 3. Smooth slide of panel from 0% to 100% (right to left exit)
-    if (drawerRef.current) {
-      gsap.to(drawerRef.current, {
-        x: "100%",
-        duration: 0.45,
-        ease: "power3.in",
-        overwrite: "auto",
-        onComplete: () => {
-          isClosingRef.current = false;
-          lastAnimatedIdRef.current = null;
-          setIsRendered(false);
-          onClose();
-        },
-      });
-    } else {
-      isClosingRef.current = false;
-      lastAnimatedIdRef.current = null;
-      setIsRendered(false);
-      onClose();
-    }
-  }, [onClose]);
-
-  // Entrance & Member Switch Animation via GSAP
-  useEffect(() => {
-    if (!item) return;
-
-    const isFirstOpen = lastAnimatedIdRef.current === null;
-    lastAnimatedIdRef.current = item.id;
-    isClosingRef.current = false;
-
-    // Lock body scroll
-    const originalOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    if (isFirstOpen) {
-      // Fade in backdrop overlay
-      if (overlayRef.current) {
-        gsap.fromTo(
-          overlayRef.current,
-          { opacity: 0 },
-          {
-            opacity: 1,
-            duration: 0.4,
-            ease: "power2.out",
-            overwrite: "auto",
-          },
-        );
+  return (
+    <DashboardDetailSheet
+      open={Boolean(item)}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      size="lg"
+      title={item?.nama || "Detail Pengurus"}
+      description={
+        item
+          ? `${item.jabatan} · Masa Bakti ${item.periode}`
+          : "Informasi struktur dan profil pengurus."
       }
-
-      // Slide drawer in from right (100% -> 0%)
-      if (drawerRef.current) {
-        gsap.fromTo(
-          drawerRef.current,
-          { x: "100%" },
-          {
-            x: "0%",
-            duration: 0.5,
-            ease: "power3.out",
-            overwrite: "auto",
-          },
-        );
-      }
-
-      // Staged fade in for inner content
-      if (contentRef.current) {
-        gsap.fromTo(
-          contentRef.current,
-          { opacity: 0, y: 16 },
-          {
-            opacity: 1,
-            y: 0,
-            duration: 0.35,
-            delay: 0.15,
-            ease: "power2.out",
-            overwrite: "auto",
-          },
-        );
-      }
-    } else {
-      // Switching member while drawer is already open -> gentle crossfade
-      if (contentRef.current) {
-        gsap.fromTo(
-          contentRef.current,
-          { opacity: 0, y: 10 },
-          {
-            opacity: 1,
-            y: 0,
-            duration: 0.28,
-            ease: "power2.out",
-            overwrite: "auto",
-          },
-        );
-      }
-    }
-
-    return () => {
-      document.body.style.overflow = originalOverflow;
-    };
-  }, [item]);
-
-  // Escape key listener to close drawer
-  useEffect(() => {
-    const handleKeyDown = (e: globalThis.KeyboardEvent) => {
-      if (e.key === "Escape" && !isClosingRef.current) {
-        handleClose();
-      }
-    };
-    if (isRendered) {
-      window.addEventListener("keydown", handleKeyDown);
-      return () => window.removeEventListener("keydown", handleKeyDown);
-    }
-  }, [isRendered, handleClose]);
-
-  if (!isMounted || !isRendered || !activeMember) {
-    return null;
-  }
-
-  const currentIndex = allItems.findIndex((m) => m.id === activeMember.id);
-  const isBlobOrData =
-    activeMember.foto?.startsWith("data:") ||
-    activeMember.foto?.startsWith("blob:");
-
-  const handleNavigate = (nextItem: PengurusItem) => {
-    setActiveMember(nextItem);
-    onNavigate?.(nextItem);
-  };
-
-  const drawerElement = (
-    <div
-      id="pengurus-detail-drawer-portal"
-      className="fixed inset-0 z-50 overflow-hidden pointer-events-auto"
-    >
-      {/* Backdrop Overlay */}
-      <div
-        ref={overlayRef}
-        onClick={handleClose}
-        className="fixed inset-0 bg-black/50 backdrop-blur-xs opacity-0 cursor-pointer transition-colors"
-        aria-hidden="true"
-      />
-
-      {/* Slide-over Right Panel */}
-      <div
-        ref={drawerRef}
-        role="dialog"
-        aria-modal="true"
-        aria-label={`Detail pengurus: ${activeMember.nama}`}
-        className="fixed inset-y-0 right-0 z-50 w-full sm:max-w-xl md:max-w-2xl bg-background border-l border-border shadow-2xl flex flex-col overflow-hidden will-change-transform"
-        style={{ transform: "translateX(100%)" }}
-      >
-        {/* 1. Header Toolbar: Circular Close Button & Navigation Counter */}
-        <div className="px-6 py-4 flex items-center justify-between border-b border-border/60 bg-muted/20 shrink-0">
-          <button
-            type="button"
-            aria-label="Tutup panel detail pengurus"
-            onClick={handleClose}
-            className="w-9 h-9 cursor-pointer relative flex items-center justify-center rounded-full border border-border/80 hover:bg-muted text-foreground transition-colors shrink-0"
-          >
-            <X className="w-4 h-4" />
-          </button>
-
-          <div className="flex items-center gap-2">
-            {currentIndex > 0 && (
-              <button
-                type="button"
-                onClick={() => handleNavigate(allItems[currentIndex - 1])}
-                className="w-7 h-7 flex items-center justify-center rounded-full hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-                title="Pengurus sebelumnya"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-            )}
-
-            <span className="text-xs sm:text-sm font-mono text-muted-foreground font-semibold px-2.5 py-0.5 rounded-full bg-muted/60 border border-border/40">
-              {currentIndex + 1}/{allItems.length}
-            </span>
-
-            {currentIndex < allItems.length - 1 && (
-              <button
-                type="button"
-                onClick={() => handleNavigate(allItems[currentIndex + 1])}
-                className="w-7 h-7 flex items-center justify-center rounded-full hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-                title="Pengurus selanjutnya"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* 2. Scrollable Body Content */}
-        <div className="flex-1 overflow-y-auto px-6 py-6 sm:px-8 sm:py-7">
-          <div ref={contentRef} className="flex flex-col gap-6 opacity-0">
-            {/* Hero Profile: Portrait Image & Typography */}
-            <div className="flex flex-col sm:flex-row items-start gap-5 sm:gap-6">
-              {/* Featured Portrait Photo */}
-              <div className="w-36 sm:w-44 aspect-[3/4] rounded-xl overflow-hidden relative shrink-0 border border-border/80 bg-muted">
-                {activeMember.foto ? (
-                  <Image
-                    src={activeMember.foto}
-                    alt={activeMember.nama}
-                    fill
-                    unoptimized={isBlobOrData}
-                    className="object-cover object-top"
-                    sizes="(max-width: 640px) 144px, 176px"
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-muted-foreground">
-                    <Users className="w-10 h-10 opacity-30" />
-                  </div>
-                )}
-              </div>
-
-              {/* Identity & Badges */}
-              <div className="flex-1 flex flex-col items-start gap-2 min-w-0">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {activeMember.kategori === "INTI" && (
-                    <Badge
-                      variant="outline"
-                      className="text-[11px] py-0.5 bg-primary/10 text-primary border-primary/20"
-                    >
-                      Pimpinan Inti DPP
-                    </Badge>
-                  )}
-                  {activeMember.kategori === "BIDANG" && (
-                    <Badge
-                      variant="outline"
-                      className="text-[11px] py-0.5 bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20"
-                    >
-                      {activeMember.bidang || "Dewan Bidang"}
-                    </Badge>
-                  )}
-                  {activeMember.kategori === "PENASEHAT" && (
-                    <Badge
-                      variant="outline"
-                      className="text-[11px] py-0.5 bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20"
-                    >
-                      Dewan Penasehat
-                    </Badge>
-                  )}
-
-                  <Badge
-                    variant="outline"
-                    className={cn(
-                      "text-[11px] py-0.5",
-                      activeMember.status === "PUBLISHED"
-                        ? "text-emerald-600 bg-emerald-500/10 border-emerald-500/20"
-                        : "text-amber-600 bg-amber-500/10 border-amber-500/20",
-                    )}
-                  >
-                    {activeMember.status === "PUBLISHED" ? (
-                      <>
-                        <Eye className="w-3 h-3 mr-1" />
-                        Tayang Publik
-                      </>
-                    ) : (
-                      <>
-                        <EyeOff className="w-3 h-3 mr-1" />
-                        Draf Internal
-                      </>
-                    )}
-                  </Badge>
-                </div>
-
-                <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold tracking-tight text-foreground leading-tight">
-                  {activeMember.nama}
-                </h2>
-
-                <p className="text-sm sm:text-base font-medium text-muted-foreground">
-                  {activeMember.jabatan}
-                </p>
-
-                <div className="flex items-center gap-2 text-xs text-muted-foreground font-mono mt-1">
-                  <span className="px-2 py-0.5 rounded-sm bg-muted text-foreground/80 font-medium">
-                    Urutan #{activeMember.urutan}
-                  </span>
-                  <span>•</span>
-                  <span>Masa Bakti {activeMember.periode}</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Divider */}
-            <div className="w-full h-px bg-border/60" />
-
-            {/* Narrative / Bio Description */}
-            <div className="space-y-2">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Profil &amp; Rekam Jejak
-              </h4>
-              <div className="rounded-xl p-4 sm:p-5 border border-border/80 bg-card">
-                <p className="text-sm leading-relaxed text-foreground/90 whitespace-pre-line">
-                  {activeMember.deskripsi ||
-                    "Pengurus resmi Dewan Pimpinan Pusat Persatuan Inteligensia Kristen Indonesia (PIKI) yang aktif berkontribusi dalam perumusan kebijakan, pengabdian masyarakat, dan pengembangan keilmuan nasional."}
-                </p>
-              </div>
-            </div>
-
-            {/* Social & Contact Pills */}
-            <div className="flex flex-wrap items-center gap-2.5">
-              {activeMember.email && (
-                <a
-                  href={`mailto:${activeMember.email}`}
-                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium border border-border bg-muted/40 hover:bg-muted text-foreground transition-colors"
+      headerExtra={
+        item ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusDotPill
+              label={
+                item.status === "PUBLISHED" ? "Periode Aktif" : "Nonaktif"
+              }
+              tone={item.status === "PUBLISHED" ? "positive" : "warning"}
+            />
+            <StatusDotPill label={kategoriLabel} tone="info" />
+            {allItems.length > 1 && currentIndex >= 0 ? (
+              <div className="ml-auto inline-flex items-center gap-1 rounded-full bg-dashboard-surface px-1.5 py-0.5 font-mono text-xs tabular-nums text-muted-foreground dark:bg-muted/70">
+                <button
+                  type="button"
+                  disabled={currentIndex <= 0}
+                  onClick={() =>
+                    currentIndex > 0 && onNavigate?.(allItems[currentIndex - 1])
+                  }
+                  aria-label="Pengurus sebelumnya"
+                  className="flex size-6 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-card hover:text-foreground disabled:cursor-not-allowed disabled:opacity-35"
                 >
-                  <Mail className="w-3.5 h-3.5 text-muted-foreground" />
-                  <span>{activeMember.email}</span>
-                </a>
-              )}
-              {activeMember.linkedin && (
-                <a
-                  href={activeMember.linkedin}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium border border-border bg-muted/40 hover:bg-muted text-foreground transition-colors"
+                  <ChevronLeft className="size-3.5" />
+                </button>
+                <span className="px-1">
+                  {currentIndex + 1}/{allItems.length}
+                </span>
+                <button
+                  type="button"
+                  disabled={currentIndex >= allItems.length - 1}
+                  onClick={() =>
+                    currentIndex < allItems.length - 1 &&
+                    onNavigate?.(allItems[currentIndex + 1])
+                  }
+                  aria-label="Pengurus selanjutnya"
+                  className="flex size-6 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-card hover:text-foreground disabled:cursor-not-allowed disabled:opacity-35"
                 >
-                  <Globe className="w-3.5 h-3.5 text-muted-foreground" />
-                  <span>Profil LinkedIn / Web</span>
-                </a>
-              )}
-            </div>
-
-            {/* System & Organization Metadata */}
-            <div className="rounded-xl border border-border/80 bg-muted/20 p-4 sm:p-5 space-y-3">
-              <h5 className="text-xs font-semibold text-foreground uppercase tracking-wider">
-                Informasi Organisasi &amp; Status
-              </h5>
-              <div className="grid grid-cols-2 gap-4 text-xs">
-                <div>
-                  <span className="text-muted-foreground block text-[11px]">
-                    Kategori Kepengurusan
-                  </span>
-                  <span className="font-semibold text-foreground">
-                    {activeMember.kategori === "INTI"
-                      ? "Pimpinan Inti DPP"
-                      : activeMember.kategori === "BIDANG"
-                        ? "Dewan Pengurus & Bidang"
-                        : "Dewan Penasehat & Pakar"}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-muted-foreground block text-[11px]">
-                    Departemen / Bidang Kerja
-                  </span>
-                  <span className="font-semibold text-foreground">
-                    {activeMember.bidang || "Pimpinan Nasional"}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-muted-foreground block text-[11px]">
-                    Periode Resmi
-                  </span>
-                  <span className="font-medium text-foreground">
-                    {activeMember.periode}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-muted-foreground block text-[11px]">
-                    Terakhir Diperbarui
-                  </span>
-                  <span className="text-muted-foreground">
-                    {new Date(activeMember.updatedAt).toLocaleDateString(
-                      "id-ID",
-                      {
-                        day: "numeric",
-                        month: "short",
-                        year: "numeric",
-                      },
-                    )}
-                  </span>
-                </div>
+                  <ChevronRight className="size-3.5" />
+                </button>
               </div>
-            </div>
+            ) : null}
           </div>
-        </div>
-
-        {/* 3. Footer Action Bar */}
-        {canManage && (canManageItem ? canManageItem(activeMember) : true) && (
-          <div className="p-4 sm:p-5 border-t border-border/60 bg-muted/20 flex flex-row items-center justify-between gap-2 mt-auto shrink-0">
+        ) : undefined
+      }
+      footer={
+        item && itemCanManage ? (
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
             <Button
+              type="button"
               variant="ghost"
               size="sm"
               onClick={() => {
-                handleClose();
-                onDelete(activeMember.id);
+                onClose();
+                onDelete(item.id);
               }}
-              className="text-destructive hover:bg-destructive/10 cursor-pointer"
+              className="h-10 cursor-pointer rounded-full px-4 text-[13.5px] font-medium text-destructive hover:bg-destructive/10"
             >
-              <Trash2 className="w-4 h-4 mr-1.5" />
+              <Trash2 className="mr-1.5 size-4" />
               Hapus Pengurus
             </Button>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {onToggleStatus && (
                 <Button
-                  variant="outline"
+                  type="button"
+                  variant="ghost"
                   size="sm"
-                  onClick={() => onToggleStatus(activeMember.id)}
-                  className="cursor-pointer"
+                  onClick={() => onToggleStatus(item.id)}
+                  className={dashboardGhostButtonClass}
                 >
-                  {activeMember.status === "PUBLISHED" ? (
+                  {item.status === "PUBLISHED" ? (
                     <>
-                      <EyeOff className="w-3.5 h-3.5 mr-1.5" />
+                      <EyeOff className="mr-1.5 size-4" />
                       Jadikan Draf
                     </>
                   ) : (
                     <>
-                      <Eye className="w-3.5 h-3.5 mr-1.5" />
+                      <Eye className="mr-1.5 size-4" />
                       Tayangkan
                     </>
                   )}
@@ -511,22 +162,126 @@ export function PengurusDetailDrawer({
               )}
 
               <Button
+                type="button"
                 size="sm"
                 onClick={() => {
-                  handleClose();
-                  onEdit(activeMember);
+                  onClose();
+                  onEdit(item);
                 }}
-                className="cursor-pointer"
+                className={dashboardPrimaryButtonClass}
               >
-                <Edit2 className="w-3.5 h-3.5 mr-1.5" />
+                <Edit2 className="size-4" />
                 Ubah Data
               </Button>
             </div>
           </div>
-        )}
-      </div>
-    </div>
-  );
+        ) : undefined
+      }
+    >
+      {item ? (
+        <div className="space-y-6">
+          {/* 1. Ringkasan Identitas & Foto Proporsional */}
+          <div className="flex flex-col gap-4 rounded-2xl bg-dashboard-surface/75 p-4 dark:bg-muted/35 sm:flex-row sm:items-center sm:p-5">
+            <div className="relative size-20 shrink-0 overflow-hidden rounded-2xl border border-black/[0.05] bg-card dark:border-border/60 sm:size-24">
+              {item.foto ? (
+                <Image
+                  src={item.foto}
+                  alt={item.nama}
+                  fill
+                  unoptimized={isBlobOrData}
+                  className="object-cover object-top"
+                  sizes="96px"
+                />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center text-muted-foreground/40">
+                  <Users className="size-7" />
+                </div>
+              )}
+            </div>
 
-  return createPortal(drawerElement, document.body);
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-[15px] font-semibold leading-snug text-foreground">
+                  {item.jabatan}
+                </p>
+                <span className="inline-flex items-center rounded-full bg-card px-2.5 py-0.5 font-mono text-[11.5px] font-medium tabular-nums text-muted-foreground dark:bg-muted/70">
+                  Urutan #{item.urutan}
+                </span>
+              </div>
+
+              <p className="text-[13px] text-muted-foreground">
+                {item.cabangNama || "Pusat / Nasional (DPP)"} · Masa Bakti{" "}
+                <span className="font-mono tabular-nums">{item.periode}</span>
+              </p>
+
+              {(item.email || item.linkedin) && (
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  {item.email && (
+                    <a
+                      href={`mailto:${item.email}`}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-card px-3 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted dark:bg-muted/70"
+                    >
+                      <Mail className="size-3.5 text-muted-foreground" />
+                      <span>{item.email}</span>
+                    </a>
+                  )}
+                  {item.linkedin && (
+                    <a
+                      href={item.linkedin}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-card px-3 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted dark:bg-muted/70"
+                    >
+                      <Globe className="size-3.5 text-muted-foreground" />
+                      <span>Profil Web / LinkedIn</span>
+                    </a>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* 2. Profil & Rekam Jejak */}
+          <DetailSection title="Profil & Rekam Jejak">
+            <p className="text-[13.5px] leading-relaxed text-foreground/90 whitespace-pre-line">
+              {item.deskripsi ||
+                `Pengurus resmi Persatuan Inteligensia Kristen Indonesia (PIKI) masa bakti ${item.periode}.`}
+            </p>
+          </DetailSection>
+
+          {/* 3. Informasi Organisasi & Status (Grid 2-Kolom Semantik) */}
+          <DetailSection title="Informasi Organisasi & Status">
+            <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
+              <DetailField
+                label="Kategori Kepengurusan"
+                value={kategoriLabel}
+              />
+              <DetailField
+                label="Bidang / Departemen"
+                value={item.bidang || "Umum (Tanpa Bidang)"}
+              />
+              <DetailField
+                label="Wilayah / Cabang"
+                value={item.cabangNama || "Pusat / Nasional (DPP)"}
+              />
+              <DetailField label="Periode Resmi" value={item.periode} mono />
+              <DetailField
+                label="Urutan Tampil"
+                value={`#${item.urutan}`}
+                mono
+              />
+              <DetailField
+                label="Terakhir Diperbarui"
+                value={new Date(item.updatedAt).toLocaleDateString("id-ID", {
+                  day: "numeric",
+                  month: "short",
+                  year: "numeric",
+                })}
+              />
+            </dl>
+          </DetailSection>
+        </div>
+      ) : null}
+    </DashboardDetailSheet>
+  );
 }

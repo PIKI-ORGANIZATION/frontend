@@ -1,16 +1,17 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
-import { ArrowLeft, ArrowRight, ImageIcon, Loader2 } from "lucide-react";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { ArrowLeft, ArrowRight, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FormStepper } from "@/components/ui/form-stepper";
+import {
+  DashboardDetailSheet,
+  useSheetSession,
+} from "@/components/dashboard/ui/dashboard-sheet";
+import {
+  dashboardGhostButtonClass,
+  dashboardPrimaryButtonClass,
+} from "@/components/dashboard/ui/dashboard-primitives";
 import type { GaleriFormValues, GaleriItem } from "@/features/galeri/types";
 import { GALERI_WIZARD_STEPS } from "./galeri-editor/types";
 import { useGaleriForm } from "./galeri-editor/useGaleriForm";
@@ -27,13 +28,7 @@ interface GaleriEditorDialogProps {
   onSave: (values: GaleriFormValues) => void;
 }
 
-interface GaleriWizardInnerProps {
-  editingItem: GaleriItem | null;
-  canSelectCabang: boolean;
-  cabangOptions: { uuid: string; namaCabang: string }[];
-  onSave: (values: GaleriFormValues) => void;
-  onCancel: () => void;
-}
+const FORM_ID = "galeri-editor-wizard-form";
 
 function GaleriWizardInner({
   editingItem,
@@ -41,7 +36,13 @@ function GaleriWizardInner({
   cabangOptions,
   onSave,
   onCancel,
-}: GaleriWizardInnerProps) {
+}: {
+  editingItem: GaleriItem | null;
+  canSelectCabang: boolean;
+  cabangOptions: { uuid: string; namaCabang: string }[];
+  onSave: (values: GaleriFormValues) => void;
+  onCancel: () => void;
+}) {
   const form = useGaleriForm({
     editingItem,
     canSelectCabang,
@@ -64,40 +65,40 @@ function GaleriWizardInner({
 
   return (
     <form
+      id={FORM_ID}
       onSubmit={form.handleSubmit}
       noValidate
-      className="flex min-h-0 flex-1 flex-col overflow-hidden"
+      className="flex flex-col gap-6"
     >
-      {/* Sticky Stepper Bar */}
-      <div className="shrink-0 border-b border-border/80 bg-muted/15 px-6 py-3.5">
-        <FormStepper
-          steps={GALERI_WIZARD_STEPS}
-          currentStep={form.currentStep}
-          completedSteps={form.completedSteps}
-          errorSteps={form.errorSteps}
-          onStepClick={form.handleStepClick}
-          canClickStep={form.canJumpToStep}
-          ariaLabel="Tahapan dokumentasi galeri"
-        />
+      {/* Stepper */}
+      <FormStepper
+        steps={GALERI_WIZARD_STEPS}
+        currentStep={form.currentStep}
+        completedSteps={form.completedSteps}
+        errorSteps={form.errorSteps}
+        onStepClick={form.handleStepClick}
+        canClickStep={form.canJumpToStep}
+        ariaLabel="Tahapan dokumentasi galeri"
+      />
+
+      {/* Step Title */}
+      <div className="space-y-0.5">
+        <h3
+          ref={stepHeadingRef}
+          tabIndex={-1}
+          className="text-[15px] font-semibold text-foreground outline-none"
+        >
+          {form.currentStep + 1}. {activeStepMeta.label}
+        </h3>
+        {activeStepMeta.description && (
+          <p className="text-[13px] text-muted-foreground">
+            {activeStepMeta.description}
+          </p>
+        )}
       </div>
 
-      {/* Scrollable Step Content */}
-      <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
-        <div className="mb-4">
-          <h3
-            ref={stepHeadingRef}
-            tabIndex={-1}
-            className="text-sm font-semibold text-foreground outline-none sm:text-base"
-          >
-            {form.currentStep + 1}. {activeStepMeta.label}
-          </h3>
-          {activeStepMeta.description && (
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              {activeStepMeta.description}
-            </p>
-          )}
-        </div>
-
+      {/* Step Content */}
+      <div>
         {form.currentStep === 0 && (
           <StepTipeMedia
             state={form.state}
@@ -140,30 +141,30 @@ function GaleriWizardInner({
         )}
       </div>
 
-      {/* Sticky Footer */}
-      <div className="flex shrink-0 items-center justify-between gap-3 border-t border-border/80 bg-muted/15 px-6 py-3.5">
+      {/* Navigation Footer */}
+      <div className="flex items-center justify-between gap-3 border-t border-border/50 pt-5">
         <div>
           {form.currentStep === 0 ? (
             <Button
               type="button"
-              variant="outline"
+              variant="ghost"
               size="sm"
               onClick={onCancel}
               disabled={form.isUploading}
-              className="cursor-pointer"
+              className={dashboardGhostButtonClass}
             >
               Batal
             </Button>
           ) : (
             <Button
               type="button"
-              variant="outline"
+              variant="ghost"
               size="sm"
               onClick={form.handlePrevStep}
               disabled={form.isUploading}
-              className="cursor-pointer gap-1.5"
+              className={dashboardGhostButtonClass}
             >
-              <ArrowLeft className="size-3.5" aria-hidden="true" />
+              <ArrowLeft className="mr-1.5 size-4" aria-hidden="true" />
               <span>Kembali</span>
             </Button>
           )}
@@ -180,20 +181,20 @@ function GaleriWizardInner({
               size="sm"
               onClick={form.handleNextStep}
               disabled={form.isUploading}
-              className="cursor-pointer gap-1.5"
+              className={dashboardPrimaryButtonClass}
             >
               <span>Lanjut</span>
-              <ArrowRight className="size-3.5" aria-hidden="true" />
+              <ArrowRight className="size-4" aria-hidden="true" />
             </Button>
           ) : (
             <Button
               type="submit"
               size="sm"
               disabled={form.isUploading}
-              className="cursor-pointer gap-1.5"
+              className={dashboardPrimaryButtonClass}
             >
               {form.isUploading && (
-                <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
               )}
               <span>
                 {form.isUploading
@@ -218,39 +219,33 @@ export function GaleriEditorDialog({
   cabangOptions = [],
   onSave,
 }: GaleriEditorDialogProps) {
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[88vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
-        <DialogHeader className="shrink-0 border-b border-border/80 px-6 py-4">
-          <DialogTitle className="flex items-center gap-2 text-base font-bold text-foreground sm:text-lg">
-            <ImageIcon className="size-4 shrink-0 text-primary" aria-hidden="true" />
-            <span className="truncate">
-              {editingItem
-                ? "Edit Dokumentasi Media"
-                : "Tambah Dokumentasi Media"}
-            </span>
-          </DialogTitle>
-          <DialogDescription className="text-xs text-muted-foreground sm:text-sm">
-            {editingItem
-              ? "Perbarui media, keterangan acara, atau pengaturan publikasi galeri."
-              : "Lengkapi 3 langkah singkat untuk menambahkan dokumentasi foto, video, atau Instagram PIKI."}
-          </DialogDescription>
-        </DialogHeader>
+  const sessionKey = useSheetSession(open);
 
-        {open && (
-          <GaleriWizardInner
-            key={editingItem?.id || "create-new"}
-            editingItem={editingItem}
-            canSelectCabang={canSelectCabang}
-            cabangOptions={cabangOptions}
-            onSave={(values) => {
-              onSave(values);
-              onOpenChange(false);
-            }}
-            onCancel={() => onOpenChange(false)}
-          />
-        )}
-      </DialogContent>
-    </Dialog>
+  return (
+    <DashboardDetailSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      size="lg"
+      title={
+        editingItem ? "Edit Dokumentasi Media" : "Tambah Dokumentasi Media"
+      }
+      description={
+        editingItem
+          ? "Perbarui media, keterangan acara, atau pengaturan publikasi galeri."
+          : "Lengkapi 3 langkah singkat untuk menambahkan dokumentasi foto, video, atau Instagram PIKI."
+      }
+    >
+      <GaleriWizardInner
+        key={`${sessionKey}-${editingItem?.id || "create-new"}`}
+        editingItem={editingItem}
+        canSelectCabang={canSelectCabang}
+        cabangOptions={cabangOptions}
+        onSave={(values) => {
+          onSave(values);
+          onOpenChange(false);
+        }}
+        onCancel={() => onOpenChange(false)}
+      />
+    </DashboardDetailSheet>
   );
 }

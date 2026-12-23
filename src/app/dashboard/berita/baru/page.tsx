@@ -2,6 +2,7 @@
 
 import { NewsForm } from "../components/NewsForm";
 import { AccessDeniedState } from "@/components/dashboard/AccessDeniedState";
+import { DashboardPageShell } from "@/components/dashboard/ui/dashboard-primitives";
 import {
   SkeletonFormWithPreview,
   SkeletonPageHeader,
@@ -14,10 +15,10 @@ export default function BeritaBaruPage() {
 
   if (!scope) {
     return (
-      <div className="mx-auto max-w-7xl space-y-6 py-4 sm:py-6">
+      <DashboardPageShell>
         <SkeletonPageHeader />
         <SkeletonFormWithPreview label="Menyiapkan editor berita baru…" />
-      </div>
+      </DashboardPageShell>
     );
   }
 

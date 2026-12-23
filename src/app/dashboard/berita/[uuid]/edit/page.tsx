@@ -3,6 +3,7 @@
 import { use } from "react";
 import { NewsForm } from "../../components/NewsForm";
 import { AccessDeniedState } from "@/components/dashboard/AccessDeniedState";
+import { DashboardPageShell } from "@/components/dashboard/ui/dashboard-primitives";
 import {
   SkeletonFormWithPreview,
   SkeletonPageHeader,
@@ -25,10 +26,10 @@ export default function EditBeritaPage({
 
   if (!scope) {
     return (
-      <div className="mx-auto max-w-7xl space-y-6 py-4 sm:py-6">
+      <DashboardPageShell>
         <SkeletonPageHeader />
         <SkeletonFormWithPreview label="Memeriksa hak akses redaksi…" />
-      </div>
+      </DashboardPageShell>
     );
   }
 
@@ -58,10 +59,10 @@ export default function EditBeritaPage({
 
   if (query.isLoading) {
     return (
-      <div className="mx-auto max-w-7xl space-y-6 py-4 sm:py-6">
+      <DashboardPageShell>
         <SkeletonPageHeader />
         <SkeletonFormWithPreview label="Memuat detail artikel berita…" />
-      </div>
+      </DashboardPageShell>
     );
   }
 

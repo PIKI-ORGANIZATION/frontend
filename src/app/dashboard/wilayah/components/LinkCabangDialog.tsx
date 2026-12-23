@@ -12,7 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { SearchableSelect } from "@/components/ui/searchable-select";
-import { Loader2, Link2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { CabangItem } from "@/features/wilayah/types";
 
 interface LinkCabangDialogProps {
@@ -50,15 +50,13 @@ function LinkCabangFormInner({
     currentCabangUuid || "NONE",
   );
 
-  // Filter cabang: hanya yang belum ditautkan atau yang saat ini tertaut ke entitas ini
   const safeCabangList = Array.isArray(cabangList) ? cabangList : [];
   const availableCabang = safeCabangList.filter((c) => {
     if (c.uuid === currentCabangUuid) return true;
     if (targetType === "DPD") {
       return !c.dpdId && !c.dpcId;
-    } else {
-      return !c.dpcId && !c.dpdId;
     }
+    return !c.dpcId && !c.dpdId;
   });
 
   const cabangOptions = useMemo(() => {
@@ -79,14 +77,18 @@ function LinkCabangFormInner({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const finalCabangUuid = selectedCabangUuid === "NONE" ? null : selectedCabangUuid;
+    const finalCabangUuid =
+      selectedCabangUuid === "NONE" ? null : selectedCabangUuid;
     await onSave(finalCabangUuid);
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5 py-2">
+    <form noValidate onSubmit={handleSubmit} className="space-y-4 pt-2">
       <div className="space-y-2">
-        <Label htmlFor="cabang-select" className="text-sm font-medium text-foreground">
+        <Label
+          htmlFor="cabang-select"
+          className="text-[13px] font-medium text-foreground"
+        >
           Pilih Profil Cabang untuk {targetName}
         </Label>
         <SearchableSelect
@@ -97,29 +99,34 @@ function LinkCabangFormInner({
           placeholder="Pilih cabang..."
           searchPlaceholder="Cari nama cabang atau kota..."
           emptyMessage="Tidak ada cabang yang tersedia"
+          triggerClassName="h-10 rounded-xl border-transparent bg-dashboard-surface px-3.5 text-[13.5px] dark:border-border/50 dark:bg-muted/50"
         />
-        <p className="text-xs text-muted-foreground mt-1">
-          Hanya profil cabang publik yang belum terikat ke wilayah lain yang dapat dipilih.
+        <p className="text-xs text-muted-foreground">
+          Hanya profil cabang publik yang belum terikat ke wilayah lain yang
+          dapat dipilih.
         </p>
       </div>
 
-      <DialogFooter className="pt-3 gap-2">
+      <DialogFooter className="gap-2 pt-3 sm:gap-2">
         <Button
           type="button"
-          variant="outline"
+          variant="ghost"
           onClick={onCancel}
           disabled={isSubmitting}
-          className="h-10 px-4 text-sm"
+          className="h-10 rounded-full bg-dashboard-surface px-4 text-[13.5px] font-medium text-foreground hover:bg-muted dark:bg-muted/70 cursor-pointer"
         >
           Batal
         </Button>
         <Button
           type="submit"
           disabled={isSubmitting}
-          className="h-10 px-5 text-sm font-medium"
+          aria-busy={isSubmitting}
+          className="h-10 gap-1.5 rounded-full bg-primary px-5 text-[13.5px] font-medium text-primary-foreground hover:bg-primary/90 cursor-pointer"
         >
-          {isSubmitting && <Loader2 className="w-4 h-4 animate-spin mr-2" />}
-          Simpan Tautan
+          {isSubmitting && (
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          )}
+          <span>Simpan Tautan</span>
         </Button>
       </DialogFooter>
     </form>
@@ -138,14 +145,14 @@ export function LinkCabangDialog({
 }: LinkCabangDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md p-6">
+      <DialogContent className="sm:max-w-md rounded-2xl p-6">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-lg font-bold">
-            <Link2 className="w-5 h-5 text-primary" />
+          <DialogTitle className="text-base font-semibold">
             Tautkan Profil Cabang ke {targetType}
           </DialogTitle>
-          <DialogDescription className="text-sm text-muted-foreground">
-            Pilih profil cabang website resmi yang mewakili kepengurusan {targetName}.
+          <DialogDescription className="text-[13px] text-muted-foreground">
+            Pilih profil cabang website resmi yang mewakili kepengurusan{" "}
+            {targetName}.
           </DialogDescription>
         </DialogHeader>
 

@@ -15,12 +15,16 @@ export default async function DashboardLayout({
 
   return (
     <SidebarProvider
-      style={{ "--sidebar-width": "17.5rem" } as React.CSSProperties}
+      style={{ "--sidebar-width": "18.5rem" } as React.CSSProperties}
+      className="bg-white dark:bg-[#0c0d0e]"
     >
       <AppSidebar user={user} />
-      <div className="flex flex-col w-full min-h-screen">
+      <div className="flex min-h-svh w-full min-w-0 flex-1 flex-col gap-3 bg-white p-3 dark:bg-[#0c0d0e] md:h-svh md:overflow-hidden md:pl-0">
         <DashboardHeader user={user} />
-        <main className="flex-1 p-6 overflow-auto bg-muted/20">
+        <main
+          data-lenis-prevent
+          className="flex-1 min-w-0 overflow-y-auto rounded-2xl bg-dashboard-surface px-5 py-2 text-[15px] sm:px-7 sm:py-3"
+        >
           {children}
         </main>
       </div>

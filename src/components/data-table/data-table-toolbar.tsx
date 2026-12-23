@@ -2,10 +2,11 @@
 
 import * as React from "react";
 import { Table } from "@tanstack/react-table";
-import { X } from "lucide-react";
+import { Search, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 import { DataTableViewOptions } from "./data-table-view-options";
 
 interface DataTableToolbarProps<TData> {
@@ -16,6 +17,8 @@ interface DataTableToolbarProps<TData> {
   children?: React.ReactNode;
   isFiltered?: boolean;
   onResetFilters?: () => void;
+  columnLabels?: Record<string, string>;
+  className?: string;
 }
 
 export function DataTableToolbar<TData>({
@@ -26,37 +29,52 @@ export function DataTableToolbar<TData>({
   children,
   isFiltered,
   onResetFilters,
+  columnLabels,
+  className,
 }: DataTableToolbarProps<TData>) {
-  const hasFilter = isFiltered ?? (searchValue && searchValue.length > 0);
+  const hasFilter = isFiltered ?? Boolean(searchValue && searchValue.length > 0);
 
   return (
-    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 py-2">
-      <div className="flex flex-1 flex-wrap items-center gap-2 w-full sm:w-auto">
+    <div
+      className={cn(
+        "flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between",
+        className,
+      )}
+    >
+      <div className="flex flex-1 flex-wrap items-center gap-2.5 w-full sm:w-auto">
         {onSearchChange !== undefined ? (
-          <Input
-            placeholder={searchPlaceholder}
-            value={searchValue ?? ""}
-            onChange={(event) => onSearchChange(event.target.value)}
-            className="h-9 w-full sm:w-[220px] lg:w-[280px]"
-          />
+          <div className="relative w-full sm:w-[240px] lg:w-[300px]">
+            <Search
+              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <Input
+              type="search"
+              placeholder={searchPlaceholder}
+              value={searchValue ?? ""}
+              onChange={(event) => onSearchChange(event.target.value)}
+              className="h-10 rounded-xl border-transparent bg-dashboard-surface pl-9 pr-3 text-[13.5px] placeholder:text-muted-foreground/80 focus-visible:border-primary/40 focus-visible:bg-card focus-visible:ring-0 dark:border-border/50 dark:bg-muted/50"
+            />
+          </div>
         ) : null}
 
         {children}
 
         {hasFilter && onResetFilters && (
           <Button
+            type="button"
             variant="ghost"
             onClick={onResetFilters}
-            className="h-9 px-2 lg:px-3 text-xs sm:text-sm text-muted-foreground hover:text-foreground"
+            className="h-10 rounded-xl px-3 text-[13px] font-medium text-muted-foreground hover:bg-dashboard-surface hover:text-foreground cursor-pointer"
           >
-            Reset
-            <X className="ml-2 h-4 w-4" />
+            <span>Reset</span>
+            <X className="ml-1.5 h-3.5 w-3.5" aria-hidden="true" />
           </Button>
         )}
       </div>
 
-      <div className="flex items-center gap-2 self-end sm:self-auto">
-        <DataTableViewOptions table={table} />
+      <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
+        <DataTableViewOptions table={table} columnLabels={columnLabels} />
       </div>
     </div>
   );

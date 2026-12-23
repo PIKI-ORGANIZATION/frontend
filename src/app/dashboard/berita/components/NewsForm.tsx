@@ -5,20 +5,7 @@ import dynamic from "next/dynamic";
 import { FormEvent, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import {
-  ArrowLeft,
-  Building2,
-  Clock,
-  FileText,
-  Image as ImageIcon,
-  Loader2,
-  Plus,
-  Save,
-  Settings2,
-  Tags,
-  X,
-} from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { ArrowLeft, Building2, Loader2, Plus, Save, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -33,6 +20,15 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { NewsCoverField } from "@/components/news/NewsCoverField";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  DashboardPageHeader,
+  DashboardPageShell,
+  DashboardSurfaceCard,
+  dashboardGhostButtonClass,
+  dashboardInputClass,
+  dashboardPrimaryButtonClass,
+  dashboardSelectTriggerClass,
+} from "@/components/dashboard/ui/dashboard-primitives";
 import {
   useCreateNews,
   useCreateNewsKategori,
@@ -59,6 +55,9 @@ const NewsEditor = dynamic(
     loading: () => <Skeleton className="h-80 w-full rounded-xl" />,
   },
 );
+
+const dashboardTextareaClass =
+  "min-h-24 rounded-xl border-transparent bg-dashboard-surface px-3.5 py-2.5 text-[13.5px] leading-relaxed placeholder:text-muted-foreground/75 focus-visible:border-primary/40 focus-visible:bg-card focus-visible:ring-0 dark:border-border/50 dark:bg-muted/50";
 
 export function NewsForm({
   mode,
@@ -262,356 +261,341 @@ export function NewsForm({
   };
 
   return (
-    <form
-      onSubmit={onSubmit}
-      className="py-4 sm:py-6 lg:py-8 max-w-7xl mx-auto space-y-4"
-    >
-      {/* 1. Sticky-style Editorial Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-lg font-bold tracking-tight text-foreground sm:text-2xl">
-              {mode === "create" ? "Tulis Berita Baru" : "Sunting Berita"}
-            </h1>
-            {scope && (
-              <Badge
-                variant="outline"
-                className="h-5 rounded-md border-primary/25 bg-primary/10 px-2 text-[11px] font-medium text-primary"
-              >
-                Redaksi {tingkatLabel(scope.tingkat)}
-              </Badge>
-            )}
-          </div>
-          <p className="mt-0.5 max-w-2xl text-sm text-muted-foreground">
-            {!scope
+    <form onSubmit={onSubmit} noValidate>
+      <DashboardPageShell>
+        {/* 1. Editorial Header */}
+        <DashboardPageHeader
+          title={mode === "create" ? "Tulis Berita Baru" : "Sunting Berita"}
+          description={
+            !scope
               ? "Menyiapkan ruang redaksi sesuai cabang akun."
               : scope.isManageAll
-                ? "Anda dapat menerbitkan berita untuk Pusat (DPP), DPD provinsi, maupun DPC kabupaten/kota."
-                : `Berita terkunci pada cabang ${scope.cabangName || tingkatLabel(scope.tingkat)}.`}
-          </p>
-        </div>
+                ? `Anda dapat menerbitkan berita untuk Pusat (DPP), DPD provinsi, maupun DPC kabupaten/kota · Redaksi ${tingkatLabel(scope.tingkat)}.`
+                : `Berita terkunci pada cabang ${scope.cabangName || tingkatLabel(scope.tingkat)}.`
+          }
+          actions={
+            <>
+              <span className="inline-flex h-10 items-center rounded-full border border-black/[0.04] bg-card px-3.5 font-mono text-xs tabular-nums text-muted-foreground dark:border-border/60">
+                {wordCount} kata · ~{readMinutes} mnt
+              </span>
 
-        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
-          <span className="inline-flex items-center gap-1.5 rounded-lg border border-border/70 bg-muted/40 px-2.5 py-1.5 font-mono text-[11px] tabular-nums text-muted-foreground">
-            <Clock className="size-3 text-primary" aria-hidden="true" />
-            {wordCount} kata · ~{readMinutes} mnt
-          </span>
-
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="cursor-pointer"
-            nativeButton={false}
-            render={<Link href="/dashboard/berita" />}
-          >
-            <ArrowLeft className="mr-1.5 size-3.5" />
-            Kembali
-          </Button>
-
-          <Button
-            type="submit"
-            size="sm"
-            disabled={pending}
-            className="cursor-pointer"
-          >
-            {pending ? (
-              <Loader2 className="mr-1.5 size-3.5 animate-spin" />
-            ) : (
-              <Save className="mr-1.5 size-3.5" />
-            )}
-            {pending
-              ? "Menyimpan..."
-              : mode === "create"
-                ? "Simpan Berita"
-                : "Simpan Perubahan"}
-          </Button>
-        </div>
-      </div>
-
-      {/* 2. 2-Column SaaS Editorial Layout */}
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-        {/* Kolom Kiri (8 col): Ruang Penulisan */}
-        <div className="space-y-5 lg:col-span-8">
-          <div className="space-y-5 rounded-xl border border-border/80 bg-card p-5 sm:p-6">
-            <div className="flex items-center gap-2 border-b border-border/70 pb-3">
-              <FileText className="size-4 text-primary" aria-hidden="true" />
-              <h2 className="text-sm font-semibold text-foreground">
-                Konten Artikel
-              </h2>
-            </div>
-
-            <Field label="Judul Berita">
-              <Input
-                value={judul}
-                onChange={(event) => {
-                  const nextJudul = event.target.value;
-                  setJudul(nextJudul);
-                  if (!slugTouched) setSlug(slugifyJudul(nextJudul));
-                }}
-                placeholder="Tuliskan judul berita yang jelas dan informatif..."
-                className="h-11 text-base font-medium"
-              />
-            </Field>
-
-            <Field label="Slug URL">
-              <div className="flex items-center overflow-hidden rounded-md border border-input bg-background focus-within:border-ring focus-within:ring-1 focus-within:ring-ring/50">
-                <span className="border-r border-border bg-muted/50 px-3 py-2 font-mono text-xs text-muted-foreground select-none">
-                  /berita/
-                </span>
-                <input
-                  value={slug}
-                  onChange={(event) => {
-                    setSlugTouched(true);
-                    setSlug(slugifyJudul(event.target.value));
-                  }}
-                  placeholder="judul-berita-anda"
-                  className="h-9 flex-1 bg-transparent px-3 font-mono text-xs text-foreground outline-none"
-                />
-              </div>
-            </Field>
-
-            <div className="flex flex-col gap-2">
-              <div className="flex items-center justify-between">
-                <Label className="text-xs font-medium">Ringkasan</Label>
-                <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
-                  {ringkasan.length} karakter
-                </span>
-              </div>
-              <Textarea
-                value={ringkasan}
-                onChange={(event) => setRingkasan(event.target.value)}
-                placeholder="Ringkasan singkat 1–2 kalimat yang tampil pada daftar berita..."
-                className="min-h-24 leading-relaxed"
-              />
-            </div>
-
-            <Field label="Isi Berita">
-              <NewsEditor value={konten} onChange={setKonten} />
-            </Field>
-          </div>
-        </div>
-
-        {/* Kolom Kanan (4 col): Sidebar Metadata Sticky */}
-        <aside className="space-y-5 lg:sticky lg:top-20 lg:col-span-4">
-          {/* Publikasi & Wilayah */}
-          <div className="space-y-4 rounded-xl border border-border/80 bg-card p-5">
-            <div className="flex items-center gap-2 border-b border-border/70 pb-3">
-              <Settings2 className="size-4 text-primary" aria-hidden="true" />
-              <h2 className="text-sm font-semibold text-foreground">
-                Publikasi &amp; Wilayah
-              </h2>
-            </div>
-
-            <Field label="Status Publikasi">
-              <Select
-                items={{ DRAFT: "Draf", PUBLISHED: "Terbit", ARCHIVED: "Arsip" }}
-                value={status}
-                onValueChange={(value) => {
-                  if (!value) return;
-                  setStatus(value);
-                  if (value === "PUBLISHED" && !publishedAt) {
-                    setPublishedAt(toNewsDatetimeLocal(new Date().toISOString()));
-                  }
-                }}
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className={dashboardGhostButtonClass}
+                nativeButton={false}
+                render={<Link href="/dashboard/berita" />}
               >
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="DRAFT">Draf</SelectItem>
-                  <SelectItem value="PUBLISHED">Terbit</SelectItem>
-                  {mode === "edit" ? (
-                    <SelectItem value="ARCHIVED">Arsip</SelectItem>
-                  ) : null}
-                </SelectContent>
-              </Select>
-            </Field>
+                <ArrowLeft className="mr-1.5 size-4" />
+                Kembali
+              </Button>
 
-            {status === "PUBLISHED" && (
-              <Field label="Tanggal Terbit">
+              <Button
+                type="submit"
+                size="sm"
+                disabled={pending}
+                className={dashboardPrimaryButtonClass}
+              >
+                {pending ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <Save className="size-4" />
+                )}
+                {pending
+                  ? "Menyimpan..."
+                  : mode === "create"
+                    ? "Simpan Berita"
+                    : "Simpan Perubahan"}
+              </Button>
+            </>
+          }
+        />
+
+        {/* 2. 2-Column Editorial Workspace */}
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+          {/* Kolom Kiri (8 col): Ruang Penulisan */}
+          <div className="lg:col-span-8">
+            <DashboardSurfaceCard
+              title="Konten Artikel"
+              description="Lengkapi judul, tautan ringkas, kutipan pembuka, dan isi lengkap berita."
+              bodyClassName="space-y-5"
+            >
+              <Field label="Judul Berita">
                 <Input
-                  type="datetime-local"
-                  value={publishedAt}
-                  onChange={(event) => setPublishedAt(event.target.value)}
-                  className="dark:[color-scheme:dark]"
-                />
-                <p className="text-[11px] leading-relaxed text-muted-foreground">
-                  Kosongkan untuk memakai waktu saat berita disimpan.
-                </p>
-              </Field>
-            )}
-
-            {scope?.isManageAll && (
-              <Field label="Pemilik Berita (Wilayah / Cabang)">
-                <SearchableSelect
-                  value={effectiveCabangUuid || "__akun__"}
-                  onValueChange={(value) =>
-                    setSelectedCabangUuid(value === "__akun__" ? "" : value)
-                  }
-                  options={cabangSelectOptions}
-                  placeholder="Pilih wilayah pemilik..."
-                  searchPlaceholder="Cari wilayah / cabang..."
-                  emptyMessage="Wilayah tidak ditemukan."
-                  icon={<Building2 className="size-3.5 text-muted-foreground" />}
-                  triggerClassName="h-9 rounded-sm px-3 dark:bg-input/30 dark:hover:bg-input/50"
+                  value={judul}
+                  onChange={(event) => {
+                    const nextJudul = event.target.value;
+                    setJudul(nextJudul);
+                    if (!slugTouched) setSlug(slugifyJudul(nextJudul));
+                  }}
+                  placeholder="Tuliskan judul berita yang jelas dan informatif..."
+                  className={cn(
+                    dashboardInputClass,
+                    "h-11 text-[15px] font-medium",
+                  )}
                 />
               </Field>
-            )}
-          </div>
 
-          {/* Gambar Sampul */}
-          <div className="space-y-4 rounded-xl border border-border/80 bg-card p-5">
-            <div className="flex items-center gap-2 border-b border-border/70 pb-3">
-              <ImageIcon className="size-4 text-primary" aria-hidden="true" />
-              <h2 className="text-sm font-semibold text-foreground">
-                Gambar Sampul
-              </h2>
-            </div>
-            <NewsCoverField value={thumbnail} onChange={setThumbnail} />
-          </div>
-
-          {/* Taksonomi: Kategori & Tag */}
-          <div className="space-y-5 rounded-xl border border-border/80 bg-card p-5">
-            <div className="flex items-center gap-2 border-b border-border/70 pb-3">
-              <Tags className="size-4 text-primary" aria-hidden="true" />
-              <h2 className="text-sm font-semibold text-foreground">
-                Kategori &amp; Tag
-              </h2>
-            </div>
-
-            <Field label={`Kategori (${kategori.length} dipilih)`}>
-              <div className="flex flex-wrap items-center gap-1.5">
-                {(taxonomy.data?.kategori ?? []).map((item) => (
-                  <ToggleChip
-                    key={item.uuid}
-                    active={kategori.includes(item.uuid)}
-                    onClick={() => toggle(kategori, item.uuid, setKategori)}
-                  >
-                    {item.nama_kategori}
-                  </ToggleChip>
-                ))}
-                {scope?.canCreateKategori && !showNewKategori && (
-                  <button
-                    type="button"
-                    onClick={() => setShowNewKategori(true)}
-                    className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-dashed border-primary/50 bg-primary/5 px-2.5 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary/10"
-                  >
-                    <Plus className="size-3" />
-                    Kategori baru
-                  </button>
-                )}
-              </div>
-              {scope?.canCreateKategori && showNewKategori && (
-                <div className="mt-1 flex items-center gap-1.5">
-                  <Input
-                    value={newKategoriName}
-                    onChange={(e) => setNewKategoriName(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        e.preventDefault();
-                        handleAddKategori();
-                      }
+              <Field label="Slug URL">
+                <div className="flex items-center overflow-hidden rounded-xl border border-transparent bg-dashboard-surface transition-colors focus-within:border-primary/40 focus-within:bg-card dark:border-border/50 dark:bg-muted/50">
+                  <span className="border-r border-border/50 px-3.5 py-2.5 font-mono text-xs text-muted-foreground select-none">
+                    /berita/
+                  </span>
+                  <input
+                    value={slug}
+                    onChange={(event) => {
+                      setSlugTouched(true);
+                      setSlug(slugifyJudul(event.target.value));
                     }}
-                    placeholder="Nama kategori baru..."
-                    className="h-8 text-xs"
+                    placeholder="judul-berita-anda"
+                    className="h-10 flex-1 bg-transparent px-3 font-mono text-[13px] text-foreground outline-none placeholder:text-muted-foreground/70"
                   />
-                  <Button
-                    type="button"
-                    size="sm"
-                    disabled={createKategori.isPending}
-                    onClick={handleAddKategori}
-                    className="h-8 cursor-pointer px-2.5 text-xs"
-                  >
-                    {createKategori.isPending ? (
-                      <Loader2 className="size-3.5 animate-spin" />
-                    ) : (
-                      "Simpan"
-                    )}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    onClick={() => {
-                      setShowNewKategori(false);
-                      setNewKategoriName("");
-                    }}
-                    className="size-8 cursor-pointer text-muted-foreground"
-                  >
-                    <X className="size-3.5" />
-                  </Button>
                 </div>
-              )}
-            </Field>
+              </Field>
 
-            <Field label={`Tag (${tags.length} dipilih)`}>
-              <div className="flex flex-wrap items-center gap-1.5">
-                {(taxonomy.data?.tags ?? []).map((item) => (
-                  <ToggleChip
-                    key={item.uuid}
-                    active={tags.includes(item.uuid)}
-                    onClick={() => toggle(tags, item.uuid, setTags)}
-                  >
-                    {item.nama_tag}
-                  </ToggleChip>
-                ))}
-                {scope?.canCreateTag && !showNewTag && (
-                  <button
-                    type="button"
-                    onClick={() => setShowNewTag(true)}
-                    className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-dashed border-primary/50 bg-primary/5 px-2.5 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary/10"
-                  >
-                    <Plus className="size-3" />
-                    Tag baru
-                  </button>
-                )}
-              </div>
-              {scope?.canCreateTag && showNewTag && (
-                <div className="mt-1 flex items-center gap-1.5">
-                  <Input
-                    value={newTagName}
-                    onChange={(e) => setNewTagName(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        e.preventDefault();
-                        handleAddTag();
-                      }
-                    }}
-                    placeholder="Nama tag baru..."
-                    className="h-8 text-xs"
-                  />
-                  <Button
-                    type="button"
-                    size="sm"
-                    disabled={createTag.isPending}
-                    onClick={handleAddTag}
-                    className="h-8 cursor-pointer px-2.5 text-xs"
-                  >
-                    {createTag.isPending ? (
-                      <Loader2 className="size-3.5 animate-spin" />
-                    ) : (
-                      "Simpan"
-                    )}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    onClick={() => {
-                      setShowNewTag(false);
-                      setNewTagName("");
-                    }}
-                    className="size-8 cursor-pointer text-muted-foreground"
-                  >
-                    <X className="size-3.5" />
-                  </Button>
+              <div className="flex flex-col gap-2">
+                <div className="flex items-center justify-between">
+                  <Label className="text-[13px] font-medium text-foreground">
+                    Ringkasan
+                  </Label>
+                  <span className="font-mono text-xs tabular-nums text-muted-foreground">
+                    {ringkasan.length} karakter
+                  </span>
                 </div>
-              )}
-            </Field>
+                <Textarea
+                  value={ringkasan}
+                  onChange={(event) => setRingkasan(event.target.value)}
+                  placeholder="Ringkasan singkat 1–2 kalimat yang tampil pada daftar berita..."
+                  className={dashboardTextareaClass}
+                />
+              </div>
+
+              <Field label="Isi Berita">
+                <NewsEditor value={konten} onChange={setKonten} />
+              </Field>
+            </DashboardSurfaceCard>
           </div>
-        </aside>
-      </div>
+
+          {/* Kolom Kanan (4 col): Sidebar Metadata Sticky */}
+          <aside className="space-y-5 lg:sticky lg:top-24 lg:col-span-4">
+            {/* Publikasi & Wilayah */}
+            <DashboardSurfaceCard
+              title="Publikasi & Wilayah"
+              bodyClassName="space-y-4"
+            >
+              <Field label="Status Publikasi">
+                <Select
+                  items={{
+                    DRAFT: "Draf",
+                    PUBLISHED: "Terbit",
+                    ARCHIVED: "Arsip",
+                  }}
+                  value={status}
+                  onValueChange={(value) => {
+                    if (!value) return;
+                    setStatus(value);
+                    if (value === "PUBLISHED" && !publishedAt) {
+                      setPublishedAt(
+                        toNewsDatetimeLocal(new Date().toISOString()),
+                      );
+                    }
+                  }}
+                >
+                  <SelectTrigger
+                    className={cn(dashboardSelectTriggerClass, "w-full")}
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="DRAFT">Draf</SelectItem>
+                    <SelectItem value="PUBLISHED">Terbit</SelectItem>
+                    {mode === "edit" ? (
+                      <SelectItem value="ARCHIVED">Arsip</SelectItem>
+                    ) : null}
+                  </SelectContent>
+                </Select>
+              </Field>
+
+              {status === "PUBLISHED" && (
+                <Field label="Tanggal Terbit">
+                  <Input
+                    type="datetime-local"
+                    value={publishedAt}
+                    onChange={(event) => setPublishedAt(event.target.value)}
+                    className={cn(dashboardInputClass, "dark:[color-scheme:dark]")}
+                  />
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    Kosongkan untuk memakai waktu saat berita disimpan.
+                  </p>
+                </Field>
+              )}
+
+              {scope?.isManageAll && (
+                <Field label="Pemilik Berita (Wilayah / Cabang)">
+                  <SearchableSelect
+                    value={effectiveCabangUuid || "__akun__"}
+                    onValueChange={(value) =>
+                      setSelectedCabangUuid(value === "__akun__" ? "" : value)
+                    }
+                    options={cabangSelectOptions}
+                    placeholder="Pilih wilayah pemilik..."
+                    searchPlaceholder="Cari wilayah / cabang..."
+                    emptyMessage="Wilayah tidak ditemukan."
+                    icon={
+                      <Building2 className="size-3.5 text-muted-foreground" />
+                    }
+                    triggerClassName={cn(dashboardSelectTriggerClass, "w-full")}
+                  />
+                </Field>
+              )}
+            </DashboardSurfaceCard>
+
+            {/* Gambar Sampul */}
+            <DashboardSurfaceCard title="Gambar Sampul">
+              <NewsCoverField value={thumbnail} onChange={setThumbnail} />
+            </DashboardSurfaceCard>
+
+            {/* Taksonomi: Kategori & Tag */}
+            <DashboardSurfaceCard
+              title="Kategori & Tag"
+              bodyClassName="space-y-5"
+            >
+              <Field label={`Kategori (${kategori.length} dipilih)`}>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {(taxonomy.data?.kategori ?? []).map((item) => (
+                    <ToggleChip
+                      key={item.uuid}
+                      active={kategori.includes(item.uuid)}
+                      onClick={() => toggle(kategori, item.uuid, setKategori)}
+                    >
+                      {item.nama_kategori}
+                    </ToggleChip>
+                  ))}
+                  {scope?.canCreateKategori && !showNewKategori && (
+                    <button
+                      type="button"
+                      onClick={() => setShowNewKategori(true)}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary/15"
+                    >
+                      <Plus className="size-3" />
+                      Kategori baru
+                    </button>
+                  )}
+                </div>
+                {scope?.canCreateKategori && showNewKategori && (
+                  <div className="mt-1.5 flex items-center gap-1.5">
+                    <Input
+                      value={newKategoriName}
+                      onChange={(e) => setNewKategoriName(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          handleAddKategori();
+                        }
+                      }}
+                      placeholder="Nama kategori baru..."
+                      className={cn(dashboardInputClass, "h-9 text-xs")}
+                    />
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={createKategori.isPending}
+                      onClick={handleAddKategori}
+                      className="h-9 cursor-pointer rounded-full bg-primary px-3.5 text-xs text-primary-foreground hover:bg-primary/90"
+                    >
+                      {createKategori.isPending ? (
+                        <Loader2 className="size-3.5 animate-spin" />
+                      ) : (
+                        "Simpan"
+                      )}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label="Batal tambah kategori"
+                      onClick={() => {
+                        setShowNewKategori(false);
+                        setNewKategoriName("");
+                      }}
+                      className="size-9 shrink-0 cursor-pointer rounded-full text-muted-foreground hover:bg-dashboard-surface"
+                    >
+                      <X className="size-3.5" />
+                    </Button>
+                  </div>
+                )}
+              </Field>
+
+              <Field label={`Tag (${tags.length} dipilih)`}>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {(taxonomy.data?.tags ?? []).map((item) => (
+                    <ToggleChip
+                      key={item.uuid}
+                      active={tags.includes(item.uuid)}
+                      onClick={() => toggle(tags, item.uuid, setTags)}
+                    >
+                      {item.nama_tag}
+                    </ToggleChip>
+                  ))}
+                  {scope?.canCreateTag && !showNewTag && (
+                    <button
+                      type="button"
+                      onClick={() => setShowNewTag(true)}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary/15"
+                    >
+                      <Plus className="size-3" />
+                      Tag baru
+                    </button>
+                  )}
+                </div>
+                {scope?.canCreateTag && showNewTag && (
+                  <div className="mt-1.5 flex items-center gap-1.5">
+                    <Input
+                      value={newTagName}
+                      onChange={(e) => setNewTagName(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          handleAddTag();
+                        }
+                      }}
+                      placeholder="Nama tag baru..."
+                      className={cn(dashboardInputClass, "h-9 text-xs")}
+                    />
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={createTag.isPending}
+                      onClick={handleAddTag}
+                      className="h-9 cursor-pointer rounded-full bg-primary px-3.5 text-xs text-primary-foreground hover:bg-primary/90"
+                    >
+                      {createTag.isPending ? (
+                        <Loader2 className="size-3.5 animate-spin" />
+                      ) : (
+                        "Simpan"
+                      )}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label="Batal tambah tag"
+                      onClick={() => {
+                        setShowNewTag(false);
+                        setNewTagName("");
+                      }}
+                      className="size-9 shrink-0 cursor-pointer rounded-full text-muted-foreground hover:bg-dashboard-surface"
+                    >
+                      <X className="size-3.5" />
+                    </Button>
+                  </div>
+                )}
+              </Field>
+            </DashboardSurfaceCard>
+          </aside>
+        </div>
+      </DashboardPageShell>
     </form>
   );
 }
@@ -627,7 +611,7 @@ function Field({
 }) {
   return (
     <div className={cn("flex flex-col gap-2", className)}>
-      <Label className="text-xs font-medium">{label}</Label>
+      <Label className="text-[13px] font-medium text-foreground">{label}</Label>
       {children}
     </div>
   );
@@ -648,10 +632,10 @@ function ToggleChip({
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        "cursor-pointer rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
+        "cursor-pointer rounded-full px-3 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary",
         active
-          ? "border-primary bg-primary text-primary-foreground"
-          : "border-border bg-muted/50 text-muted-foreground hover:border-border hover:text-foreground",
+          ? "bg-primary text-primary-foreground"
+          : "bg-dashboard-surface text-muted-foreground hover:bg-muted hover:text-foreground dark:bg-muted/60",
       )}
     >
       {children}

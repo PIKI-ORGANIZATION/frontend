@@ -26,7 +26,7 @@ export function DataTableColumnHeader<TData, TValue>({
     return (
       <div
         className={cn(
-          "text-xs font-semibold text-muted-foreground uppercase tracking-wider",
+          "text-xs font-medium text-muted-foreground",
           className,
         )}
       >
@@ -38,7 +38,7 @@ export function DataTableColumnHeader<TData, TValue>({
   const sorted = column.getIsSorted();
 
   return (
-    <div className={cn("flex items-center space-x-2", className)}>
+    <div className={cn("flex items-center", className)}>
       <DropdownMenu>
         <DropdownMenuTrigger
           render={
@@ -48,8 +48,8 @@ export function DataTableColumnHeader<TData, TValue>({
               size="sm"
               aria-description="Dapat diurutkan"
               className={cn(
-                "-ml-3 h-8 cursor-pointer text-xs font-semibold uppercase tracking-wider hover:text-foreground",
-                sorted ? "text-foreground" : "text-muted-foreground",
+                "-ml-2.5 h-8 rounded-lg px-2.5 cursor-pointer text-xs font-medium hover:bg-card/80 hover:text-foreground",
+                sorted ? "text-foreground font-semibold" : "text-muted-foreground",
               )}
             />
           }
@@ -60,39 +60,43 @@ export function DataTableColumnHeader<TData, TValue>({
           ) : sorted === "asc" ? (
             <ArrowUp className="ml-1.5 h-3.5 w-3.5 text-primary" aria-hidden="true" />
           ) : (
-            <ArrowUpDown className="ml-1.5 h-3.5 w-3.5 opacity-60" aria-hidden="true" />
+            <ArrowUpDown className="ml-1.5 h-3.5 w-3.5 opacity-45" aria-hidden="true" />
           )}
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" sideOffset={4} className="min-w-44">
+        <DropdownMenuContent
+          align="start"
+          sideOffset={6}
+          className="min-w-44 rounded-xl p-1"
+        >
           <DropdownMenuItem
-            className="cursor-pointer"
+            className="cursor-pointer rounded-lg text-[13px]"
             onClick={() => column.toggleSorting(false)}
           >
-            <ArrowUp className="mr-2 h-3.5 w-3.5 text-muted-foreground/70" aria-hidden="true" />
+            <ArrowUp className="mr-2 h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
             Urutkan Naik (A–Z)
           </DropdownMenuItem>
           <DropdownMenuItem
-            className="cursor-pointer"
+            className="cursor-pointer rounded-lg text-[13px]"
             onClick={() => column.toggleSorting(true)}
           >
-            <ArrowDown className="mr-2 h-3.5 w-3.5 text-muted-foreground/70" aria-hidden="true" />
+            <ArrowDown className="mr-2 h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
             Urutkan Turun (Z–A)
           </DropdownMenuItem>
           {sorted && (
             <DropdownMenuItem
-              className="cursor-pointer"
+              className="cursor-pointer rounded-lg text-[13px]"
               onClick={() => column.clearSorting()}
             >
-              <RotateCcw className="mr-2 h-3.5 w-3.5 text-muted-foreground/70" aria-hidden="true" />
+              <RotateCcw className="mr-2 h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
               Reset Urutan
             </DropdownMenuItem>
           )}
           <DropdownMenuSeparator />
           <DropdownMenuItem
-            className="cursor-pointer"
+            className="cursor-pointer rounded-lg text-[13px]"
             onClick={() => column.toggleVisibility(false)}
           >
-            <EyeOff className="mr-2 h-3.5 w-3.5 text-muted-foreground/70" aria-hidden="true" />
+            <EyeOff className="mr-2 h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
             Sembunyikan Kolom
           </DropdownMenuItem>
         </DropdownMenuContent>

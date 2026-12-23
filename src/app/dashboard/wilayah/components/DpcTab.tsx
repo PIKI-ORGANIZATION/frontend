@@ -7,9 +7,6 @@ import {
   Edit2,
   Trash2,
   Link2,
-  Phone,
-  User,
-  ShieldCheck,
   Building,
   Filter,
   Info,
@@ -18,7 +15,6 @@ import {
 import { SkeletonTableRows } from "@/components/ui/skeleton-presets";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -37,7 +33,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { DpcItem, DpcFormValues, MasterProvinsi, CabangItem } from "@/features/wilayah/types";
+import { StatusDotPill } from "@/components/dashboard/ui/dashboard-sheet";
+import {
+  DpcItem,
+  DpcFormValues,
+  MasterProvinsi,
+  CabangItem,
+} from "@/features/wilayah/types";
 import {
   useDpcList,
   useCreateDpc,
@@ -86,7 +88,6 @@ export function DpcTab({
   const deleteDpcMutation = useDeleteDpc();
   const tautkanCabangMutation = useTautkanCabang();
 
-  // State Dialogs
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingDpc, setEditingDpc] = useState<DpcItem | null>(null);
 
@@ -105,10 +106,9 @@ export function DpcTab({
     return new Set(source.map((d) => d.kode_kabupaten));
   }, [allDpcList, dpcList]);
 
-  // Urutkan provinsi berdasarkan kode terkecil, dan tampilkan nama tanpa kode
   const provinsiFilterOptions = useMemo(() => {
     const sorted = [...masterProvinsi].sort(
-      (a, b) => Number(a.kode_provinsi) - Number(b.kode_provinsi)
+      (a, b) => Number(a.kode_provinsi) - Number(b.kode_provinsi),
     );
     return [
       { value: "ALL", label: "Semua Provinsi" },
@@ -183,22 +183,24 @@ export function DpcTab({
   };
 
   const totalPages = Math.ceil(meta.total / pageSize) || 1;
+  const showPagination =
+    (access.scope !== "DPC" || meta.total > pageSize) && meta.total > 0;
 
   return (
-    <div className="space-y-5">
-      {/* Contextual Info Banner untuk Admin DPD (Read-Only) atau Admin DPC (Self-Edit) */}
+    <div className="space-y-4">
       {access.scope === "DPD" && (
-        <div className="flex items-start gap-3 rounded-lg border border-border bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
-          <Info className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+        <div className="flex items-start gap-3 rounded-2xl border border-black/[0.04] bg-card px-4 py-3.5 text-[13px] text-muted-foreground dark:border-border/60">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
           <p className="leading-relaxed">
-            Menampilkan seluruh DPC di wilayah provinsi Anda (hanya baca). Perubahan data DPC dikelola oleh DPP atau admin DPC terkait.
+            Menampilkan seluruh DPC di wilayah provinsi Anda (hanya baca).
+            Perubahan data DPC dikelola oleh DPP atau admin DPC terkait.
           </p>
         </div>
       )}
 
       {access.scope === "DPC" && (
-        <div className="flex items-start gap-3 rounded-lg border border-border bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
-          <Info className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+        <div className="flex items-start gap-3 rounded-2xl border border-black/[0.04] bg-card px-4 py-3.5 text-[13px] text-muted-foreground dark:border-border/60">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
           <p className="leading-relaxed">
             {access.canEditDpc
               ? "Menampilkan data DPC wilayah Anda. Anda dapat memperbarui nama ketua, nomor kontak, status kepengurusan, dan nomor SK."
@@ -207,218 +209,264 @@ export function DpcTab({
         </div>
       )}
 
-      {/* 1. Header Toolbar (DPP: Search + Filter Provinsi + Tambah; DPD: Search saja; DPC: tanpa toolbar) */}
-      {access.scope !== "DPC" && (
-        <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
-          <div className="flex flex-1 flex-col sm:flex-row items-stretch sm:items-center gap-3 max-w-xl">
-            <div className="relative flex-1">
-              <Search className="w-4 h-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <Input
-                placeholder="Cari kabupaten, kota, atau nama ketua..."
-                value={searchTerm}
-                onChange={(e) => {
-                  setSearchTerm(e.target.value);
-                  setCurrentPage(1);
-                }}
-                className="pl-10 text-sm h-10 bg-background"
-              />
-            </div>
-
-            {access.canFilterProvinsi && (
-              <div className="w-full sm:w-64 shrink-0">
-                <SearchableSelect
-                  value={selectedProvinsi}
-                  onValueChange={(val) => {
-                    setSelectedProvinsi(val);
+      {/* Unified Elevated Table Card */}
+      <section className="overflow-hidden rounded-2xl border border-black/[0.04] bg-card dark:border-border/60">
+        {access.scope !== "DPC" && (
+          <div className="flex flex-col items-stretch justify-between gap-3 border-b border-border/50 px-5 py-4 sm:flex-row sm:items-center">
+            <div className="flex flex-1 flex-col items-stretch gap-2.5 sm:flex-row sm:items-center max-w-xl">
+              <div className="relative flex-1">
+                <Search
+                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                  aria-hidden="true"
+                />
+                <Input
+                  type="search"
+                  placeholder="Cari kabupaten, kota, atau nama ketua..."
+                  value={searchTerm}
+                  onChange={(e) => {
+                    setSearchTerm(e.target.value);
                     setCurrentPage(1);
                   }}
-                  options={provinsiFilterOptions}
-                  placeholder="Saring Provinsi"
-                  searchPlaceholder="Cari provinsi..."
-                  emptyMessage="Provinsi tidak ditemukan"
-                  icon={<Filter className="w-4 h-4 text-muted-foreground mr-0.5" />}
+                  className="h-10 rounded-xl border-transparent bg-dashboard-surface pl-10 text-[13.5px] placeholder:text-muted-foreground/80 focus-visible:border-primary/40 focus-visible:bg-card focus-visible:ring-0 dark:border-border/50 dark:bg-muted/50"
                 />
               </div>
+
+              {access.canFilterProvinsi && (
+                <div className="w-full sm:w-60 shrink-0">
+                  <SearchableSelect
+                    value={selectedProvinsi}
+                    onValueChange={(val) => {
+                      setSelectedProvinsi(val);
+                      setCurrentPage(1);
+                    }}
+                    options={provinsiFilterOptions}
+                    placeholder="Semua Provinsi"
+                    searchPlaceholder="Cari provinsi..."
+                    emptyMessage="Provinsi tidak ditemukan"
+                    icon={<Filter className="h-4 w-4 text-muted-foreground" />}
+                    triggerClassName="h-10 rounded-xl border-transparent bg-dashboard-surface px-3.5 text-[13.5px] font-medium hover:bg-muted/80 dark:border-border/50 dark:bg-muted/50"
+                  />
+                </div>
+              )}
+            </div>
+
+            {access.canCreateDpc && (
+              <Button
+                type="button"
+                onClick={handleOpenAdd}
+                className="h-10 shrink-0 gap-2 rounded-full bg-primary px-4 text-[13.5px] font-medium text-primary-foreground hover:bg-primary/90 cursor-pointer"
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                <span>Tambah DPC</span>
+              </Button>
             )}
           </div>
+        )}
 
-          {access.canCreateDpc && (
-            <Button onClick={handleOpenAdd} className="h-10 px-4 text-sm font-medium gap-2 shrink-0">
-              <Plus className="w-4 h-4" />
-              <span>Tambah DPC</span>
-            </Button>
-          )}
-        </div>
-      )}
-
-      {/* 2. Data Table */}
-      <div className="rounded-lg border border-border bg-card overflow-hidden">
-        <Table>
-          <TableHeader className="bg-muted/40">
-            <TableRow>
-              <TableHead className="text-sm font-semibold py-3.5 px-4">Kabupaten / Kota (DPC)</TableHead>
-              <TableHead className="text-sm font-semibold py-3.5 px-4">Provinsi Induk</TableHead>
-              <TableHead className="text-sm font-semibold py-3.5 px-4">Ketua / Kontak</TableHead>
-              <TableHead className="text-sm font-semibold py-3.5 px-4">Status & SK</TableHead>
-              <TableHead className="text-sm font-semibold py-3.5 px-4">Tautan Profil Cabang</TableHead>
-              {hasAnyAction && (
-                <TableHead className="text-right text-sm font-semibold py-3.5 px-4">Aksi</TableHead>
-              )}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              <SkeletonTableRows rows={6} columns={colSpan} />
-            ) : dpcList.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={colSpan} className="h-52 text-center text-muted-foreground text-sm">
-                  <Building className="w-9 h-9 text-muted-foreground/40 mx-auto mb-2" />
-                  <p className="font-semibold text-foreground">Belum ada data DPC.</p>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    {searchTerm || selectedProvinsi !== "ALL"
-                      ? "Tidak ada DPC yang sesuai dengan filter pencarian."
-                      : access.canCreateDpc
-                      ? "Klik tombol Tambah DPC untuk membentuk DPC pertama."
-                      : "Belum ada DPC yang terdaftar di cakupan wilayah Anda."}
-                  </p>
-                </TableCell>
+        <div
+          role="region"
+          aria-label="Tabel daftar DPC Kabupaten/Kota"
+          tabIndex={0}
+          className="relative overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary"
+        >
+          <Table className="min-w-[820px]">
+            <TableHeader className="sticky top-0 z-10 bg-dashboard-surface/75 dark:bg-muted/40">
+              <TableRow className="border-b border-border/50 hover:bg-transparent">
+                <TableHead className="h-11 px-4 first:pl-5 text-xs font-medium text-muted-foreground">
+                  Kabupaten / Kota (DPC)
+                </TableHead>
+                <TableHead className="h-11 px-4 text-xs font-medium text-muted-foreground">
+                  Provinsi Induk
+                </TableHead>
+                <TableHead className="h-11 px-4 text-xs font-medium text-muted-foreground">
+                  Ketua / Kontak
+                </TableHead>
+                <TableHead className="h-11 px-4 text-xs font-medium text-muted-foreground">
+                  Status &amp; SK
+                </TableHead>
+                <TableHead className="h-11 px-4 text-xs font-medium text-muted-foreground">
+                  Tautan Profil Cabang
+                </TableHead>
+                {hasAnyAction && (
+                  <TableHead className="h-11 px-4 last:pr-5 text-right text-xs font-medium text-muted-foreground">
+                    Aksi
+                  </TableHead>
+                )}
               </TableRow>
-            ) : (
-              dpcList.map((item) => (
-                <TableRow key={item.id} className="hover:bg-muted/30 transition-colors">
-                  <TableCell className="py-4 px-4">
-                    <div className="font-semibold text-foreground text-sm">
-                      DPC {item.dpc}
-                    </div>
-                  </TableCell>
-                  <TableCell className="py-4 px-4">
-                    <div className="text-sm font-medium text-foreground">
-                      {item.dpd || "-"}
-                    </div>
-                  </TableCell>
-                  <TableCell className="py-4 px-4">
-                    <div className="space-y-1 text-sm">
-                      <div className="font-medium flex items-center gap-2 text-foreground">
-                        <User className="w-4 h-4 text-muted-foreground shrink-0" />
-                        <span>{item.pengurus || "-"}</span>
+            </TableHeader>
+            <TableBody>
+              {isLoading ? (
+                <SkeletonTableRows rows={6} columns={colSpan} />
+              ) : dpcList.length === 0 ? (
+                <TableRow className="hover:bg-transparent">
+                  <TableCell colSpan={colSpan} className="h-52 text-center">
+                    <div className="flex flex-col items-center justify-center gap-2 text-muted-foreground">
+                      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-dashboard-surface dark:bg-muted">
+                        <Building className="h-5 w-5" aria-hidden="true" />
                       </div>
-                      {item.no_handphone && (
-                        <div className="text-xs text-muted-foreground flex items-center gap-2">
-                          <Phone className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-                          <span>{item.no_handphone}</span>
-                        </div>
-                      )}
+                      <p className="text-sm font-semibold text-foreground">
+                        Belum ada data DPC
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {searchTerm || selectedProvinsi !== "ALL"
+                          ? "Tidak ada DPC yang sesuai dengan filter pencarian."
+                          : access.canCreateDpc
+                            ? "Klik tombol Tambah DPC untuk membentuk DPC pertama."
+                            : "Belum ada DPC yang terdaftar di cakupan wilayah Anda."}
+                      </p>
                     </div>
                   </TableCell>
-                  <TableCell className="py-4 px-4">
-                    <div className="space-y-1.5 text-sm">
-                      <Badge
-                        variant="secondary"
-                        className="text-xs px-2.5 py-0.5 rounded-md font-medium bg-primary/10 text-primary border border-primary/20"
-                      >
-                        {item.keterangan || "Definitif"}
-                      </Badge>
-                      {item.penerbitan_sk && (
-                        <div className="text-xs font-mono text-muted-foreground flex items-center gap-1.5">
-                          <ShieldCheck className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                          <span>{item.penerbitan_sk}</span>
-                        </div>
-                      )}
-                    </div>
-                  </TableCell>
-                  <TableCell className="py-4 px-4">
-                    {item.cabang ? (
-                      <Badge
-                        variant="outline"
-                        className="text-xs bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 font-medium flex items-center gap-1.5 w-fit py-1 px-2.5"
-                      >
-                        <Building className="w-3.5 h-3.5" />
-                        {item.cabang.namaCabang}
-                      </Badge>
-                    ) : (
-                      <span className="text-xs text-muted-foreground italic flex items-center gap-1">
-                        Belum Ditautkan
-                      </span>
-                    )}
-                  </TableCell>
-                  {hasAnyAction && (
-                    <TableCell className="py-4 px-4 text-right">
-                      <div className="flex items-center justify-end">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger
-                            render={
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon-sm"
-                                aria-label={`Menu aksi DPC: ${item.dpc}`}
-                                className="size-7 shrink-0 cursor-pointer text-muted-foreground hover:text-foreground"
-                              />
-                            }
-                          >
-                            <MoreVertical className="size-4" aria-hidden="true" />
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent
-                            align="end"
-                            sideOffset={6}
-                            className="min-w-44"
-                          >
-                            {access.canManageCabangLink && (
-                              <DropdownMenuItem
-                                className="cursor-pointer"
-                                onClick={() => handleOpenLink(item)}
-                              >
-                                <Link2 className="size-4 shrink-0" />
-                                <span>Tautkan Profil Cabang</span>
-                              </DropdownMenuItem>
-                            )}
-                            {access.canEditDpc && (
-                              <DropdownMenuItem
-                                className="cursor-pointer"
-                                onClick={() => handleOpenEdit(item)}
-                              >
-                                <Edit2 className="size-4 shrink-0" />
-                                <span>Edit DPC</span>
-                              </DropdownMenuItem>
-                            )}
-                            {access.canDeleteDpc && (
-                              <>
-                                {(access.canManageCabangLink || access.canEditDpc) && (
-                                  <DropdownMenuSeparator />
-                                )}
-                                <DropdownMenuItem
-                                  variant="destructive"
-                                  className="cursor-pointer"
-                                  onClick={() => handleDelete(item)}
-                                >
-                                  <Trash2 className="size-4 shrink-0" />
-                                  <span>Nonaktifkan DPC</span>
-                                </DropdownMenuItem>
-                              </>
-                            )}
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </div>
-                    </TableCell>
-                  )}
                 </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
+              ) : (
+                dpcList.map((item) => {
+                  const statusLabel = item.keterangan || "Definitif";
+                  const isDefinitif = statusLabel.toLowerCase() === "definitif";
 
-      {/* 3. Reusable Pagination Component */}
-      {(access.scope !== "DPC" || meta.total > pageSize) && (
-        <PaginationControls
-          currentPage={currentPage}
-          totalPages={totalPages}
-          totalItems={meta.total}
-          pageSize={pageSize}
-          onPageChange={setCurrentPage}
-          isFetching={isLoading}
-        />
-      )}
+                  return (
+                    <TableRow
+                      key={item.id}
+                      className="border-b border-border/40 last:border-b-0 hover:bg-dashboard-surface/55 dark:hover:bg-muted/30 transition-colors"
+                    >
+                      <TableCell className="px-4 py-3.5 first:pl-5">
+                        <span className="text-[14px] font-medium text-foreground">
+                          DPC {item.dpc}
+                        </span>
+                      </TableCell>
+
+                      <TableCell className="px-4 py-3.5">
+                        <span className="text-[13.5px] text-foreground/85">
+                          {item.dpd || "-"}
+                        </span>
+                      </TableCell>
+
+                      <TableCell className="px-4 py-3.5">
+                        {item.pengurus || item.no_handphone ? (
+                          <div className="space-y-0.5">
+                            <div className="text-[13.5px] font-medium text-foreground">
+                              {item.pengurus || "-"}
+                            </div>
+                            {item.no_handphone && (
+                              <div className="font-mono text-xs tabular-nums text-muted-foreground">
+                                {item.no_handphone}
+                              </div>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-[13px] text-muted-foreground/70">
+                            Belum diisi
+                          </span>
+                        )}
+                      </TableCell>
+
+                      <TableCell className="px-4 py-3.5">
+                        <div className="space-y-1">
+                          <StatusDotPill
+                            label={statusLabel}
+                            tone={isDefinitif ? "info" : "warning"}
+                          />
+                          {item.penerbitan_sk && (
+                            <div className="font-mono text-xs tabular-nums text-muted-foreground">
+                              {item.penerbitan_sk}
+                            </div>
+                          )}
+                        </div>
+                      </TableCell>
+
+                      <TableCell className="px-4 py-3.5">
+                        {item.cabang ? (
+                          <StatusDotPill
+                            label={item.cabang.namaCabang}
+                            tone="positive"
+                          />
+                        ) : (
+                          <span className="text-xs text-muted-foreground/75">
+                            Belum ditautkan
+                          </span>
+                        )}
+                      </TableCell>
+
+                      {hasAnyAction && (
+                        <TableCell className="px-4 py-3.5 last:pr-5 text-right">
+                          <div className="flex items-center justify-end">
+                            <DropdownMenu>
+                              <DropdownMenuTrigger
+                                render={
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon-sm"
+                                    aria-label={`Menu aksi DPC: ${item.dpc}`}
+                                    className="h-8 w-8 shrink-0 rounded-full cursor-pointer text-muted-foreground hover:bg-dashboard-surface hover:text-foreground dark:hover:bg-muted"
+                                  />
+                                }
+                              >
+                                <MoreVertical className="h-4 w-4" aria-hidden="true" />
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent
+                                align="end"
+                                sideOffset={6}
+                                className="min-w-44 rounded-xl p-1"
+                              >
+                                {access.canManageCabangLink && (
+                                  <DropdownMenuItem
+                                    className="cursor-pointer rounded-lg text-[13px]"
+                                    onClick={() => handleOpenLink(item)}
+                                  >
+                                    <Link2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                                    <span>Tautkan Profil Cabang</span>
+                                  </DropdownMenuItem>
+                                )}
+                                {access.canEditDpc && (
+                                  <DropdownMenuItem
+                                    className="cursor-pointer rounded-lg text-[13px]"
+                                    onClick={() => handleOpenEdit(item)}
+                                  >
+                                    <Edit2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                                    <span>Edit DPC</span>
+                                  </DropdownMenuItem>
+                                )}
+                                {access.canDeleteDpc && (
+                                  <>
+                                    {(access.canManageCabangLink ||
+                                      access.canEditDpc) && (
+                                      <DropdownMenuSeparator />
+                                    )}
+                                    <DropdownMenuItem
+                                      variant="destructive"
+                                      className="cursor-pointer rounded-lg text-[13px]"
+                                      onClick={() => handleDelete(item)}
+                                    >
+                                      <Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                                      <span>Nonaktifkan DPC</span>
+                                    </DropdownMenuItem>
+                                  </>
+                                )}
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </div>
+                        </TableCell>
+                      )}
+                    </TableRow>
+                  );
+                })
+              )}
+            </TableBody>
+          </Table>
+        </div>
+
+        {showPagination && (
+          <div className="border-t border-border/50 px-5 py-3.5">
+            <PaginationControls
+              currentPage={currentPage}
+              totalPages={totalPages}
+              totalItems={meta.total}
+              pageSize={pageSize}
+              onPageChange={setCurrentPage}
+              isFetching={isLoading}
+            />
+          </div>
+        )}
+      </section>
 
       {/* Dialogs */}
       {(access.canCreateDpc || access.canEditDpc) && (
@@ -429,7 +477,9 @@ export function DpcTab({
           masterProvinsi={masterProvinsi}
           existingDpcCodes={existingDpcCodes}
           onSave={handleSaveEditor}
-          isSubmitting={createDpcMutation.isPending || updateDpcMutation.isPending}
+          isSubmitting={
+            createDpcMutation.isPending || updateDpcMutation.isPending
+          }
         />
       )}
 
@@ -447,7 +497,6 @@ export function DpcTab({
         />
       )}
 
-      {/* Confirmation Dialog Nonaktifkan DPC */}
       {access.canDeleteDpc && (
         <ConfirmDialog
           open={deleteConfirmOpen}

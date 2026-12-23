@@ -6,6 +6,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { cn } from "@/lib/utils";
+import { dashboardSelectTriggerClass } from "@/components/dashboard/ui/dashboard-primitives";
 import type { StatusAkun } from "@/features/akun/types";
 import type { CabangItem, RoleItem } from "@/features/wilayah/types";
 import {
@@ -38,6 +39,9 @@ interface StepAksesWilayahProps {
   onToggleRole: (roleUuid: string) => void;
 }
 
+const NOTICE_WARNING_CLASS =
+  "flex items-start gap-2.5 rounded-xl bg-amber-500/10 px-3.5 py-3 text-[13px] leading-relaxed text-amber-800 dark:text-amber-300";
+
 /** Langkah 2: Tautan Profil Cabang, Status Akun (radio), dan Role Hak Akses. */
 export function StepAksesWilayah({
   isEditing,
@@ -55,10 +59,14 @@ export function StepAksesWilayah({
   onToggleRole,
 }: StepAksesWilayahProps) {
   return (
-    <div className="space-y-5">
-      <div className="space-y-1.5">
-        <Label htmlFor="akun-cabang" className="text-sm font-medium text-foreground">
-          Profil Cabang {!isEditing && <span className="text-destructive">*</span>}
+    <div className="space-y-6">
+      <div className="space-y-2">
+        <Label
+          htmlFor="akun-cabang"
+          className="text-[13px] font-medium text-foreground"
+        >
+          Profil Cabang{" "}
+          {!isEditing && <span className="text-destructive">*</span>}
         </Label>
         <SearchableSelect
           id="akun-cabang"
@@ -73,9 +81,14 @@ export function StepAksesWilayah({
           searchPlaceholder="Cari nama cabang, provinsi, kota..."
           emptyMessage="Profil cabang tidak ditemukan"
           disabled={isLoadingCabang}
+          triggerClassName={dashboardSelectTriggerClass}
         />
         {errors.cabangUuid && (
-          <p id="akun-cabang-error" role="alert" className="text-xs text-destructive">
+          <p
+            id="akun-cabang-error"
+            role="alert"
+            className="text-xs text-destructive"
+          >
             {errors.cabangUuid}
           </p>
         )}
@@ -83,21 +96,24 @@ export function StepAksesWilayah({
         {selectedCabangObj &&
           !selectedCabangObj.dpdId &&
           !selectedCabangObj.dpcId && (
-            <div className="mt-2 flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2.5 text-xs text-amber-700 dark:text-amber-400">
-              <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            <div className={NOTICE_WARNING_CLASS}>
+              <AlertCircle
+                className="mt-0.5 size-4 shrink-0"
+                aria-hidden="true"
+              />
               <span>
                 Cabang <strong>{selectedCabangObj.namaCabang}</strong> belum
                 ditautkan ke DPD atau DPC. Tautkan di menu{" "}
-                <strong>Wilayah &amp; Cabang</strong> agar akun ini menerima hak
-                akses wilayah DPD/DPC.
+                <strong>Wilayah &amp; Cabang</strong> agar akun ini menerima
+                hak akses wilayah DPD/DPC.
               </span>
             </div>
           )}
       </div>
 
       {isEditing && (
-        <fieldset className="space-y-2">
-          <legend className="text-sm font-medium text-foreground">
+        <fieldset className="space-y-2.5">
+          <legend className="text-[13px] font-medium text-foreground">
             Status Akun
           </legend>
           <div
@@ -115,16 +131,16 @@ export function StepAksesWilayah({
                   aria-checked={isSelected}
                   onClick={() => onStatusChange(opt.value)}
                   className={cn(
-                    "flex cursor-pointer flex-col rounded-lg border px-3 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+                    "flex cursor-pointer flex-col rounded-xl border-2 px-3.5 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
                     isSelected
-                      ? "border-primary bg-primary/10 text-foreground"
-                      : "border-border/80 bg-card text-muted-foreground hover:border-border hover:text-foreground",
+                      ? "border-primary bg-primary/[0.04]"
+                      : "border-border/60 hover:bg-dashboard-surface/60 dark:hover:bg-muted/30",
                   )}
                 >
-                  <span className="text-xs font-semibold text-foreground">
+                  <span className="text-[13px] font-medium text-foreground">
                     {opt.label}
                   </span>
-                  <span className="text-[11px] text-muted-foreground">
+                  <span className="text-xs text-muted-foreground">
                     {opt.description}
                   </span>
                 </button>
@@ -134,13 +150,17 @@ export function StepAksesWilayah({
         </fieldset>
       )}
 
-      <fieldset id="akun-roles-group" tabIndex={-1} className="space-y-2.5 outline-none">
-        <legend className="text-sm font-medium text-foreground">
+      <fieldset
+        id="akun-roles-group"
+        tabIndex={-1}
+        className="space-y-2.5 outline-none"
+      >
+        <legend className="text-[13px] font-medium text-foreground">
           Role Hak Akses <span className="text-destructive">*</span>
         </legend>
 
         {isLoadingRoles ? (
-          <div className="flex items-center gap-2 py-3 text-sm text-muted-foreground">
+          <div className="flex items-center gap-2 py-3 text-[13px] text-muted-foreground">
             <Loader2 className="size-4 animate-spin" aria-hidden="true" />
             <span>Memuat daftar role...</span>
           </div>
@@ -157,10 +177,10 @@ export function StepAksesWilayah({
                 <label
                   key={role.uuid}
                   className={cn(
-                    "flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors",
+                    "flex cursor-pointer items-start gap-3 rounded-xl border-2 px-3.5 py-3 transition-colors",
                     checked
-                      ? "border-primary/60 bg-primary/5"
-                      : "border-border/80 bg-card hover:bg-muted/30",
+                      ? "border-primary bg-primary/[0.04]"
+                      : "border-border/60 hover:bg-dashboard-surface/60 dark:hover:bg-muted/30",
                   )}
                 >
                   <Checkbox
@@ -169,7 +189,7 @@ export function StepAksesWilayah({
                     className="mt-0.5"
                   />
                   <div className="min-w-0 space-y-0.5">
-                    <div className="text-sm font-medium text-foreground">
+                    <div className="font-mono text-[13px] font-medium text-foreground">
                       {role.namaRole}
                     </div>
                     <p className="text-xs leading-relaxed text-muted-foreground">
@@ -189,21 +209,27 @@ export function StepAksesWilayah({
         )}
 
         {isMissingUserRoleWarning && (
-          <div className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2.5 text-xs text-amber-700 dark:text-amber-400">
-            <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <div className={NOTICE_WARNING_CLASS}>
+            <AlertCircle
+              className="mt-0.5 size-4 shrink-0"
+              aria-hidden="true"
+            />
             <span>
-              Perhatian: Akun ini terhubung dengan data Anggota. Disarankan tetap
+              Akun ini terhubung dengan data Anggota. Disarankan tetap
               mencentang role <strong>USER</strong> agar akses Portal Anggota
               &amp; KTA tidak hilang.
             </span>
           </div>
         )}
 
-        <div className="flex items-start gap-2 rounded-lg border border-border/80 bg-muted/25 px-3 py-2.5 text-xs text-muted-foreground">
-          <Info className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+        <div className="flex items-start gap-2.5 rounded-xl bg-dashboard-surface/80 px-3.5 py-3 text-[13px] text-muted-foreground dark:bg-muted/40">
+          <Info
+            className="mt-0.5 size-4 shrink-0 text-primary"
+            aria-hidden="true"
+          />
           <span>
-            Perubahan role atau tautan cabang akan aktif setelah pemilik akun
-            melakukan <strong>login ulang</strong>.
+            Perubahan role atau tautan cabang aktif setelah pemilik akun
+            melakukan <strong className="text-foreground">login ulang</strong>.
           </span>
         </div>
       </fieldset>

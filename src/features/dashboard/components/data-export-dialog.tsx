@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Cookies from "js-cookie";
 import { toast } from "sonner";
-import { Download, FileSpreadsheet, FileJson, Loader2, CheckCircle2 } from "lucide-react";
+import { Download, FileSpreadsheet, FileJson, Loader2, Check } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -14,6 +14,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL;
 
@@ -36,9 +37,21 @@ interface ExportAnggotaItem {
 }
 
 const filterOptions: Array<{ id: FilterScope; label: string; desc: string }> = [
-  { id: "all", label: "Semua Anggota (Aktif & Belum Aktif)", desc: "Seluruh basis data" },
-  { id: "active", label: "Hanya Anggota KTA Aktif", desc: "Telah diterbitkan nomor KTA resmi" },
-  { id: "inactive", label: "Hanya Menunggu Verifikasi", desc: "Status antrean DPP / DPC" },
+  {
+    id: "all",
+    label: "Semua Anggota (Aktif & Belum Aktif)",
+    desc: "Seluruh basis data dalam cakupan wilayah Anda",
+  },
+  {
+    id: "active",
+    label: "Hanya Anggota KTA Aktif",
+    desc: "Telah diterbitkan nomor KTA digital resmi",
+  },
+  {
+    id: "inactive",
+    label: "Hanya Menunggu Verifikasi",
+    desc: "Berkas pengajuan yang belum disetujui",
+  },
 ];
 
 export function DataExportDialog() {
@@ -105,7 +118,6 @@ export function DataExportDialog() {
           }),
         ];
 
-        // UTF-8 BOM (\uFEFF) ensures Excel displays Indonesian characters correctly
         const blob = new Blob(["\uFEFF" + csvRows.join("\r\n")], {
           type: "text/csv;charset=utf-8;",
         });
@@ -131,11 +143,12 @@ export function DataExportDialog() {
         URL.revokeObjectURL(url);
       }
 
-      toast.success("Berhasil mengekspor data anggota PIKI!");
+      toast.success("Berhasil mengekspor data anggota PIKI.");
       setOpen(false);
     } catch (err: unknown) {
       console.error("Export Error:", err);
-      const msg = err instanceof Error ? err.message : "Terjadi kesalahan saat mengekspor data";
+      const msg =
+        err instanceof Error ? err.message : "Terjadi kesalahan saat mengekspor data";
       toast.error(msg);
     } finally {
       setIsExporting(false);
@@ -147,100 +160,149 @@ export function DataExportDialog() {
       <DialogTrigger
         render={
           <Button
-            variant="outline"
             size="sm"
-            className="gap-2 border-border/80 hover:bg-muted/80 text-xs font-semibold rounded-lg"
+            className="h-10 gap-2 rounded-full bg-primary px-4 text-[13.5px] font-medium text-primary-foreground hover:bg-primary/90 cursor-pointer"
           />
         }
       >
-        <Download className="h-3.5 w-3.5 text-primary" />
-        <span>Ekspor Satu Data</span>
+        <Download className="h-4 w-4" aria-hidden="true" />
+        <span>Ekspor Data</span>
       </DialogTrigger>
 
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md rounded-2xl">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-base font-bold">
-            <FileSpreadsheet className="h-5 w-5 text-primary" />
-            Ekspor Laporan & Data Anggota
+          <DialogTitle className="text-base font-semibold">
+            Ekspor Data Anggota
           </DialogTitle>
-          <DialogDescription className="text-xs text-muted-foreground">
-            Unduh seluruh rekapan anggota terdaftar dan KTA digital resmi dalam format yang kompatibel dengan Excel atau sistem eksternal.
+          <DialogDescription className="text-[13px] text-muted-foreground">
+            Unduh rekapan anggota terdaftar dan status KTA digital dalam format CSV (Excel) atau JSON.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4 py-2 text-xs">
-          {/* 1. Pilih Format File */}
-          <div className="space-y-2">
-            <label className="font-semibold text-foreground">Format Berkas</label>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => setFormat("csv")}
-                className={`flex items-center gap-2.5 p-3 rounded-lg border text-left transition-all cursor-pointer ${
+        <div className="space-y-5 py-2">
+          {/* 1. Format Berkas */}
+          <fieldset className="space-y-2.5">
+            <legend className="text-[13px] font-medium text-foreground">
+              Format Berkas
+            </legend>
+            <div className="grid grid-cols-2 gap-2.5">
+              <label
+                className={cn(
+                  "flex items-center gap-2.5 rounded-xl border-2 p-3 transition-colors cursor-pointer",
                   format === "csv"
-                    ? "border-primary bg-primary/5 text-primary font-medium ring-1 ring-primary"
-                    : "border-border hover:bg-muted/40 text-muted-foreground"
-                }`}
+                    ? "border-primary bg-primary/[0.04]"
+                    : "border-border/70 hover:bg-muted/40",
+                )}
               >
-                <FileSpreadsheet className="h-5 w-5 shrink-0" />
-                <div>
-                  <p className="text-xs font-bold text-foreground">Excel / CSV (.csv)</p>
-                  <p className="text-[10px] text-muted-foreground">Kompatibel Ms. Excel & Sheets</p>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setFormat("json")}
-                className={`flex items-center gap-2.5 p-3 rounded-lg border text-left transition-all cursor-pointer ${
-                  format === "json"
-                    ? "border-primary bg-primary/5 text-primary font-medium ring-1 ring-primary"
-                    : "border-border hover:bg-muted/40 text-muted-foreground"
-                }`}
-              >
-                <FileJson className="h-5 w-5 shrink-0" />
-                <div>
-                  <p className="text-xs font-bold text-foreground">JSON Raw (.json)</p>
-                  <p className="text-[10px] text-muted-foreground">Struktur data lengkap</p>
-                </div>
-              </button>
-            </div>
-          </div>
-
-          {/* 2. Pilih Lingkup Data */}
-          <div className="space-y-2">
-            <label className="font-semibold text-foreground">Lingkup Status Anggota</label>
-            <div className="space-y-1.5">
-              {filterOptions.map((opt) => (
-                <label
-                  key={opt.id}
-                  onClick={() => setFilterScope(opt.id)}
-                  className={`flex items-center justify-between p-2.5 rounded-lg border cursor-pointer transition-colors ${
-                    filterScope === opt.id
-                      ? "border-primary bg-primary/5 text-foreground"
-                      : "border-border hover:bg-muted/30 text-muted-foreground"
-                  }`}
-                >
-                  <div>
-                    <p className="text-xs font-medium text-foreground">{opt.label}</p>
-                    <p className="text-[10px] text-muted-foreground">{opt.desc}</p>
-                  </div>
-                  {filterScope === opt.id && (
-                    <CheckCircle2 className="h-4 w-4 text-primary shrink-0" />
+                <input
+                  type="radio"
+                  name="export-format"
+                  value="csv"
+                  checked={format === "csv"}
+                  onChange={() => setFormat("csv")}
+                  className="sr-only"
+                />
+                <FileSpreadsheet
+                  className={cn(
+                    "h-5 w-5 shrink-0",
+                    format === "csv" ? "text-primary" : "text-muted-foreground",
                   )}
-                </label>
-              ))}
+                  aria-hidden="true"
+                />
+                <div className="min-w-0">
+                  <p className="text-[13px] font-semibold text-foreground">CSV (.csv)</p>
+                  <p className="text-xs text-muted-foreground truncate">Excel &amp; Sheets</p>
+                </div>
+              </label>
+
+              <label
+                className={cn(
+                  "flex items-center gap-2.5 rounded-xl border-2 p-3 transition-colors cursor-pointer",
+                  format === "json"
+                    ? "border-primary bg-primary/[0.04]"
+                    : "border-border/70 hover:bg-muted/40",
+                )}
+              >
+                <input
+                  type="radio"
+                  name="export-format"
+                  value="json"
+                  checked={format === "json"}
+                  onChange={() => setFormat("json")}
+                  className="sr-only"
+                />
+                <FileJson
+                  className={cn(
+                    "h-5 w-5 shrink-0",
+                    format === "json" ? "text-primary" : "text-muted-foreground",
+                  )}
+                  aria-hidden="true"
+                />
+                <div className="min-w-0">
+                  <p className="text-[13px] font-semibold text-foreground">JSON (.json)</p>
+                  <p className="text-xs text-muted-foreground truncate">Struktur lengkap</p>
+                </div>
+              </label>
             </div>
-          </div>
+          </fieldset>
+
+          {/* 2. Lingkup Status Anggota */}
+          <fieldset className="space-y-2.5">
+            <legend className="text-[13px] font-medium text-foreground">
+              Lingkup Status Anggota
+            </legend>
+            <div className="space-y-2">
+              {filterOptions.map((opt) => {
+                const selected = filterScope === opt.id;
+                return (
+                  <label
+                    key={opt.id}
+                    className={cn(
+                      "flex items-center justify-between gap-3 rounded-xl border-2 px-3.5 py-2.5 cursor-pointer transition-colors",
+                      selected
+                        ? "border-primary bg-primary/[0.04]"
+                        : "border-border/70 hover:bg-muted/30",
+                    )}
+                  >
+                    <input
+                      type="radio"
+                      name="export-scope"
+                      value={opt.id}
+                      checked={selected}
+                      onChange={() => setFilterScope(opt.id)}
+                      className="sr-only"
+                    />
+                    <div className="min-w-0">
+                      <p className="text-[13px] font-medium text-foreground">
+                        {opt.label}
+                      </p>
+                      <p className="text-xs text-muted-foreground">{opt.desc}</p>
+                    </div>
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        "flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors",
+                        selected
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-border",
+                      )}
+                    >
+                      {selected && <Check className="h-3 w-3" />}
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
         </div>
 
-        <DialogFooter className="gap-2 sm:gap-0">
+        <DialogFooter className="gap-2 sm:gap-2">
           <Button
             variant="outline"
             size="sm"
             onClick={() => setOpen(false)}
             disabled={isExporting}
-            className="text-xs"
+            className="h-9 rounded-full px-4 text-[13px] cursor-pointer"
           >
             Batal
           </Button>
@@ -248,17 +310,18 @@ export function DataExportDialog() {
             size="sm"
             onClick={handleExport}
             disabled={isExporting}
-            className="gap-2 text-xs font-semibold"
+            aria-busy={isExporting}
+            className="h-9 gap-2 rounded-full px-4 text-[13px] font-medium cursor-pointer"
           >
             {isExporting ? (
               <>
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                <span>Memproses Data...</span>
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                <span>Memproses...</span>
               </>
             ) : (
               <>
-                <Download className="h-3.5 w-3.5" />
-                <span>Unduh File Sekarang</span>
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Unduh File</span>
               </>
             )}
           </Button>

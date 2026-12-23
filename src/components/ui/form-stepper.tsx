@@ -91,17 +91,17 @@ export function FormStepper({
           );
 
           const itemClassName = cn(
-            "flex w-full items-center gap-2 rounded-lg border px-2.5 py-2 text-left transition-colors",
+            "flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left transition-colors",
             isCurrent
-              ? "border-primary/60 bg-primary/10 text-foreground"
+              ? "bg-card text-foreground font-semibold ring-1 ring-black/[0.06] dark:bg-card dark:ring-border/60"
               : hasError
-                ? "border-destructive/40 bg-destructive/5 text-destructive"
+                ? "bg-destructive/[0.06] text-destructive"
                 : isCompleted
-                  ? "border-border/80 bg-card text-foreground"
-                  : "border-border/60 bg-muted/30 text-muted-foreground",
+                  ? "text-foreground"
+                  : "text-muted-foreground",
             isClickable &&
               !isCurrent &&
-              "cursor-pointer hover:border-border hover:bg-card hover:text-foreground",
+              "cursor-pointer hover:bg-card/70 hover:text-foreground",
             !isClickable && !isCurrent && "cursor-default opacity-75",
           );
 

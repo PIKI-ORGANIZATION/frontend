@@ -4,9 +4,6 @@ import Image from "next/image";
 import {
   Camera,
   Film,
-  Sparkles,
-  MapPin,
-  Clock,
   Edit2,
   Trash2,
   Eye,
@@ -16,8 +13,6 @@ import {
   MoreVertical,
 } from "lucide-react";
 import { FaInstagram } from "react-icons/fa";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -26,7 +21,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { GaleriItem, formatTanggalIndo, getSafeImageSrc } from "@/features/galeri/types";
+import { StatusDotPill } from "@/components/dashboard/ui/dashboard-sheet";
+import {
+  GaleriItem,
+  formatTanggalIndo,
+  getSafeImageSrc,
+} from "@/features/galeri/types";
 import { cn } from "@/lib/utils";
 
 interface GaleriGridViewProps {
@@ -41,6 +41,12 @@ interface GaleriGridViewProps {
   onToggleFeatured: (id: string) => void;
 }
 
+const FORMAT_LABEL: Record<GaleriItem["type"], string> = {
+  PHOTO: "Foto",
+  VIDEO: "Video",
+  INSTAGRAM: "Instagram",
+};
+
 export function GaleriGridView({
   items,
   canManage = true,
@@ -54,12 +60,14 @@ export function GaleriGridView({
 }: GaleriGridViewProps) {
   if (items.length === 0) {
     return (
-      <div className="py-20 text-center rounded-2xl border border-dashed border-border bg-card/50 flex flex-col items-center justify-center gap-3">
-        <Camera className="size-10 text-muted-foreground/40" />
-        <h4 className="text-base font-semibold text-foreground">
+      <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-black/[0.04] bg-card px-6 py-16 text-center dark:border-border/60">
+        <div className="flex size-12 items-center justify-center rounded-2xl bg-dashboard-surface text-muted-foreground/70 dark:bg-muted/60">
+          <Camera className="size-5" aria-hidden="true" />
+        </div>
+        <h4 className="mt-1 text-sm font-semibold text-foreground">
           Tidak ada dokumentasi ditemukan
         </h4>
-        <p className="text-xs sm:text-sm text-muted-foreground max-w-sm">
+        <p className="max-w-sm text-[13px] text-muted-foreground">
           Belum ada aset galeri yang sesuai dengan kata kunci pencarian atau
           filter yang sedang aktif.
         </p>
@@ -68,21 +76,34 @@ export function GaleriGridView({
   }
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
       {items.map((item) => {
         const itemCanManage =
           canManage && (canManageItem ? canManageItem(item) : true);
         const cabangLabel = item.cabangUuid
           ? cabangNameMap?.[item.cabangUuid] || "Wilayah Cabang"
           : "Pusat (DPP)";
+        const statusTone =
+          item.status === "PUBLISHED"
+            ? "positive"
+            : item.status === "ARCHIVED"
+              ? "neutral"
+              : "warning";
+        const statusLabel =
+          item.status === "PUBLISHED"
+            ? "Tayang"
+            : item.status === "ARCHIVED"
+              ? "Arsip"
+              : "Draf";
+
         return (
-          <Card
+          <article
             key={item.id}
-            className="group relative border border-border/80 bg-card overflow-hidden transition-colors duration-200 hover:border-primary/50 flex flex-col h-full p-0 pt-0 gap-0"
+            className="@container group relative flex h-full flex-col overflow-hidden rounded-2xl border border-black/[0.04] bg-card transition-colors hover:border-primary/30 dark:border-border/60"
           >
             {/* 1. Media Thumbnail Container */}
             <div
-              className="relative aspect-16/9 w-full overflow-hidden bg-muted cursor-pointer"
+              className="relative aspect-16/9 w-full cursor-pointer overflow-hidden bg-dashboard-surface dark:bg-muted/60"
               onClick={() => onInspect(item)}
             >
               <Image
@@ -95,98 +116,80 @@ export function GaleriGridView({
                 unoptimized
               />
 
-              {/* Top Badges Over Thumbnail */}
-              <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2 z-10">
-                {/* Media Format Icon Badge */}
-                <div className="flex items-center gap-1.5">
-                  <div className="size-7 rounded-full bg-black/60 backdrop-blur-xs text-white flex items-center justify-center shadow-xs">
-                    {item.type === "PHOTO" && <Camera className="size-3.5" />}
-                    {item.type === "VIDEO" && <Film className="size-3.5" />}
-                    {item.type === "INSTAGRAM" && (
-                      <FaInstagram className="size-3.5" />
-                    )}
-                  </div>
-
-                  {item.featured && (
-                    <Badge className="bg-amber-500 text-white font-semibold text-[10px] px-2 py-0.5 shadow-md flex items-center gap-1 border-0">
-                      <Sparkles className="size-3" /> Spotlight
-                    </Badge>
+              {/* Subtle Top-Left Format Pill */}
+              <div className="absolute top-3 left-3 z-10 flex items-center gap-1.5">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-xs">
+                  {item.type === "PHOTO" && <Camera className="size-3" />}
+                  {item.type === "VIDEO" && <Film className="size-3" />}
+                  {item.type === "INSTAGRAM" && (
+                    <FaInstagram className="size-3" />
                   )}
-                </div>
+                  <span>{FORMAT_LABEL[item.type]}</span>
+                </span>
 
-                {/* Status Publication Badge */}
-                <Badge
-                  variant="secondary"
-                  className={cn(
-                    "text-[10px] font-semibold border-0 backdrop-blur-xs shadow-xs",
-                    item.status === "PUBLISHED"
-                      ? "bg-emerald-600/90 text-white"
-                      : item.status === "ARCHIVED"
-                        ? "bg-slate-600/90 text-white"
-                        : "bg-amber-500/90 text-white",
-                  )}
-                >
-                  {item.status === "PUBLISHED"
-                    ? "Tayang"
-                    : item.status === "ARCHIVED"
-                      ? "Arsip"
-                      : "Draf"}
-                </Badge>
+                {item.featured && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-500 px-2.5 py-1 text-[11px] font-medium text-white">
+                    <Star className="size-3 fill-white" />
+                    <span>Unggulan</span>
+                  </span>
+                )}
               </div>
 
-              {/* Video Duration Badge */}
+              {/* Video Duration */}
               {item.duration && (
-                <div className="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded bg-black/75 backdrop-blur-xs text-white text-[10px] font-mono flex items-center gap-1">
-                  <Clock className="size-3" />
-                  <span>{item.duration}</span>
+                <div className="absolute right-3 bottom-3 rounded-full bg-black/70 px-2.5 py-0.5 font-mono text-[11px] tabular-nums text-white backdrop-blur-xs">
+                  {item.duration}
                 </div>
               )}
             </div>
 
             {/* 2. Card Content Details */}
-            <div className="p-4 flex-1 flex flex-col justify-between gap-3">
+            <div className="flex flex-1 flex-col justify-between gap-3.5 p-4 sm:p-5">
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                  <Badge variant="outline" className="text-[11px] font-normal truncate">
+                  <span className="truncate font-medium text-foreground/75">
                     {item.kategoriKegiatan}
-                  </Badge>
-                  <span className="font-mono text-[11px] shrink-0">
+                  </span>
+                  <span className="shrink-0 font-mono text-[11.5px] tabular-nums">
                     {formatTanggalIndo(item.tanggal)}
                   </span>
                 </div>
 
-                <h4
+                <h3
                   onClick={() => onInspect(item)}
-                  className="font-semibold text-sm sm:text-base text-foreground leading-snug hover:text-primary transition-colors cursor-pointer line-clamp-2"
+                  className="line-clamp-2 cursor-pointer text-[15px] font-semibold leading-snug text-foreground transition-colors hover:text-primary"
                 >
                   {item.title}
-                </h4>
+                </h3>
 
-                <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
-                  {item.deskripsi}
-                </p>
+                {item.deskripsi && (
+                  <p className="line-clamp-2 text-[13px] leading-relaxed text-muted-foreground">
+                    {item.deskripsi}
+                  </p>
+                )}
+
+                {(item.lokasi || cabangNameMap) && (
+                  <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 pt-0.5 text-xs text-muted-foreground">
+                    {item.lokasi ? (
+                      <span className="max-w-[180px] truncate">
+                        {item.lokasi}
+                      </span>
+                    ) : null}
+                    {item.lokasi && cabangNameMap ? (
+                      <span aria-hidden="true" className="text-border">
+                        ·
+                      </span>
+                    ) : null}
+                    {cabangNameMap ? (
+                      <span className="truncate">{cabangLabel}</span>
+                    ) : null}
+                  </p>
+                )}
               </div>
 
-              {item.lokasi && (
-                <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
-                  <MapPin className="size-3 shrink-0" />
-                  <span className="truncate">{item.lokasi}</span>
-                </div>
-              )}
-
-              {cabangNameMap && (
-                <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
-                  <Badge variant="outline" className="text-[10px] font-normal max-w-full truncate">
-                    {cabangLabel}
-                  </Badge>
-                </div>
-              )}
-
-              {/* 3. Action Footer (Menu ⋮ seragam seperti CMS FAQ) */}
-              <div className="pt-3 border-t border-border/60 flex items-center justify-between gap-2">
-                <span className="text-[11px] text-muted-foreground">
-                  {item.featured ? "Spotlight Video" : item.type}
-                </span>
+              {/* 3. Action Footer */}
+              <div className="flex items-center justify-between gap-2 border-t border-border/40 pt-3">
+                <StatusDotPill label={statusLabel} tone={statusTone} />
 
                 <DropdownMenu>
                   <DropdownMenuTrigger
@@ -196,7 +199,7 @@ export function GaleriGridView({
                         variant="ghost"
                         size="icon-sm"
                         aria-label={`Menu aksi galeri: ${item.title}`}
-                        className="size-7 shrink-0 cursor-pointer text-muted-foreground hover:text-foreground"
+                        className="size-8 shrink-0 cursor-pointer rounded-full text-muted-foreground hover:bg-dashboard-surface hover:text-foreground"
                       />
                     }
                   >
@@ -205,26 +208,26 @@ export function GaleriGridView({
                   <DropdownMenuContent
                     align="end"
                     sideOffset={6}
-                    className="min-w-44"
+                    className="min-w-44 rounded-xl"
                   >
                     <DropdownMenuItem
-                      className="cursor-pointer"
+                      className="cursor-pointer rounded-lg"
                       onClick={() => onInspect(item)}
                     >
                       <Eye className="size-4 shrink-0" />
-                      <span>Pratinjau Detail</span>
+                      <span>Lihat Detail</span>
                     </DropdownMenuItem>
                     {itemCanManage && (
                       <>
                         <DropdownMenuItem
-                          className="cursor-pointer"
+                          className="cursor-pointer rounded-lg"
                           onClick={() => onEdit(item)}
                         >
                           <Edit2 className="size-4 shrink-0" />
                           <span>Edit Media</span>
                         </DropdownMenuItem>
                         <DropdownMenuItem
-                          className="cursor-pointer"
+                          className="cursor-pointer rounded-lg"
                           onClick={() => onToggleStatus(item.id)}
                         >
                           {item.status === "PUBLISHED" ? (
@@ -234,34 +237,36 @@ export function GaleriGridView({
                           )}
                           <span>
                             {item.status === "PUBLISHED"
-                              ? "Ubah ke Draft"
+                              ? "Jadikan Draf"
                               : item.status === "ARCHIVED"
                                 ? "Terbitkan dari Arsip"
                                 : "Publikasikan"}
                           </span>
                         </DropdownMenuItem>
-                        {item.type === "VIDEO" && item.status !== "ARCHIVED" && (
-                          <DropdownMenuItem
-                            className="cursor-pointer"
-                            onClick={() => onToggleFeatured(item.id)}
-                          >
-                            <Star
-                              className={cn(
-                                "size-4 shrink-0",
-                                item.featured && "fill-amber-500 text-amber-500",
-                              )}
-                            />
-                            <span>
-                              {item.featured
-                                ? "Hapus Spotlight"
-                                : "Jadikan Spotlight"}
-                            </span>
-                          </DropdownMenuItem>
-                        )}
+                        {item.type === "VIDEO" &&
+                          item.status !== "ARCHIVED" && (
+                            <DropdownMenuItem
+                              className="cursor-pointer rounded-lg"
+                              onClick={() => onToggleFeatured(item.id)}
+                            >
+                              <Star
+                                className={cn(
+                                  "size-4 shrink-0",
+                                  item.featured &&
+                                    "fill-amber-500 text-amber-500",
+                                )}
+                              />
+                              <span>
+                                {item.featured
+                                  ? "Hapus dari Unggulan"
+                                  : "Jadikan Unggulan"}
+                              </span>
+                            </DropdownMenuItem>
+                          )}
                         <DropdownMenuSeparator />
                         <DropdownMenuItem
                           variant="destructive"
-                          className="cursor-pointer"
+                          className="cursor-pointer rounded-lg"
                           onClick={() => onDelete(item.id)}
                         >
                           <Trash2 className="size-4 shrink-0" />
@@ -273,7 +278,7 @@ export function GaleriGridView({
                 </DropdownMenu>
               </div>
             </div>
-          </Card>
+          </article>
         );
       })}
     </div>

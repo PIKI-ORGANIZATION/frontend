@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useEffect, useState } from "react";
+import React, { Suspense, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -11,6 +11,7 @@ import {
   LayoutDashboard,
   CheckCircle2,
   CreditCard,
+  Search,
 } from "lucide-react";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import {
@@ -41,6 +42,8 @@ import {
   isSuperAdmin,
   ROLE_GROUPS,
 } from "@/lib/rbac";
+import ModalSearchMenu from "./ModalSearcMenu";
+import { getSearchableNavItems } from "./dashboard-nav.config";
 
 function AccessDeniedNotice() {
   const searchParams = useSearchParams();
@@ -78,15 +81,42 @@ export function DashboardHeader({ user }: DashboardHeaderProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [showLogoutDialog, setShowLogoutDialog] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const allSearchableItems = useMemo(() => getSearchableNavItems(user), [user]);
+
+  const filteredSearchItems = useMemo(() => {
+    if (!searchQuery.trim()) return allSearchableItems;
+    const q = searchQuery.toLowerCase();
+    return allSearchableItems.filter(
+      (item) =>
+        item.title.toLowerCase().includes(q) ||
+        item.group.toLowerCase().includes(q),
+    );
+  }, [allSearchableItems, searchQuery]);
+
+  // Global Cmd+K / Ctrl+K shortcut for Command Palette
+  useEffect(() => {
+    const down = (e: KeyboardEvent) => {
+      if (e.key === "k" && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        setSearchQuery("");
+        setIsSearchOpen((open) => !open);
+      }
+    };
+    document.addEventListener("keydown", down);
+    return () => document.removeEventListener("keydown", down);
+  }, []);
 
   const getRoleDisplay = () => {
     if (!user) return "Administrator";
     if (isSuperAdmin(user)) return "Super Admin (DPP)";
     if (user.tingkat === "DPD") {
-      return user.cabang ? `${user.cabang}` : "Admin DPD";
+      return user.cabang ? user.cabang.trim() : "Admin DPD";
     }
     if (user.tingkat === "DPC") {
-      return user.cabang ? ` ${user.cabang}` : "Admin DPC";
+      return user.cabang ? user.cabang.trim() : "Admin DPC";
     }
     if (user.roles && user.roles.length > 0) {
       return user.roles[0].replace(/_/g, " ");
@@ -108,17 +138,14 @@ export function DashboardHeader({ user }: DashboardHeaderProps) {
     router.push("/login");
   };
 
-  // Dynamic breadcrumb generation matching satnaing/shadcn-admin
   const getBreadcrumbs = () => {
     if (pathname === "/dashboard") {
       return (
-        <>
-          <BreadcrumbItem>
-            <BreadcrumbPage className="font-semibold text-foreground">
-              Satu Data PIKI
-            </BreadcrumbPage>
-          </BreadcrumbItem>
-        </>
+        <BreadcrumbItem>
+          <BreadcrumbPage className="font-semibold text-foreground">
+            Satu Data PIKI
+          </BreadcrumbPage>
+        </BreadcrumbItem>
       );
     }
 
@@ -158,7 +185,7 @@ export function DashboardHeader({ user }: DashboardHeaderProps) {
       return (
         <>
           <BreadcrumbItem className="hidden sm:block">
-            <span className="text-muted-foreground">Konten</span>
+            <span className="text-muted-foreground">Manajemen Konten</span>
           </BreadcrumbItem>
           <BreadcrumbSeparator className="hidden sm:block" />
           <BreadcrumbItem>
@@ -224,6 +251,22 @@ export function DashboardHeader({ user }: DashboardHeaderProps) {
       );
     }
 
+    if (pathname.startsWith("/dashboard/faq")) {
+      return (
+        <>
+          <BreadcrumbItem className="hidden sm:block">
+            <span className="text-muted-foreground">Manajemen Konten</span>
+          </BreadcrumbItem>
+          <BreadcrumbSeparator className="hidden sm:block" />
+          <BreadcrumbItem>
+            <BreadcrumbPage className="font-semibold text-foreground">
+              CMS FAQ
+            </BreadcrumbPage>
+          </BreadcrumbItem>
+        </>
+      );
+    }
+
     if (pathname.startsWith("/dashboard/wilayah")) {
       return (
         <>
@@ -258,13 +301,11 @@ export function DashboardHeader({ user }: DashboardHeaderProps) {
 
     if (pathname.includes("pengaturan")) {
       return (
-        <>
-          <BreadcrumbItem>
-            <BreadcrumbPage className="font-semibold text-foreground">
-              Pengaturan Profil
-            </BreadcrumbPage>
-          </BreadcrumbItem>
-        </>
+        <BreadcrumbItem>
+          <BreadcrumbPage className="font-semibold text-foreground">
+            Pengaturan Profil
+          </BreadcrumbPage>
+        </BreadcrumbItem>
       );
     }
 
@@ -283,19 +324,22 @@ export function DashboardHeader({ user }: DashboardHeaderProps) {
     user,
   );
   const hasMemberRole = hasRole(user, ROLE_GROUPS.USERS);
+  const roleDisplay = getRoleDisplay();
+  const accountIdentifier = user?.email || user?.username || "-";
 
   return (
     <>
       <Suspense fallback={null}>
         <AccessDeniedNotice />
       </Suspense>
-      <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between border-b border-border/80 bg-background/95 backdrop-blur-md px-4 transition-all">
+
+      <header className="sticky top-3 md:static z-30 flex h-[72px] shrink-0 items-center justify-between gap-3 rounded-2xl bg-dashboard-surface px-4 sm:px-6 transition-colors">
         {/* Left: Sidebar trigger & Dynamic Breadcrumb */}
-        <div className="flex items-center gap-3">
-          <SidebarTrigger className="-ml-1 h-8 w-8 text-muted-foreground hover:text-foreground" />
-          <div className="h-4 w-px bg-border/80 hidden sm:block" />
-          <Breadcrumb className="text-xs sm:text-sm">
-            <BreadcrumbList>
+        <div className="flex items-center gap-3.5 min-w-0">
+          <SidebarTrigger className="h-10 w-10 shrink-0 rounded-full border-0 bg-card text-muted-foreground hover:bg-card/80 hover:text-foreground dark:border dark:border-border/50 cursor-pointer [&_svg]:size-[18px]" />
+          <div className="h-4 w-px bg-border/70 hidden sm:block shrink-0" />
+          <Breadcrumb className="text-sm sm:text-[15px] min-w-0">
+            <BreadcrumbList className="flex-nowrap">
               <BreadcrumbItem className="hidden sm:block">
                 <BreadcrumbLink
                   href="/dashboard"
@@ -310,35 +354,66 @@ export function DashboardHeader({ user }: DashboardHeaderProps) {
           </Breadcrumb>
         </div>
 
-        {/* Right: Theme Toggle & User Profile Nav */}
-        <div className="flex items-center gap-2.5">
-          <ThemeToggle variant="dropdown" />
+        {/* Right: Quick Search (⌘K), Theme Toggle & Profile */}
+        <div className="flex items-center gap-2.5 shrink-0">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={() => {
+              setSearchQuery("");
+              setIsSearchOpen(true);
+            }}
+            title="Cari fitur / menu (⌘K)"
+            aria-label="Cari fitur atau menu (⌘K)"
+            className="h-10 w-10 rounded-full border-0 bg-card text-muted-foreground hover:bg-card/80 hover:text-foreground dark:border dark:border-border/50 cursor-pointer"
+          >
+            <Search className="h-[18px] w-[18px]" aria-hidden="true" />
+          </Button>
 
-          {/* User Nav Dropdown (shadcn-admin pattern) */}
+          <ThemeToggle
+            variant="dropdown"
+            triggerClassName="h-10 w-10 rounded-full border-0 bg-card text-muted-foreground hover:bg-card/80 hover:text-foreground dark:border dark:border-border/50"
+          />
+
+          <div className="h-5 w-px bg-border/70 hidden sm:block mx-1" />
+
+          {/* User Profile Dropdown */}
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
                 <Button
                   variant="ghost"
-                  className="relative h-9 w-9 rounded-full ring-1 ring-border/80 hover:ring-primary/50 transition-all p-0"
+                  className="h-12 rounded-full pl-1 pr-1 sm:pr-3 flex items-center gap-3 border-0 hover:bg-card transition-colors cursor-pointer"
                 />
               }
             >
-              <Avatar className="h-8 w-8">
-                <AvatarFallback className="bg-primary/10 text-primary font-bold text-xs">
+              <Avatar className="h-10 w-10 shrink-0">
+                <AvatarFallback className="bg-primary/12 text-primary font-semibold text-sm">
                   {getInitials()}
                 </AvatarFallback>
               </Avatar>
+              <div className="hidden sm:flex flex-col items-start text-left leading-snug max-w-[200px]">
+                <span className="text-sm font-semibold text-foreground truncate w-full">
+                  {roleDisplay}
+                </span>
+                <span className="text-xs text-muted-foreground truncate w-full">
+                  {accountIdentifier}
+                </span>
+              </div>
             </DropdownMenuTrigger>
 
-            <DropdownMenuContent align="end" className="w-56 p-1.5 shadow-lg">
+            <DropdownMenuContent
+              align="end"
+              className="w-56 p-1.5 rounded-xl border border-border/80"
+            >
               <DropdownMenuLabel className="p-2 font-normal">
                 <div className="flex flex-col space-y-1">
-                  <p className="text-xs font-bold leading-none text-foreground capitalize">
-                    {getRoleDisplay().toLowerCase()}
+                  <p className="text-xs font-semibold leading-none text-foreground">
+                    {roleDisplay}
                   </p>
                   <p className="text-[11px] leading-none text-muted-foreground font-mono truncate">
-                    {user?.email || user?.username || "-"}
+                    {accountIdentifier}
                   </p>
                 </div>
               </DropdownMenuLabel>
@@ -347,7 +422,7 @@ export function DashboardHeader({ user }: DashboardHeaderProps) {
 
               <DropdownMenuItem
                 onClick={() => router.push("/dashboard")}
-                className="cursor-pointer text-xs font-medium py-1.5"
+                className="cursor-pointer text-xs font-medium py-1.5 rounded-lg"
               >
                 <LayoutDashboard className="mr-2 h-4 w-4 text-primary" />
                 <span>Dashboard Satu Data</span>
@@ -356,7 +431,7 @@ export function DashboardHeader({ user }: DashboardHeaderProps) {
               {canAccessAnggota && (
                 <DropdownMenuItem
                   onClick={() => router.push("/dashboard/anggota")}
-                  className="cursor-pointer text-xs font-medium py-1.5"
+                  className="cursor-pointer text-xs font-medium py-1.5 rounded-lg"
                 >
                   <Users className="mr-2 h-4 w-4 text-blue-500" />
                   <span>Daftar Anggota</span>
@@ -366,7 +441,7 @@ export function DashboardHeader({ user }: DashboardHeaderProps) {
               {canAccessVerifikasi && (
                 <DropdownMenuItem
                   onClick={() => router.push("/dashboard/verifikasi")}
-                  className="cursor-pointer text-xs font-medium py-1.5"
+                  className="cursor-pointer text-xs font-medium py-1.5 rounded-lg"
                 >
                   <CheckCircle2 className="mr-2 h-4 w-4 text-emerald-500" />
                   <span>Verifikasi Pendaftar</span>
@@ -376,7 +451,7 @@ export function DashboardHeader({ user }: DashboardHeaderProps) {
               {hasMemberRole && (
                 <DropdownMenuItem
                   onClick={() => router.push("/portal")}
-                  className="cursor-pointer text-xs font-medium py-1.5"
+                  className="cursor-pointer text-xs font-medium py-1.5 rounded-lg"
                 >
                   <CreditCard className="mr-2 h-4 w-4 text-primary" />
                   <span>Portal Anggota &amp; KTA Saya</span>
@@ -385,7 +460,7 @@ export function DashboardHeader({ user }: DashboardHeaderProps) {
 
               <DropdownMenuItem
                 onClick={() => router.push("/dashboard/pengaturan")}
-                className="cursor-pointer text-xs font-medium py-1.5"
+                className="cursor-pointer text-xs font-medium py-1.5 rounded-lg"
               >
                 <User className="mr-2 h-4 w-4 text-muted-foreground" />
                 <span>Pengaturan Akun</span>
@@ -396,7 +471,7 @@ export function DashboardHeader({ user }: DashboardHeaderProps) {
               <DropdownMenuItem
                 onClick={() => setShowLogoutDialog(true)}
                 variant="destructive"
-                className="cursor-pointer text-xs font-medium py-1.5 text-destructive focus:bg-destructive/10"
+                className="cursor-pointer text-xs font-medium py-1.5 rounded-lg text-destructive focus:bg-destructive/10"
               >
                 <LogOut className="mr-2 h-4 w-4" />
                 <span>Keluar (Log out)</span>
@@ -405,6 +480,16 @@ export function DashboardHeader({ user }: DashboardHeaderProps) {
           </DropdownMenu>
         </div>
       </header>
+
+      {/* Search Command Palette Overlay */}
+      {isSearchOpen && (
+        <ModalSearchMenu
+          setIsSearchOpen={setIsSearchOpen}
+          setSearchQuery={setSearchQuery}
+          searchQuery={searchQuery}
+          filteredSearchItems={filteredSearchItems}
+        />
+      )}
 
       {/* Logout Confirmation Dialog */}
       <ConfirmDialog

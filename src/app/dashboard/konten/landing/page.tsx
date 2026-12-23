@@ -2,10 +2,8 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import { HistoryTab } from "./components/HistoryTab";
-import { HeroSectionTab } from "./components/HeroSectionTab";
-import { AboutVisionTab } from "./components/AboutVisionTab";
-import { buttonVariants } from "@/components/ui/button";
+import { ExternalLink, History, LayoutTemplate, Compass } from "lucide-react";
+import { Tabs } from "@/components/ui/tabs";
 import { AccessDeniedState } from "@/components/dashboard/AccessDeniedState";
 import {
   SkeletonFormSections,
@@ -13,20 +11,21 @@ import {
   SkeletonPageHeader,
   SkeletonTimelineList,
 } from "@/components/ui/skeleton-presets";
+import {
+  DashboardPageHeader,
+  DashboardPageShell,
+  DashboardTabsList,
+  DashboardTabsTrigger,
+} from "@/components/dashboard/ui/dashboard-primitives";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { resolveLandingCmsAccess } from "@/lib/rbac";
 import { cn } from "@/lib/utils";
-import {
-  ExternalLink,
-  History,
-  Sparkles,
-  Compass,
-  Globe,
-  CheckCircle2,
-} from "lucide-react";
 import { useSejarah } from "@/features/sejarah/hooks/useSejarah";
 import { useAdminLandingSettings } from "@/features/page-setting/hooks/usePageSettings";
 import { LANDING_SETTING_KEYS } from "@/features/page-setting/types";
+import { HistoryTab } from "./components/HistoryTab";
+import { HeroSectionTab } from "./components/HeroSectionTab";
+import { AboutVisionTab } from "./components/AboutVisionTab";
 
 type LandingTabKey = "history" | "hero" | "about";
 
@@ -77,7 +76,7 @@ export default function CmsLandingPage() {
         {
           id: "hero",
           label: "Hero Section & CTA",
-          icon: Sparkles,
+          icon: LayoutTemplate,
         },
         {
           id: "about",
@@ -96,12 +95,12 @@ export default function CmsLandingPage() {
 
   if (!isReady) {
     return (
-      <div className="mx-auto max-w-7xl space-y-6 py-4 sm:py-6 lg:py-8">
+      <DashboardPageShell>
         <SkeletonPageHeader showTabs tabCount={3} />
-        <div className="overflow-hidden rounded-xl border border-border bg-card">
+        <div className="overflow-hidden rounded-2xl border border-black/[0.04] bg-card dark:border-border/60">
           <SkeletonTimelineList rows={4} label="Memuat CMS Landing Page…" />
         </div>
-      </div>
+      </DashboardPageShell>
     );
   }
 
@@ -115,135 +114,107 @@ export default function CmsLandingPage() {
   }
 
   return (
-    <div className="py-4 sm:py-6 lg:py-8 max-w-7xl mx-auto space-y-4">
+    <DashboardPageShell>
       {/* 1. Page Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-lg font-bold tracking-tight text-foreground sm:text-2xl">
-            CMS Landing Page
-          </h1>
-          <p className="mt-0.5 text-sm text-muted-foreground">
-            Kelola teks hero banner, profil pengantar, visi misi, dan linimasa
-            sejarah yang tampil pada beranda publik PIKI.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2 self-start sm:self-auto">
+      <DashboardPageHeader
+        title="CMS Landing Page"
+        description="Kelola teks hero banner, profil pengantar, visi misi, dan linimasa sejarah yang tampil pada beranda publik PIKI."
+        actions={
           <Link
             href="/"
             target="_blank"
             rel="noopener noreferrer"
-            className={cn(
-              buttonVariants({ size: "sm", variant: "outline" }),
-              "cursor-pointer gap-1.5 font-medium",
-            )}
+            className="inline-flex h-10 items-center gap-2 rounded-full bg-card px-4 text-[13.5px] font-medium text-foreground border border-black/[0.04] dark:border-border/60 transition-colors hover:bg-card/80 cursor-pointer"
           >
             <span>Buka Halaman Publik</span>
-            <ExternalLink className="size-3.5" aria-hidden="true" />
+            <ExternalLink
+              className="h-4 w-4 text-muted-foreground"
+              aria-hidden="true"
+            />
           </Link>
-        </div>
-      </div>
+        }
+      />
 
-      {/* 2. Mini Stats & Tab Navigation Row */}
-      <div className="flex flex-col gap-3 pt-2 sm:pt-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex max-w-full items-center overflow-x-auto pb-1 lg:pb-0">
-          <div
-            role="tablist"
-            aria-label="Bagian CMS Landing Page"
-            className="inline-flex items-center gap-1 rounded-md border border-border bg-muted/60 p-1 dark:bg-muted/40"
-          >
-            {tabs.map((tab) => {
-              const isSelected = currentTab === tab.id;
-              const Icon = tab.icon;
-
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={isSelected}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={cn(
-                    "flex cursor-pointer select-none items-center gap-2 whitespace-nowrap rounded-sm px-3 py-2 text-sm transition-all",
-                    "focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-primary",
-                    isSelected
-                      ? "bg-background font-medium text-foreground shadow-2xs"
-                      : "border border-transparent font-normal text-muted-foreground hover:bg-background/40 hover:text-foreground",
-                  )}
-                >
-                  <Icon
-                    className={cn(
-                      "size-3.5 shrink-0",
-                      isSelected ? "text-primary" : "text-muted-foreground",
+      {/* 2. Floating Pill Tab Bar & Contextual Stats */}
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <Tabs
+          value={currentTab}
+          onValueChange={(value) => setActiveTab(value as LandingTabKey)}
+        >
+          <div className="flex items-center">
+            <DashboardTabsList aria-label="Bagian CMS Landing Page">
+              {tabs.map((tab) => {
+                const Icon = tab.icon;
+                const isSelected = currentTab === tab.id;
+                return (
+                  <DashboardTabsTrigger key={tab.id} value={tab.id}>
+                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{tab.label}</span>
+                    {typeof tab.count === "number" && (
+                      <span
+                        className={cn(
+                          "inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold tabular-nums transition-colors",
+                          isSelected
+                            ? "bg-primary-foreground/20 text-primary-foreground"
+                            : "bg-dashboard-surface text-muted-foreground dark:bg-muted",
+                        )}
+                      >
+                        {tab.count}
+                      </span>
                     )}
-                    aria-hidden="true"
-                  />
-                  <span>{tab.label}</span>
-                  {typeof tab.count === "number" && (
-                    <span
-                      className={cn(
-                        "ml-0.5 shrink-0 rounded-full px-1.5 py-0.5 font-mono text-[10px] tabular-nums transition-colors",
-                        isSelected
-                          ? "bg-primary/10 font-semibold text-primary"
-                          : "bg-muted text-muted-foreground",
-                      )}
-                    >
-                      {tab.count}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
+                  </DashboardTabsTrigger>
+                );
+              })}
+            </DashboardTabsList>
           </div>
-        </div>
+        </Tabs>
 
-        {/* Ringkasan Cepat Sejarah */}
-        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          <span className="inline-flex items-center gap-1.5 rounded-lg border border-border/70 bg-card px-2.5 py-1.5">
-            <span
-              className="size-1.5 rounded-full bg-primary"
-              aria-hidden="true"
-            />
-            <span>Total</span>
-            <strong className="font-mono tabular-nums text-foreground">
-              {historyStats.total}
-            </strong>
-          </span>
-          <span className="inline-flex items-center gap-1.5 rounded-lg border border-border/70 bg-card px-2.5 py-1.5">
-            <span
-              className="size-1.5 rounded-full bg-emerald-500"
-              aria-hidden="true"
-            />
-            <span>Tayang</span>
-            <strong className="font-mono tabular-nums text-foreground">
-              {historyStats.published}
-            </strong>
-          </span>
-          <span className="inline-flex items-center gap-1.5 rounded-lg border border-border/70 bg-card px-2.5 py-1.5">
-            <span
-              className="size-1.5 rounded-full bg-amber-500"
-              aria-hidden="true"
-            />
-            <span>Draf</span>
-            <strong className="font-mono tabular-nums text-foreground">
-              {historyStats.draft}
-            </strong>
-          </span>
-        </div>
+        {currentTab === "history" && (
+          <div className="inline-flex w-fit items-center gap-4 rounded-full border border-black/[0.04] bg-card px-4 py-2 text-xs text-muted-foreground dark:border-border/60">
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                className="h-1.5 w-1.5 rounded-full bg-primary"
+                aria-hidden="true"
+              />
+              <span>Total</span>
+              <strong className="font-mono font-semibold tabular-nums text-foreground">
+                {historyStats.total}
+              </strong>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                className="h-1.5 w-1.5 rounded-full bg-emerald-500"
+                aria-hidden="true"
+              />
+              <span>Tayang</span>
+              <strong className="font-mono font-semibold tabular-nums text-foreground">
+                {historyStats.published}
+              </strong>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                className="h-1.5 w-1.5 rounded-full bg-amber-500"
+                aria-hidden="true"
+              />
+              <span>Draf</span>
+              <strong className="font-mono font-semibold tabular-nums text-foreground">
+                {historyStats.draft}
+              </strong>
+            </span>
+          </div>
+        )}
       </div>
 
       {/* 3. Active Tab Content */}
       {currentTab === "history" && (
-        <div role="tabpanel" className="space-y-4">
-          <HistoryTab
-            canManage={access.canManageSejarah}
-            enabled={isReady && access.canView}
-          />
-        </div>
+        <HistoryTab
+          canManage={access.canManageSejarah}
+          enabled={isReady && access.canView}
+        />
       )}
 
       {currentTab === "hero" && access.canManagePageSettings && (
-        <div role="tabpanel" className="space-y-4">
+        <>
           {isLoadingSettings ? (
             <SkeletonFormWithPreview label="Memuat pengaturan Hero Section…" />
           ) : (
@@ -258,11 +229,11 @@ export default function CmsLandingPage() {
               }}
             />
           )}
-        </div>
+        </>
       )}
 
       {currentTab === "about" && access.canManagePageSettings && (
-        <div role="tabpanel" className="space-y-4">
+        <>
           {isLoadingSettings ? (
             <SkeletonFormSections label="Memuat pengaturan Tentang & Visi-Misi…" />
           ) : (
@@ -277,8 +248,8 @@ export default function CmsLandingPage() {
               }}
             />
           )}
-        </div>
+        </>
       )}
-    </div>
+    </DashboardPageShell>
   );
 }

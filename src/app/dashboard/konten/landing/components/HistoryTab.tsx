@@ -2,13 +2,24 @@
 
 import React, { useState, useMemo } from "react";
 import Image from "next/image";
+import {
+  Search,
+  Plus,
+  Edit2,
+  Trash2,
+  CheckCircle2,
+  Clock,
+  SlidersHorizontal,
+  Archive,
+  AlertCircle,
+  Building2,
+  MoreVertical,
+} from "lucide-react";
 import { HistoryEvent } from "../types";
 import { HistoryEditorDialog } from "./HistoryEditorDialog";
 import { HistoryPreviewCard } from "./HistoryPreviewCard";
 import { Input } from "@/components/ui/input";
-import { SearchInput } from "@/components/ui/search-input";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { SkeletonTimelineList } from "@/components/ui/skeleton-presets";
 import {
@@ -25,32 +36,36 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  Search,
-  Plus,
-  Edit2,
-  Trash2,
-  CheckCircle2,
-  Clock,
-  Eye,
-  SlidersHorizontal,
-  Archive,
-  AlertCircle,
-  Building2,
-  MoreVertical,
-} from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import {
+  dashboardPrimaryButtonClass,
+  dashboardSelectTriggerClass,
+} from "@/components/dashboard/ui/dashboard-primitives";
+import {
+  StatusDotPill,
+  type StatusPillTone,
+} from "@/components/dashboard/ui/dashboard-sheet";
 import { useSejarah } from "@/features/sejarah/hooks/useSejarah";
 import { getSafeImageSrc } from "@/features/galeri/types";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { resolveLandingCmsAccess, canWriteCabangItem } from "@/lib/rbac";
 import { useCabangList } from "@/features/wilayah/hooks/useWilayah";
+import { cn } from "@/lib/utils";
 
 interface HistoryTabProps {
   events?: HistoryEvent[];
   setEvents?: React.Dispatch<React.SetStateAction<HistoryEvent[]>>;
   canManage?: boolean;
   enabled?: boolean;
+}
+
+function getHistoryStatusMeta(status: HistoryEvent["status"]): {
+  label: string;
+  tone: StatusPillTone;
+} {
+  if (status === "PUBLISHED") return { label: "Tayang", tone: "positive" };
+  if (status === "ARCHIVED") return { label: "Arsip", tone: "neutral" };
+  return { label: "Draf", tone: "warning" };
 }
 
 export function HistoryTab({
@@ -112,7 +127,6 @@ export function HistoryTab({
       : {}),
   });
 
-  // Gunakan propEvents jika disediakan, atau gunakan remoteEvents dari API
   const effectiveEvents = propEvents && setEvents ? propEvents : remoteEvents;
 
   const [search, setSearch] = useState("");
@@ -127,7 +141,6 @@ export function HistoryTab({
     title: string;
   } | null>(null);
 
-  // Filtered dataset
   const filteredEvents = useMemo(() => {
     return effectiveEvents
       .filter((item) => {
@@ -237,83 +250,17 @@ export function HistoryTab({
 
   return (
     <div className="space-y-4">
-      {/* 1. Header Toolbar */}
-      <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-1 flex-col gap-2 sm:flex-row sm:items-center min-w-0">
-          <div className="min-w-0 flex-1 sm:max-w-md">
-            <SearchInput
-              placeholder="Cari tahun, peristiwa, kata kunci..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              onClear={() => setSearch("")}
-            />
-          </div>
-
-          <div className="flex items-center gap-2">
-            <div className="w-36 sm:w-40 shrink-0">
-              <Select
-                value={statusFilter}
-                onValueChange={(val) => {
-                  if (val)
-                    setStatusFilter(
-                      val as "ALL" | "PUBLISHED" | "DRAFT" | "ARCHIVED",
-                    );
-                }}
-              >
-                <SelectTrigger className="w-full">
-                  <SlidersHorizontal className="w-3 h-3 text-muted-foreground mr-1 shrink-0" />
-                  <SelectValue placeholder="Status" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="ALL">Semua</SelectItem>
-                  <SelectItem value="PUBLISHED">Published</SelectItem>
-                  <SelectItem value="DRAFT">Draft</SelectItem>
-                  <SelectItem value="ARCHIVED">Archived</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            {access.canSelectCabang && (
-              <div className="min-w-0 flex-1 sm:w-52 sm:flex-none shrink-0">
-                <SearchableSelect
-                  value={selectedCabang}
-                  onValueChange={setSelectedCabang}
-                  options={cabangSelectOptions}
-                  placeholder="Semua Wilayah"
-                  searchPlaceholder="Cari wilayah / cabang..."
-                  emptyMessage="Wilayah tidak ditemukan."
-                  icon={<Building2 className="size-3.5 text-muted-foreground" />}
-                  triggerClassName="h-9 rounded-sm px-3 dark:bg-input/30 dark:hover:bg-input/50"
-                />
-              </div>
-            )}
-          </div>
-        </div>
-
-        {canManage && (
-          <Button
-            onClick={handleOpenAdd}
-            size="sm"
-            disabled={access.isUnlinkedBranchAdmin}
-            className="shrink-0 cursor-pointer self-start lg:self-auto"
-          >
-            <Plus className="mr-1.5 size-4" />
-            <span>Tambah Sejarah</span>
-          </Button>
-        )}
-      </div>
-
       {access.isUnlinkedBranchAdmin && (
         <div
           role="alert"
-          className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 flex items-start gap-3 text-sm text-amber-800 dark:text-amber-200"
+          className="flex items-start gap-3 rounded-2xl bg-amber-500/10 px-4 py-3.5 text-[13px] text-amber-800 dark:text-amber-300"
         >
-          <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <div>
-            <p className="font-medium">
+            <p className="font-semibold">
               Akun admin wilayah belum ditautkan ke Cabang
             </p>
-            <p className="text-xs opacity-90 mt-0.5">
+            <p className="mt-0.5 text-xs opacity-90">
               Hubungi Superadmin DPP untuk menautkan akun Anda ke profil Cabang
               agar dapat menambah dan mengelola tonggak sejarah.
             </p>
@@ -321,19 +268,92 @@ export function HistoryTab({
         </div>
       )}
 
-      {/* 2. Content Layout: Data Table + Live Preview */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* Kolom Kiri: Tabel Peristiwa (lg:col-span-8) */}
-        <div className="lg:col-span-8 rounded-xl border border-border/80 bg-card overflow-hidden">
-          <div className="p-4 border-b border-border/70 flex items-center justify-between text-xs md:text-sm font-medium text-muted-foreground bg-muted/20">
+      {/* Content Layout: Unified Card List (8 col) + Sticky Preview (4 col) */}
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
+        {/* Kolom Kiri: Toolbar + Daftar Peristiwa */}
+        <section className="overflow-hidden rounded-2xl border border-black/[0.04] bg-card dark:border-border/60 lg:col-span-8">
+          {/* Toolbar */}
+          <div className="flex flex-col gap-2.5 border-b border-border/50 px-5 py-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+            <div className="flex flex-1 flex-wrap items-center gap-2.5 min-w-0">
+              <div className="relative min-w-[200px] flex-1 sm:max-w-[280px]">
+                <Search
+                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                  aria-hidden="true"
+                />
+                <Input
+                  type="search"
+                  placeholder="Cari tahun, peristiwa, kata kunci..."
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  className="h-10 rounded-xl border-transparent bg-dashboard-surface pl-10 text-[13.5px] placeholder:text-muted-foreground/80 focus-visible:border-primary/40 focus-visible:bg-card focus-visible:ring-0 dark:border-border/50 dark:bg-muted/50"
+                />
+              </div>
+
+              <div className="w-36 shrink-0">
+                <Select
+                  value={statusFilter}
+                  onValueChange={(val) => {
+                    if (val)
+                      setStatusFilter(
+                        val as "ALL" | "PUBLISHED" | "DRAFT" | "ARCHIVED",
+                      );
+                  }}
+                >
+                  <SelectTrigger className={cn(dashboardSelectTriggerClass, "w-full font-medium")}>
+                    <SlidersHorizontal
+                      className="mr-1.5 h-3.5 w-3.5 shrink-0 text-muted-foreground"
+                      aria-hidden="true"
+                    />
+                    <SelectValue placeholder="Status" />
+                  </SelectTrigger>
+                  <SelectContent className="rounded-xl">
+                    <SelectItem value="ALL">Semua</SelectItem>
+                    <SelectItem value="PUBLISHED">Tayang</SelectItem>
+                    <SelectItem value="DRAFT">Draf</SelectItem>
+                    <SelectItem value="ARCHIVED">Arsip</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {access.canSelectCabang && (
+                <div className="w-full sm:w-48 shrink-0">
+                  <SearchableSelect
+                    value={selectedCabang}
+                    onValueChange={setSelectedCabang}
+                    options={cabangSelectOptions}
+                    placeholder="Semua Wilayah"
+                    searchPlaceholder="Cari wilayah / cabang..."
+                    emptyMessage="Wilayah tidak ditemukan."
+                    icon={<Building2 className="h-4 w-4 text-muted-foreground" />}
+                    triggerClassName={cn(dashboardSelectTriggerClass, "font-medium")}
+                  />
+                </div>
+              )}
+            </div>
+
+            {canManage && (
+              <Button
+                type="button"
+                onClick={handleOpenAdd}
+                disabled={access.isUnlinkedBranchAdmin}
+                className={cn(dashboardPrimaryButtonClass, "shrink-0")}
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                <span>Tambah Sejarah</span>
+              </Button>
+            )}
+          </div>
+
+          {/* Sub-info Bar */}
+          <div className="flex items-center justify-between border-b border-border/40 bg-dashboard-surface/60 px-5 py-2.5 text-xs text-muted-foreground dark:bg-muted/30">
             <span>
               Menampilkan{" "}
-              <strong className="text-foreground">
+              <strong className="font-semibold tabular-nums text-foreground">
                 {filteredEvents.length}
               </strong>{" "}
               peristiwa sejarah
             </span>
-            <span className="text-xs md:text-[12px] hidden sm:inline">
+            <span className="hidden sm:inline">
               Klik baris untuk melihat pratinjau kartu
             </span>
           </div>
@@ -341,15 +361,19 @@ export function HistoryTab({
           {isLoading && effectiveEvents.length === 0 ? (
             <SkeletonTimelineList rows={4} label="Memuat peristiwa sejarah…" />
           ) : filteredEvents.length === 0 ? (
-            <div className="p-12 text-center text-xs text-muted-foreground space-y-2">
-              <Clock className="w-8 h-8 text-muted-foreground/40 mx-auto" />
-              <p className="font-medium text-foreground">
-                Tidak ada peristiwa yang cocok.
+            <div className="flex flex-col items-center justify-center gap-2 p-14 text-center text-muted-foreground">
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-dashboard-surface dark:bg-muted">
+                <Clock className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <p className="text-sm font-semibold text-foreground">
+                Tidak ada peristiwa yang cocok
               </p>
-              <p>Coba sesuaikan kata kunci pencarian atau saringan status.</p>
+              <p className="text-xs text-muted-foreground">
+                Coba sesuaikan kata kunci pencarian atau saringan status.
+              </p>
             </div>
           ) : (
-            <div className="divide-y divide-border/60">
+            <ul className="divide-y divide-border/40">
               {filteredEvents.map((item) => {
                 const isSelected =
                   item.id === (activePreviewEvent?.id || selectedPreviewId);
@@ -357,19 +381,22 @@ export function HistoryTab({
                 const cabangLabel = item.cabangUuid
                   ? cabangNameMap?.[item.cabangUuid] || "Wilayah Cabang"
                   : "Pusat (DPP)";
+                const statusMeta = getHistoryStatusMeta(item.status);
+
                 return (
-                  <div
+                  <li
                     key={item.id}
                     onClick={() => setSelectedPreviewId(item.id)}
-                    className={`px-4 py-4 md:px-5 md:py-5 lg:py-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 transition-colors cursor-pointer text-xs ${
+                    className={cn(
+                      "flex cursor-pointer flex-col items-start justify-between gap-3 px-5 py-4 transition-colors sm:flex-row sm:items-center",
                       isSelected
-                        ? "bg-primary/5 hover:bg-primary/10"
-                        : "hover:bg-muted/40"
-                    }`}
+                        ? "bg-primary/[0.05] dark:bg-primary/10"
+                        : "hover:bg-dashboard-surface/55 dark:hover:bg-muted/30",
+                    )}
                   >
-                    <div className="flex items-start gap-3 min-w-0 flex-1">
+                    <div className="flex min-w-0 flex-1 items-start gap-3.5">
                       {/* Thumbnail Footage */}
-                      <div className="w-12 h-12 rounded-sm bg-muted overflow-hidden shrink-0 border border-border/70 relative">
+                      <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-muted">
                         <Image
                           src={getSafeImageSrc(
                             item.image,
@@ -388,43 +415,24 @@ export function HistoryTab({
 
                       {/* Info Peristiwa */}
                       <div className="min-w-0 flex-1 space-y-1">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-mono font-bold text-foreground text-xs bg-muted px-1.5 py-0.2 rounded border border-border/70">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="rounded-full bg-dashboard-surface px-2.5 py-0.5 font-mono text-xs font-semibold tabular-nums text-foreground dark:bg-muted">
                             {item.year}
                           </span>
-                          <span className="font-semibold text-foreground text-base truncate">
+                          <span className="truncate text-[15px] font-semibold text-foreground">
                             {item.title}
                           </span>
-                          <Badge
-                            variant={
-                              item.status === "PUBLISHED"
-                                ? "default"
-                                : "secondary"
-                            }
-                            className={`text-[10px] rounded-full px-2 py-0 font-medium ${
-                              item.status === "PUBLISHED"
-                                ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20"
-                                : item.status === "ARCHIVED"
-                                  ? "bg-slate-500/10 text-slate-600 dark:text-slate-300 border border-slate-500/20"
-                                  : "bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20"
-                            }`}
-                          >
-                            {item.status === "PUBLISHED"
-                              ? "Published"
-                              : item.status === "ARCHIVED"
-                                ? "Archived"
-                                : "Draft"}
-                          </Badge>
+                          <StatusDotPill
+                            label={statusMeta.label}
+                            tone={statusMeta.tone}
+                          />
                           {cabangNameMap && (
-                            <Badge
-                              variant="outline"
-                              className="text-[10px] font-normal"
-                            >
+                            <span className="text-xs text-muted-foreground">
                               {cabangLabel}
-                            </Badge>
+                            </span>
                           )}
                         </div>
-                        <p className="text-muted-foreground line-clamp-1 text-xs md:text-[13px]">
+                        <p className="line-clamp-1 text-[13px] text-muted-foreground">
                           {item.desc}
                         </p>
                       </div>
@@ -433,7 +441,7 @@ export function HistoryTab({
                     {/* Aksi Baris */}
                     {itemCanManage && (
                       <div
-                        className="flex items-center self-end sm:self-center shrink-0"
+                        className="flex shrink-0 items-center self-end sm:self-center"
                         onClick={(e) => e.stopPropagation()}
                       >
                         <DropdownMenu>
@@ -444,29 +452,29 @@ export function HistoryTab({
                                 variant="ghost"
                                 size="icon-sm"
                                 aria-label={`Menu aksi peristiwa: ${item.title}`}
-                                className="size-7 shrink-0 cursor-pointer text-muted-foreground hover:text-foreground"
+                                className="h-8 w-8 shrink-0 rounded-full cursor-pointer text-muted-foreground hover:bg-dashboard-surface hover:text-foreground dark:hover:bg-muted"
                               />
                             }
                           >
-                            <MoreVertical className="size-4" aria-hidden="true" />
+                            <MoreVertical className="h-4 w-4" aria-hidden="true" />
                           </DropdownMenuTrigger>
                           <DropdownMenuContent
                             align="end"
                             sideOffset={6}
-                            className="min-w-44"
+                            className="min-w-44 rounded-xl p-1"
                           >
                             <DropdownMenuItem
-                              className="cursor-pointer"
+                              className="cursor-pointer rounded-lg text-[13px]"
                               onClick={() => handleOpenEdit(item)}
                             >
-                              <Edit2 className="size-4 shrink-0" />
+                              <Edit2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                               <span>Edit Peristiwa</span>
                             </DropdownMenuItem>
                             <DropdownMenuItem
-                              className="cursor-pointer"
+                              className="cursor-pointer rounded-lg text-[13px]"
                               onClick={() => handleToggleStatus(item)}
                             >
-                              <CheckCircle2 className="size-4 shrink-0" />
+                              <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                               <span>
                                 {item.status === "PUBLISHED"
                                   ? "Jadikan Draf"
@@ -475,17 +483,17 @@ export function HistoryTab({
                             </DropdownMenuItem>
                             {item.status !== "ARCHIVED" && (
                               <DropdownMenuItem
-                                className="cursor-pointer"
+                                className="cursor-pointer rounded-lg text-[13px]"
                                 onClick={() => handleArchive(item)}
                               >
-                                <Archive className="size-4 shrink-0" />
+                                <Archive className="h-4 w-4 shrink-0" aria-hidden="true" />
                                 <span>Arsipkan</span>
                               </DropdownMenuItem>
                             )}
                             <DropdownMenuSeparator />
                             <DropdownMenuItem
                               variant="destructive"
-                              className="cursor-pointer"
+                              className="cursor-pointer rounded-lg text-[13px]"
                               onClick={() =>
                                 setDeletingTarget({
                                   id: item.id,
@@ -493,34 +501,33 @@ export function HistoryTab({
                                 })
                               }
                             >
-                              <Trash2 className="size-4 shrink-0" />
+                              <Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                               <span>Hapus</span>
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
                       </div>
                     )}
-                  </div>
+                  </li>
                 );
               })}
-            </div>
+            </ul>
           )}
-        </div>
+        </section>
 
-        {/* Kolom Kanan: Live Preview Kartu Terpilih (lg:col-span-4) */}
-        <div className="lg:col-span-4 sticky top-20">
+        {/* Kolom Kanan: Live Preview Kartu Terpilih */}
+        <div className="lg:sticky lg:top-6 lg:col-span-4">
           {activePreviewEvent ? (
             <HistoryPreviewCard event={activePreviewEvent} />
           ) : (
-            <div className="p-8 text-center text-xs text-muted-foreground ring-1 ring-border rounded-lg bg-card">
-              <Eye className="w-6 h-6 text-muted-foreground/50 mx-auto mb-2" />
+            <div className="rounded-2xl border border-black/[0.04] bg-card p-10 text-center text-[13px] text-muted-foreground dark:border-border/60">
               Pilih tonggak sejarah untuk melihat simulasi kartu publik.
             </div>
           )}
         </div>
       </div>
 
-      {/* Editor Modal Dialog */}
+      {/* Slide-Over Drawer Editor Sejarah */}
       {canManage && (
         <HistoryEditorDialog
           open={editorOpen}

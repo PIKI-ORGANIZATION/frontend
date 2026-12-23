@@ -1,9 +1,8 @@
 import * as React from "react";
 import { Column } from "@tanstack/react-table";
-import { Check, PlusCircle } from "lucide-react";
+import { Check, ListFilter } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Command,
@@ -73,56 +72,57 @@ export function DataTableFacetedFilter<TData, TValue>({
     }
   };
 
+  const hasSelection = selectedValues.size > 0;
+
   return (
     <Popover>
       <PopoverTrigger
         render={
           <Button
-            variant="outline"
+            type="button"
+            variant="ghost"
             size="sm"
-            className="h-9 border-dashed text-xs sm:text-sm"
+            className={cn(
+              "h-10 rounded-xl px-3.5 text-[13.5px] font-medium transition-colors cursor-pointer",
+              hasSelection
+                ? "bg-primary/10 text-primary hover:bg-primary/15"
+                : "bg-dashboard-surface text-foreground/85 hover:bg-muted/80 dark:border dark:border-border/50 dark:bg-muted/50",
+            )}
           />
         }
       >
-        <PlusCircle className="mr-2 h-4 w-4" />
-        {title}
-        {selectedValues?.size > 0 && (
+        <ListFilter className="mr-2 h-4 w-4 opacity-75" aria-hidden="true" />
+        <span>{title}</span>
+        {hasSelection && (
           <>
-            <Separator orientation="vertical" className="mx-2 h-4" />
-            <Badge
-              variant="secondary"
-              className="rounded-sm px-1 font-normal lg:hidden"
-            >
+            <Separator orientation="vertical" className="mx-2 h-4 bg-primary/25" />
+            <span className="inline-flex items-center rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold text-primary-foreground tabular-nums lg:hidden">
               {selectedValues.size}
-            </Badge>
-            <div className="hidden space-x-1 lg:flex">
+            </span>
+            <div className="hidden items-center gap-1 lg:flex">
               {selectedValues.size > 2 ? (
-                <Badge
-                  variant="secondary"
-                  className="rounded-sm px-1 font-normal"
-                >
+                <span className="inline-flex items-center rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold text-primary-foreground tabular-nums">
                   {selectedValues.size} dipilih
-                </Badge>
+                </span>
               ) : (
                 options
                   .filter((option) => selectedValues.has(option.value))
                   .map((option) => (
-                    <Badge
-                      variant="secondary"
+                    <span
                       key={option.value}
-                      className="rounded-sm px-1 font-normal"
+                      className="inline-flex items-center rounded-full bg-primary px-2 py-0.5 text-[11px] font-medium text-primary-foreground"
                     >
                       {option.label}
-                    </Badge>
+                    </span>
                   ))
               )}
             </div>
           </>
         )}
       </PopoverTrigger>
-      <PopoverContent className="w-[200px] p-0" align="start">
+      <PopoverContent className="w-[210px] rounded-xl p-0" align="start">
         <Command>
-          <CommandInput placeholder={title} />
+          <CommandInput placeholder={`Cari ${title?.toLowerCase() || "opsi"}...`} />
           <CommandList>
             <CommandEmpty>Tidak ada hasil.</CommandEmpty>
             <CommandGroup>
@@ -133,23 +133,24 @@ export function DataTableFacetedFilter<TData, TValue>({
                   <CommandItem
                     key={option.value}
                     onSelect={() => handleSelect(option.value)}
+                    className="cursor-pointer rounded-lg"
                   >
                     <div
                       className={cn(
                         "mr-2 flex h-4 w-4 items-center justify-center rounded-sm border border-primary",
                         isSelected
                           ? "bg-primary text-primary-foreground"
-                          : "opacity-50 [&_svg]:invisible",
+                          : "opacity-40 [&_svg]:invisible",
                       )}
                     >
-                      <Check className={cn("h-4 w-4")} />
+                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
                     </div>
                     {option.icon && (
                       <option.icon className="mr-2 h-4 w-4 text-muted-foreground" />
                     )}
-                    <span>{option.label}</span>
+                    <span className="text-[13px]">{option.label}</span>
                     {count !== undefined && (
-                      <span className="ml-auto flex h-4 w-4 items-center justify-center font-mono text-xs">
+                      <span className="ml-auto flex h-4 items-center justify-center font-mono text-xs tabular-nums text-muted-foreground">
                         {count}
                       </span>
                     )}
@@ -157,13 +158,13 @@ export function DataTableFacetedFilter<TData, TValue>({
                 );
               })}
             </CommandGroup>
-            {selectedValues.size > 0 && (
+            {hasSelection && (
               <>
                 <CommandSeparator />
                 <CommandGroup>
                   <CommandItem
                     onSelect={handleClear}
-                    className="justify-center text-center font-medium"
+                    className="cursor-pointer justify-center text-center text-[13px] font-medium"
                   >
                     Reset Filter
                   </CommandItem>

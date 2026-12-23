@@ -11,7 +11,6 @@ import {
   VisibilityState,
 } from "@tanstack/react-table";
 import { toast } from "sonner";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { SearchableSelect } from "@/components/ui/searchable-select";
@@ -29,6 +28,10 @@ import {
   DataTableToolbar,
   DataTableFacetedFilter,
 } from "@/components/data-table";
+import {
+  DashboardPageHeader,
+  DashboardPageShell,
+} from "@/components/dashboard/ui/dashboard-primitives";
 import { useGetDaftarAnggota, AnggotaItem } from "@/hooks/api/useAnggota";
 import { useCabangList } from "@/features/wilayah/hooks/useWilayah";
 import { useDebounce } from "@/hooks/useDebounce";
@@ -43,19 +46,17 @@ import {
   SkeletonTablePage,
   SkeletonTableRows,
 } from "@/components/ui/skeleton-presets";
-import {
-  Eye,
-  Mail,
-  Phone,
-  CreditCard,
-  ShieldCheck,
-  Building2,
-  Download,
-  Loader2,
-  X,
-} from "lucide-react";
+import { Building2, Download, Loader2, Users, X } from "lucide-react";
 import { format } from "date-fns";
 import { id as localeId } from "date-fns/locale";
+
+const COLUMN_LABELS: Record<string, string> = {
+  namaLengkap: "Anggota",
+  noKta: "No. KTA",
+  cabang: "Wilayah / Cabang",
+  statusKta: "Status KTA",
+  insert_at: "Terdaftar",
+};
 
 export function DaftarAnggotaView() {
   const { user, isReady } = useCurrentUser();
@@ -135,7 +136,20 @@ export function DaftarAnggotaView() {
   const anggotaList = useMemo(() => data?.data || [], [data?.data]);
   const pagination = data?.pagination;
 
-  // Definisi Kolom TanStack Table (Modern Shadcn Admin Style)
+  const hasActiveFilters =
+    statusFilter.size > 0 ||
+    searchTerm.length > 0 ||
+    (canFilterCabang && selectedCabang !== "ALL");
+
+  const resetAllFilters = useCallback(() => {
+    setSearchTerm("");
+    setStatusFilter(new Set());
+    setSelectedCabang("ALL");
+    setCurrentPage(1);
+    setRowSelection({});
+  }, []);
+
+  // Definisi Kolom TanStack Table
   const columns = useMemo<ColumnDef<AnggotaItem>[]>(
     () => [
       {
@@ -155,7 +169,7 @@ export function DaftarAnggotaView() {
           <Checkbox
             checked={row.getIsSelected()}
             onCheckedChange={(value) => row.toggleSelected(!!value)}
-            aria-label="Pilih baris"
+            aria-label={`Pilih ${row.original.namaLengkap || "baris"}`}
             className="translate-y-[2px]"
           />
         ),
@@ -170,35 +184,55 @@ export function DaftarAnggotaView() {
         ),
         cell: ({ row }) => {
           const item = row.original;
-          const initial = item.namaLengkap
-            ? item.namaLengkap.charAt(0).toUpperCase()
+          const initials = item.namaLengkap
+            ? item.namaLengkap
+                .split(" ")
+                .map((n) => n[0])
+                .slice(0, 2)
+                .join("")
+                .toUpperCase()
             : "?";
+          const email = item.akun?.email;
+          const noWa = item.noWa;
+
           return (
-            <div className="flex items-center gap-3 py-1">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary font-semibold text-sm border border-primary/20">
-                {initial}
+            <div className="flex items-center gap-3 py-0.5 min-w-0">
+              <span
+                aria-hidden="true"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-dashboard-surface text-xs font-semibold text-foreground/80 dark:bg-muted"
+              >
+                {initials}
               </span>
               <div className="flex flex-col min-w-0">
-                <span
-                  className="font-semibold text-foreground truncate hover:underline cursor-pointer"
+                <button
+                  type="button"
                   onClick={() => setSelectedAnggotaUuid(item.uuid)}
+                  className="text-left text-[14px] font-medium text-foreground truncate hover:text-primary hover:underline cursor-pointer focus-visible:outline-none focus-visible:underline"
                 >
                   {item.namaLengkap}
-                </span>
-                <div className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground mt-0.5">
-                  {item.akun?.email && (
-                    <span className="flex items-center gap-1 truncate max-w-[200px]">
-                      <Mail className="h-3 w-3 shrink-0" />
-                      {item.akun.email}
-                    </span>
-                  )}
-                  {item.noWa && (
-                    <span className="flex items-center gap-1 shrink-0">
-                      <Phone className="h-3 w-3 shrink-0" />
-                      {item.noWa}
-                    </span>
-                  )}
-                </div>
+                </button>
+                {(email || noWa) && (
+                  <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-0.5 min-w-0">
+                    {email && (
+                      <span
+                        className="truncate max-w-[210px]"
+                        title={email}
+                      >
+                        {email}
+                      </span>
+                    )}
+                    {email && noWa && (
+                      <span aria-hidden="true" className="text-border">
+                        •
+                      </span>
+                    )}
+                    {noWa && (
+                      <span className="shrink-0 font-mono text-[11.5px] tabular-nums">
+                        {noWa}
+                      </span>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
           );
@@ -214,16 +248,15 @@ export function DaftarAnggotaView() {
           const noKta = row.original.noKta;
           if (!noKta) {
             return (
-              <span className="text-xs text-muted-foreground italic">
+              <span className="text-[13px] text-muted-foreground/75">
                 Belum terbit
               </span>
             );
           }
           return (
-            <div className="flex items-center gap-1.5 font-mono text-xs font-medium text-foreground bg-muted/60 px-2 py-1 rounded-md w-fit border border-border/40">
-              <CreditCard className="h-3.5 w-3.5 text-primary/70 shrink-0" />
-              <span>{noKta}</span>
-            </div>
+            <span className="font-mono text-[13px] font-medium tabular-nums text-foreground">
+              {noKta}
+            </span>
           );
         },
       },
@@ -251,10 +284,12 @@ export function DaftarAnggotaView() {
             item.akun?.registrasiList?.dpd ||
             "";
           return (
-            <div className="flex flex-col text-xs">
-              <span className="font-medium text-foreground">{cabangName}</span>
+            <div className="flex flex-col min-w-0">
+              <span className="text-[13.5px] font-medium text-foreground truncate">
+                {cabangName}
+              </span>
               {provName && (
-                <span className="text-muted-foreground text-[11px]">
+                <span className="text-xs text-muted-foreground truncate">
                   {provName}
                 </span>
               )}
@@ -269,26 +304,25 @@ export function DaftarAnggotaView() {
           <DataTableColumnHeader column={column} title="Status KTA" />
         ),
         cell: ({ row }) => {
-          const item = row.original;
-          const isActive = item.statusKta === "ACTIVE";
+          const isActive = row.original.statusKta === "ACTIVE";
           return (
-            <Badge
-              variant="secondary"
+            <span
               className={
                 isActive
-                  ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 font-medium text-xs"
-                  : "bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 font-medium text-xs"
+                  ? "inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-400"
+                  : "inline-flex items-center gap-1.5 rounded-full bg-amber-500/12 px-2.5 py-1 text-xs font-medium text-amber-700 dark:text-amber-400"
               }
             >
-              {isActive ? (
-                <>
-                  <ShieldCheck className="h-3 w-3 mr-1 inline shrink-0" />
-                  Aktif
-                </>
-              ) : (
-                "Non-Aktif"
-              )}
-            </Badge>
+              <span
+                aria-hidden="true"
+                className={
+                  isActive
+                    ? "h-1.5 w-1.5 rounded-full bg-emerald-500"
+                    : "h-1.5 w-1.5 rounded-full bg-amber-500"
+                }
+              />
+              {isActive ? "Aktif" : "Non-Aktif"}
+            </span>
           );
         },
       },
@@ -301,23 +335,24 @@ export function DaftarAnggotaView() {
         ),
         cell: ({ row }) => {
           const dateStr = row.original.insert_at || row.original.created_at;
-          if (!dateStr)
-            return <span className="text-xs text-muted-foreground">-</span>;
+          if (!dateStr) {
+            return <span className="text-[13px] text-muted-foreground">-</span>;
+          }
           try {
             return (
-              <span className="text-xs text-muted-foreground">
+              <span className="text-[13px] tabular-nums text-muted-foreground">
                 {format(new Date(dateStr), "dd MMM yyyy", { locale: localeId })}
               </span>
             );
           } catch {
-            return <span className="text-xs text-muted-foreground">-</span>;
+            return <span className="text-[13px] text-muted-foreground">-</span>;
           }
         },
       },
       {
         id: "actions",
         header: () => (
-          <div className="text-right text-xs font-semibold text-muted-foreground uppercase">
+          <div className="text-right text-xs font-medium text-muted-foreground">
             Aksi
           </div>
         ),
@@ -326,12 +361,12 @@ export function DaftarAnggotaView() {
           return (
             <div className="text-right">
               <Button
+                type="button"
                 size="sm"
-                variant="outline"
+                variant="ghost"
                 onClick={() => setSelectedAnggotaUuid(item.uuid)}
-                className="h-8 px-2.5 text-xs font-medium border-border/80 hover:bg-accent hover:text-accent-foreground"
+                className="h-8 rounded-full bg-dashboard-surface px-3.5 text-xs font-medium text-foreground/85 hover:bg-primary hover:text-primary-foreground dark:bg-muted/70 cursor-pointer transition-colors"
               >
-                <Eye className="h-3.5 w-3.5 mr-1.5 text-primary" />
                 Detail
               </Button>
             </div>
@@ -380,14 +415,7 @@ export function DaftarAnggotaView() {
   const activeSortAnnouncement = useMemo(() => {
     const active = sorting[0];
     if (!active) return "";
-    const labels: Record<string, string> = {
-      namaLengkap: "Anggota",
-      noKta: "No. KTA",
-      cabang: "Wilayah / Cabang",
-      statusKta: "Status KTA",
-      insert_at: "Terdaftar",
-    };
-    const label = labels[active.id] ?? active.id;
+    const label = COLUMN_LABELS[active.id] ?? active.id;
     const dir = active.desc ? "turun" : "naik";
     return `Tabel diurutkan berdasarkan ${label} secara ${dir}, ${anggotaList.length} baris.`;
   }, [sorting, anggotaList.length]);
@@ -402,7 +430,9 @@ export function DaftarAnggotaView() {
       cabangLabel: selectedCabangLabel,
       isSelectedOnly: true,
     });
-    toast.success(`${records.length} data anggota terpilih diekspor (${filename}).`);
+    toast.success(
+      `${records.length} data anggota terpilih diekspor (${filename}).`,
+    );
   }, [selectedRows, selectedCabangLabel]);
 
   const handleExportFilteredAll = useCallback(async () => {
@@ -443,7 +473,9 @@ export function DaftarAnggotaView() {
         cabangLabel: selectedCabangLabel,
         isSelectedOnly: false,
       });
-      toast.success(`${allRecords.length} data anggota berhasil diekspor (${filename}).`);
+      toast.success(
+        `${allRecords.length} data anggota berhasil diekspor (${filename}).`,
+      );
     } catch (err) {
       toast.error(
         err instanceof Error ? err.message : "Gagal mengekspor data anggota.",
@@ -464,7 +496,7 @@ export function DaftarAnggotaView() {
         showAction={false}
         columns={6}
         rows={6}
-        className="py-4 sm:py-6 lg:py-8 max-w-7xl mx-auto"
+        className="mx-auto w-full max-w-[1440px] py-4 sm:py-5 lg:py-6"
         label="Memuat daftar anggota…"
       />
     );
@@ -481,112 +513,120 @@ export function DaftarAnggotaView() {
 
   if (error) {
     return (
-      <div className="p-6 rounded-lg border border-red-200 bg-red-50 dark:bg-red-950/20 text-red-600">
-        <p className="font-medium">Gagal memuat data anggota.</p>
-        <p className="text-sm mt-1 text-red-500">
-          {error instanceof Error
-            ? error.message
-            : "Silakan muat ulang halaman atau coba beberapa saat lagi."}
-        </p>
-      </div>
+      <DashboardPageShell>
+        <div
+          role="alert"
+          className="rounded-2xl border border-destructive/30 bg-destructive/5 p-6 text-destructive"
+        >
+          <p className="text-sm font-semibold">Gagal memuat data anggota.</p>
+          <p className="mt-1 text-[13px] opacity-90">
+            {error instanceof Error
+              ? error.message
+              : "Silakan muat ulang halaman atau coba beberapa saat lagi."}
+          </p>
+        </div>
+      </DashboardPageShell>
     );
   }
 
   return (
-    <div className="py-4 sm:py-6 lg:py-8 max-w-7xl mx-auto space-y-4">
+    <DashboardPageShell>
       {/* Page Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-lg font-bold tracking-tight text-foreground sm:text-2xl">
-            Daftar Anggota
-          </h1>
-          <p className="mt-0.5 text-sm text-muted-foreground">
-            Kelola data seluruh anggota PIKI nasional dan pantau status
-            penerbitan KTA Digital.
-          </p>
+      <DashboardPageHeader
+        title="Daftar Anggota"
+        description={
+          <>
+            Kelola data seluruh anggota PIKI dan pantau status penerbitan KTA
+            digital
+            {pagination?.total !== undefined && (
+              <>
+                <span className="mx-2 text-border" aria-hidden="true">
+                  •
+                </span>
+                <span className="font-medium tabular-nums text-foreground/80">
+                  {pagination.total.toLocaleString("id-ID")} anggota
+                </span>
+              </>
+            )}
+          </>
+        }
+        actions={
+          <Button
+            type="button"
+            size="sm"
+            disabled={
+              isExportingAll || isLoading || (pagination?.total ?? 0) === 0
+            }
+            onClick={handleExportFilteredAll}
+            className="h-10 gap-2 rounded-full bg-primary px-4 text-[13.5px] font-medium text-primary-foreground hover:bg-primary/90 cursor-pointer"
+          >
+            {isExportingAll ? (
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <Download className="h-4 w-4" aria-hidden="true" />
+            )}
+            <span>
+              {selectedCabangLabel
+                ? `Export CSV (${selectedCabangLabel})`
+                : "Export CSV"}
+            </span>
+          </Button>
+        }
+      />
+
+      {/* Unified Elevated Table Card */}
+      <section className="overflow-hidden rounded-2xl border border-black/[0.04] bg-card dark:border-border/60">
+        {/* Toolbar inside Card Header */}
+        <div className="border-b border-border/50 px-5 py-4">
+          <DataTableToolbar
+            table={table}
+            searchPlaceholder="Cari nama, email, nomor WA..."
+            searchValue={searchTerm}
+            onSearchChange={setSearchTerm}
+            isFiltered={hasActiveFilters}
+            onResetFilters={resetAllFilters}
+            columnLabels={COLUMN_LABELS}
+          >
+            {canFilterCabang && cabangList.length > 0 && (
+              <div className="w-full sm:w-56">
+                <SearchableSelect
+                  value={selectedCabang}
+                  onValueChange={(val) => {
+                    setSelectedCabang(val);
+                    setCurrentPage(1);
+                    setRowSelection({});
+                  }}
+                  options={cabangSelectOptions}
+                  placeholder="Semua Wilayah"
+                  searchPlaceholder="Cari wilayah / cabang..."
+                  emptyMessage="Wilayah tidak ditemukan."
+                  icon={<Building2 className="size-4 text-muted-foreground" />}
+                  triggerClassName="h-10 rounded-xl border-transparent bg-dashboard-surface px-3.5 text-[13.5px] font-medium hover:bg-muted/80 dark:border-border/50 dark:bg-muted/50"
+                />
+              </div>
+            )}
+
+            <DataTableFacetedFilter
+              title="Status KTA"
+              options={statusOptions}
+              selectedValues={statusFilter}
+              onSelect={(next) => {
+                setStatusFilter(next);
+                setCurrentPage(1);
+                setRowSelection({});
+              }}
+            />
+          </DataTableToolbar>
         </div>
-
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          disabled={isExportingAll || isLoading || (pagination?.total ?? 0) === 0}
-          onClick={handleExportFilteredAll}
-          className="shrink-0 cursor-pointer self-start sm:self-auto"
-        >
-          {isExportingAll ? (
-            <Loader2 className="mr-1.5 size-4 animate-spin" aria-hidden="true" />
-          ) : (
-            <Download className="mr-1.5 size-4" aria-hidden="true" />
-          )}
-          <span>
-            {selectedCabangLabel
-              ? `Export CSV (${selectedCabangLabel})`
-              : "Export CSV"}
-          </span>
-        </Button>
-      </div>
-
-      {/* Data Table Card Wrapper */}
-      <div className="rounded-lg space-y-3 pt-1">
-        {/* Table Toolbar */}
-        <DataTableToolbar
-          table={table}
-          searchPlaceholder="Cari nama, email, nomor WA..."
-          searchValue={searchTerm}
-          onSearchChange={setSearchTerm}
-          isFiltered={
-            statusFilter.size > 0 ||
-            searchTerm.length > 0 ||
-            (canFilterCabang && selectedCabang !== "ALL")
-          }
-          onResetFilters={() => {
-            setSearchTerm("");
-            setStatusFilter(new Set());
-            setSelectedCabang("ALL");
-            setCurrentPage(1);
-            setRowSelection({});
-          }}
-        >
-          {canFilterCabang && cabangList.length > 0 && (
-            <div className="w-full sm:w-52">
-              <SearchableSelect
-                value={selectedCabang}
-                onValueChange={(val) => {
-                  setSelectedCabang(val);
-                  setCurrentPage(1);
-                  setRowSelection({});
-                }}
-                options={cabangSelectOptions}
-                placeholder="Semua Wilayah"
-                searchPlaceholder="Cari wilayah / cabang..."
-                emptyMessage="Wilayah tidak ditemukan."
-                icon={<Building2 className="size-3.5 text-muted-foreground" />}
-                triggerClassName="h-9 rounded-sm px-3 dark:bg-input/30 dark:hover:bg-input/50"
-              />
-            </div>
-          )}
-
-          <DataTableFacetedFilter
-            title="Status KTA"
-            options={statusOptions}
-            selectedValues={statusFilter}
-            onSelect={(next) => {
-              setStatusFilter(next);
-              setCurrentPage(1);
-              setRowSelection({});
-            }}
-          />
-        </DataTableToolbar>
 
         {/* Contextual Bulk Selection Bar */}
         {selectedCount > 0 && (
           <div
             role="region"
             aria-label="Aksi data terpilih"
-            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/30 bg-primary/5 px-4 py-2.5"
+            className="flex flex-wrap items-center justify-between gap-2 border-b border-primary/15 bg-primary/[0.06] px-5 py-3"
           >
-            <p className="text-xs sm:text-sm text-foreground">
+            <p className="text-[13.5px] text-foreground">
               <span className="font-mono font-semibold tabular-nums text-primary">
                 {selectedCount}
               </span>{" "}
@@ -597,9 +637,9 @@ export function DaftarAnggotaView() {
                 type="button"
                 size="sm"
                 onClick={handleExportSelected}
-                className="cursor-pointer"
+                className="h-8 gap-1.5 rounded-full bg-primary px-3.5 text-xs font-medium text-primary-foreground hover:bg-primary/90 cursor-pointer"
               >
-                <Download className="mr-1.5 size-3.5" aria-hidden="true" />
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Export Terpilih ({selectedCount})</span>
               </Button>
               <Button
@@ -607,10 +647,10 @@ export function DaftarAnggotaView() {
                 size="sm"
                 variant="ghost"
                 onClick={() => setRowSelection({})}
-                className="cursor-pointer text-muted-foreground hover:text-foreground"
+                className="h-8 rounded-full px-3 text-xs font-medium text-muted-foreground hover:bg-card hover:text-foreground cursor-pointer"
               >
-                <X className="mr-1 size-3.5" aria-hidden="true" />
-                <span>Batal Pilih</span>
+                <X className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                <span>Batal</span>
               </Button>
             </div>
           </div>
@@ -620,17 +660,20 @@ export function DaftarAnggotaView() {
           {activeSortAnnouncement}
         </div>
 
-        {/* TanStack Table Element */}
+        {/* Scrollable Semantic Table */}
         <div
           role="region"
           aria-label="Tabel daftar anggota PIKI"
           tabIndex={0}
-          className="relative rounded-xl border border-border/80 overflow-x-auto bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          className="relative overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary"
         >
-          <Table className="min-w-[760px]">
-            <TableHeader className="bg-muted/40">
+          <Table className="min-w-[820px]">
+            <TableHeader className="sticky top-0 z-10 bg-dashboard-surface/75 dark:bg-muted/40">
               {table.getHeaderGroups().map((headerGroup) => (
-                <TableRow key={headerGroup.id}>
+                <TableRow
+                  key={headerGroup.id}
+                  className="border-b border-border/50 hover:bg-transparent"
+                >
                   {headerGroup.headers.map((header) => {
                     const sorted = header.column.getIsSorted();
                     const ariaSort =
@@ -644,7 +687,7 @@ export function DaftarAnggotaView() {
                         key={header.id}
                         scope="col"
                         aria-sort={ariaSort}
-                        className="h-12 text-xs font-semibold"
+                        className="h-11 px-4 first:pl-5 last:pr-5 text-xs font-medium"
                       >
                         {header.isPlaceholder
                           ? null
@@ -662,23 +705,36 @@ export function DaftarAnggotaView() {
               {isLoading ? (
                 <SkeletonTableRows rows={6} columns={columns.length} />
               ) : anggotaList.length === 0 ? (
-                <TableRow>
+                <TableRow className="hover:bg-transparent">
                   <TableCell
                     colSpan={columns.length}
-                    className="h-48 text-center"
+                    className="h-56 text-center"
                   >
-                    <div className="flex flex-col items-center justify-center gap-2 text-muted-foreground">
-                      <div className="h-12 w-12 rounded-full bg-muted flex items-center justify-center text-xl">
-                        👥
+                    <div className="flex flex-col items-center justify-center gap-2.5 text-muted-foreground">
+                      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-dashboard-surface text-muted-foreground dark:bg-muted">
+                        <Users className="h-5 w-5" aria-hidden="true" />
                       </div>
-                      <p className="font-medium text-foreground">
-                        Tidak ada data anggota
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        {searchTerm
-                          ? "Tidak ada anggota yang cocok dengan kata kunci pencarian."
-                          : "Belum ada anggota terdaftar."}
-                      </p>
+                      <div className="space-y-1">
+                        <p className="text-sm font-semibold text-foreground">
+                          Tidak ada data anggota
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {hasActiveFilters
+                            ? "Tidak ada anggota yang cocok dengan filter atau pencarian Anda."
+                            : "Belum ada anggota terdaftar dalam cakupan wilayah ini."}
+                        </p>
+                      </div>
+                      {hasActiveFilters && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          onClick={resetAllFilters}
+                          className="mt-1 h-8 rounded-full bg-dashboard-surface px-4 text-xs font-medium text-foreground hover:bg-muted cursor-pointer"
+                        >
+                          Reset semua filter
+                        </Button>
+                      )}
                     </div>
                   </TableCell>
                 </TableRow>
@@ -687,10 +743,13 @@ export function DaftarAnggotaView() {
                   <TableRow
                     key={row.id}
                     data-state={row.getIsSelected() && "selected"}
-                    className="hover:bg-muted/50 transition-colors"
+                    className="border-b border-border/40 last:border-b-0 hover:bg-dashboard-surface/55 data-[state=selected]:bg-primary/[0.04] dark:hover:bg-muted/30 transition-colors"
                   >
                     {row.getVisibleCells().map((cell) => (
-                      <TableCell key={cell.id} className="py-2.5">
+                      <TableCell
+                        key={cell.id}
+                        className="px-4 py-3 first:pl-5 last:pr-5"
+                      >
                         {flexRender(
                           cell.column.columnDef.cell,
                           cell.getContext(),
@@ -704,21 +763,23 @@ export function DaftarAnggotaView() {
           </Table>
         </div>
 
-        {/* Pagination Controls */}
+        {/* Pagination inside Card Footer */}
         {pagination && (
-          <DataTablePagination
-            table={table}
-            totalRows={pagination.total}
-            pageSizeOptions={[10, 20, 30, 50]}
-          />
+          <div className="border-t border-border/50 px-5 py-3.5">
+            <DataTablePagination
+              table={table}
+              totalRows={pagination.total}
+              pageSizeOptions={[10, 20, 30, 50]}
+            />
+          </div>
         )}
-      </div>
+      </section>
 
-      {/* Modal Detail Anggota (Dengan Accordion Kategori Modern) */}
+      {/* Modal Detail Anggota */}
       <AnggotaDetailModal
         uuid={selectedAnggotaUuid}
         onClose={() => setSelectedAnggotaUuid(null)}
       />
-    </div>
+    </DashboardPageShell>
   );
 }

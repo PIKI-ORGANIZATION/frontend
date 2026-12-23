@@ -3,20 +3,20 @@
 import { useState, useMemo } from "react";
 import {
   Plus,
-  Filter,
   LayoutGrid,
   List,
   Layers,
-  Camera,
-  Film,
   Check,
   ChevronDown,
   AlertCircle,
   Building2,
+  RotateCcw,
+  Search,
+  X,
 } from "lucide-react";
-import { FaInstagram } from "react-icons/fa";
 import { Button } from "@/components/ui/button";
-import { SearchInput } from "@/components/ui/search-input";
+import { Input } from "@/components/ui/input";
+import { Tabs } from "@/components/ui/tabs";
 import {
   SkeletonArticleList,
   SkeletonMediaGrid,
@@ -35,6 +35,15 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
+import {
+  DashboardPageHeader,
+  DashboardPageShell,
+  DashboardTabsList,
+  DashboardTabsTrigger,
+  dashboardInputClass,
+  dashboardPrimaryButtonClass,
+  dashboardSelectTriggerClass,
+} from "@/components/dashboard/ui/dashboard-primitives";
 import { useGaleri } from "@/features/galeri/hooks/useGaleri";
 import {
   GaleriItem,
@@ -49,7 +58,6 @@ import { GaleriEditorDialog } from "./components/GaleriEditorDialog";
 import { GaleriDetailDrawer } from "./components/GaleriDetailDrawer";
 import { GaleriDeleteDialog } from "./components/GaleriDeleteDialog";
 import { AccessDeniedState } from "@/components/dashboard/AccessDeniedState";
-import { Badge } from "@/components/ui/badge";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { resolveGaleriAccess, canWriteCabangItem } from "@/lib/rbac";
 import { useCabangList } from "@/features/wilayah/hooks/useWilayah";
@@ -60,9 +68,9 @@ type FilterStatus = "ALL" | StatusPublikasi;
 
 const STATUS_FILTER_OPTIONS: { value: FilterStatus; label: string }[] = [
   { value: "ALL", label: "Semua Status" },
-  { value: "PUBLISHED", label: "Tayang (Published)" },
-  { value: "DRAFT", label: "Draf (Draft)" },
-  { value: "ARCHIVED", label: "Arsip (Archived)" },
+  { value: "PUBLISHED", label: "Tayang" },
+  { value: "DRAFT", label: "Draf" },
+  { value: "ARCHIVED", label: "Arsip" },
 ];
 
 export default function GaleriCMSPage() {
@@ -129,22 +137,18 @@ export default function GaleriCMSPage() {
   // Filtered Items
   const filteredItems = useMemo(() => {
     return items.filter((item) => {
-      // Type Filter
       if (selectedMediaType !== "ALL" && item.type !== selectedMediaType) {
         return false;
       }
-      // Kategori Filter
       if (
         selectedKategori !== "ALL" &&
         item.kategoriKegiatan !== selectedKategori
       ) {
         return false;
       }
-      // Status Filter
       if (selectedStatus !== "ALL" && item.status !== selectedStatus) {
         return false;
       }
-      // Search Filter
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
         const matchTitle = item.title.toLowerCase().includes(q);
@@ -155,6 +159,21 @@ export default function GaleriCMSPage() {
       return true;
     });
   }, [items, selectedMediaType, selectedKategori, selectedStatus, searchQuery]);
+
+  const hasActiveFilters =
+    Boolean(searchQuery.trim()) ||
+    selectedMediaType !== "ALL" ||
+    selectedKategori !== "ALL" ||
+    selectedStatus !== "ALL" ||
+    selectedCabang !== "ALL";
+
+  const handleResetFilters = () => {
+    setSearchQuery("");
+    setSelectedMediaType("ALL");
+    setSelectedKategori("ALL");
+    setSelectedStatus("ALL");
+    setSelectedCabang("ALL");
+  };
 
   // Handler: Open Add Dialog
   const handleOpenAdd = () => {
@@ -218,13 +237,11 @@ export default function GaleriCMSPage() {
     const target = items.find((i) => i.id === id);
     if (!target || !canManageItem(target)) return;
     if (target.type !== "VIDEO") {
-      toast.error(
-        "Hanya dokumentasi video yang dapat dijadikan spotlight utama.",
-      );
+      toast.error("Hanya dokumentasi video yang dapat dijadikan unggulan.");
       return;
     }
     if (target && target.status === "ARCHIVED") {
-      toast.error("Item yang diarsipkan tidak dapat dijadikan spotlight.");
+      toast.error("Item yang diarsipkan tidak dapat dijadikan unggulan.");
       return;
     }
     const updated = await toggleFeatured(id);
@@ -241,10 +258,10 @@ export default function GaleriCMSPage() {
 
   if (!isReady) {
     return (
-      <div className="mx-auto max-w-7xl space-y-6 py-4 sm:py-6 lg:py-8">
+      <DashboardPageShell>
         <SkeletonPageHeader showTabs tabCount={4} />
         <SkeletonMediaGrid count={8} label="Memuat halaman CMS Galeri…" />
-      </div>
+      </DashboardPageShell>
     );
   }
 
@@ -258,47 +275,37 @@ export default function GaleriCMSPage() {
   }
 
   return (
-    <div className="py-4 sm:py-6 lg:py-8 max-w-7xl mx-auto space-y-4">
+    <DashboardPageShell>
       {/* 1. Header Page & Actions */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-lg font-bold tracking-tight text-foreground sm:text-2xl">
-              CMS Galeri &amp; Dokumentasi Kegiatan
-            </h1>
-            {!access.canManage && (
-              <Badge variant="secondary" className="text-[11px] font-medium">
-                Mode Baca Saja
-              </Badge>
-            )}
-          </div>
-          <p className="mt-0.5 text-sm text-muted-foreground">
-            Kelola dokumentasi arsip foto kegiatan, rekaman liputan video
-            (hingga 50MB), dan postingan media sosial PIKI.
-          </p>
-        </div>
-
-        {access.canManage && (
-          <Button
-            size="sm"
-            onClick={handleOpenAdd}
-            disabled={access.isUnlinkedBranchAdmin}
-            className="shrink-0 cursor-pointer py-5 self-start sm:self-auto"
-          >
-            <Plus className="mr-1.5 size-4" />
-            <span>Tambah Dokumentasi</span>
-          </Button>
-        )}
-      </div>
+      <DashboardPageHeader
+        title="CMS Galeri & Dokumentasi Kegiatan"
+        description={`Kelola dokumentasi arsip foto kegiatan, liputan video (hingga 50 MB), dan postingan media sosial PIKI${!access.canManage ? " · Mode Baca Saja" : ""}.`}
+        actions={
+          access.canManage ? (
+            <Button
+              size="sm"
+              onClick={handleOpenAdd}
+              disabled={access.isUnlinkedBranchAdmin}
+              className={dashboardPrimaryButtonClass}
+            >
+              <Plus className="size-4" />
+              <span>Tambah Dokumentasi</span>
+            </Button>
+          ) : undefined
+        }
+      />
 
       {access.isUnlinkedBranchAdmin && (
-        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 flex items-start gap-3 text-sm text-amber-800 dark:text-amber-200">
-          <AlertCircle className="size-4 mt-0.5 shrink-0" />
+        <div
+          role="alert"
+          className="flex items-start gap-3 rounded-2xl bg-amber-500/10 px-4 py-3.5 text-sm text-amber-800 dark:text-amber-200"
+        >
+          <AlertCircle className="mt-0.5 size-4 shrink-0" />
           <div>
             <p className="font-medium">
               Akun admin wilayah belum ditautkan ke Cabang
             </p>
-            <p className="text-xs opacity-90 mt-0.5">
+            <p className="mt-0.5 text-xs opacity-90">
               Hubungi Superadmin DPP untuk menautkan akun Anda ke profil Cabang
               agar dapat menambah dan mengelola dokumentasi galeri.
             </p>
@@ -306,136 +313,71 @@ export default function GaleriCMSPage() {
         </div>
       )}
 
-      {/* 3. Toolbar: Media Type Tabs, Search, Popover Filters & View Switcher */}
-      <div className="flex flex-col gap-3 pt-2 sm:pt-3">
-        {/* Category Tabs (Segmented Control Track per StyleGuide & CMS Pengurus) */}
-        <div className="flex items-center overflow-x-auto pb-1 max-w-full">
-          <div
-            role="tablist"
-            aria-label="Filter Format Media"
-            className="inline-flex items-center gap-1 p-1 rounded-md bg-muted/60 dark:bg-muted/40 border border-border"
-          >
-            {[
-              {
-                id: "ALL" as const,
-                label: "Semua Format",
-                count: stats.total,
-                icon: Layers,
-              },
-              {
-                id: "PHOTO" as const,
-                label: "Dokumentasi Foto",
-                count: stats.photoCount,
-                icon: Camera,
-              },
-              {
-                id: "VIDEO" as const,
-                label: "Liputan Video",
-                count: stats.videoCount,
-                icon: Film,
-              },
-              {
-                id: "INSTAGRAM" as const,
-                label: "Instagram Post",
-                count: stats.instagramCount,
-                icon: FaInstagram,
-              },
-            ].map((tab) => {
-              const isSelected = selectedMediaType === tab.id;
-              const Icon = tab.icon;
+      {/* 2. Format Tabs (Sliding Pill) */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Tabs
+          value={selectedMediaType}
+          onValueChange={(value) => setSelectedMediaType(value as MediaType)}
+        >
+          <DashboardTabsList aria-label="Filter Format Media">
+            <DashboardTabsTrigger value="ALL">
+              <span>Semua Format</span>
+              <span className="font-mono text-xs tabular-nums opacity-75">
+                {stats.total}
+              </span>
+            </DashboardTabsTrigger>
+            <DashboardTabsTrigger value="PHOTO">
+              <span>Foto</span>
+              <span className="font-mono text-xs tabular-nums opacity-75">
+                {stats.photoCount}
+              </span>
+            </DashboardTabsTrigger>
+            <DashboardTabsTrigger value="VIDEO">
+              <span>Video</span>
+              <span className="font-mono text-xs tabular-nums opacity-75">
+                {stats.videoCount}
+              </span>
+            </DashboardTabsTrigger>
+            <DashboardTabsTrigger value="INSTAGRAM">
+              <span>Instagram</span>
+              <span className="font-mono text-xs tabular-nums opacity-75">
+                {stats.instagramCount}
+              </span>
+            </DashboardTabsTrigger>
+          </DashboardTabsList>
+        </Tabs>
+      </div>
 
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={isSelected}
-                  onClick={() => setSelectedMediaType(tab.id)}
-                  className={cn(
-                    "flex items-center gap-2 px-3 py-2 text-sm rounded-sm transition-all whitespace-nowrap cursor-pointer select-none",
-                    "focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-primary",
-                    isSelected
-                      ? "bg-background text-foreground font-medium shadow-2xs"
-                      : "text-muted-foreground hover:text-foreground hover:bg-background/40 font-normal border border-transparent",
-                  )}
-                >
-                  <Icon
-                    className={cn(
-                      "size-3.5 shrink-0",
-                      isSelected ? "text-primary" : "text-muted-foreground",
-                    )}
-                  />
-                  <span>{tab.label}</span>
-                  <span
-                    className={cn(
-                      "ml-0.5 px-1.5 py-0.5 shrink-0 rounded-full text-[10px] font-mono transition-colors",
-                      isSelected
-                        ? "bg-primary/10 text-primary font-semibold"
-                        : "bg-muted text-muted-foreground",
-                    )}
-                  >
-                    {tab.count}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Search, Filters & View Mode Switcher Row */}
-        <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
-          {/* Search Box - Reusable SearchInput with 100% Flexbox Items-Center */}
-          <div className="flex-1 max-w-md">
-            <SearchInput
+      {/* 3. Filter & View Mode Surface */}
+      <div className="rounded-2xl border border-black/[0.04] bg-card px-4 py-3.5 dark:border-border/60 sm:px-5">
+        <div className="flex flex-col items-stretch justify-between gap-2.5 xl:flex-row xl:items-center">
+          {/* Search Input */}
+          <div className="relative min-w-0 flex-1 xl:max-w-md">
+            <Search
+              className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground/75"
+              aria-hidden="true"
+            />
+            <Input
               placeholder="Cari dokumentasi kegiatan atau lokasi..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              onClear={() => setSearchQuery("")}
+              className={cn(dashboardInputClass, "pl-10 pr-9")}
             />
+            {searchQuery ? (
+              <button
+                type="button"
+                aria-label="Hapus pencarian"
+                onClick={() => setSearchQuery("")}
+                className="absolute top-1/2 right-2.5 flex size-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              >
+                <X className="size-3.5" />
+              </button>
+            ) : null}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 self-end lg:self-auto">
-            {/* View Mode Switcher (Tabel vs Grid) */}
-            <div
-              role="radiogroup"
-              aria-label="Mode Tampilan Data"
-              className="inline-flex items-center p-0.5 rounded-md bg-muted/60 dark:bg-muted/40 border border-border"
-            >
-              <button
-                type="button"
-                role="radio"
-                aria-checked={viewMode === "table"}
-                onClick={() => setViewMode("table")}
-                className={cn(
-                  "flex items-center gap-1.5 px-2.5 py-1.5 text-xs rounded-sm transition-all cursor-pointer select-none",
-                  viewMode === "table"
-                    ? "bg-background text-foreground font-medium shadow-2xs"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-                title="Mode Tampilan Tabel"
-              >
-                <List className="size-3.5" />
-                <span className="hidden sm:inline">Tabel</span>
-              </button>
-              <button
-                type="button"
-                role="radio"
-                aria-checked={viewMode === "grid"}
-                onClick={() => setViewMode("grid")}
-                className={cn(
-                  "flex items-center gap-1.5 px-2.5 py-1.5 text-xs rounded-sm transition-all cursor-pointer select-none",
-                  viewMode === "grid"
-                    ? "bg-background text-foreground font-medium shadow-2xs"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-                title="Mode Tampilan Grid Visual"
-              >
-                <LayoutGrid className="size-3.5" />
-                <span className="hidden sm:inline">Grid Visual</span>
-              </button>
-            </div>
-
-            {/* Filter Popover Kategori - Wajib Popover per StyleGuide */}
+          {/* Filter Controls & View Mode Switcher */}
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Filter Kategori */}
             <Popover
               open={openKategoriPopover}
               onOpenChange={setOpenKategoriPopover}
@@ -443,24 +385,25 @@ export default function GaleriCMSPage() {
               <PopoverTrigger
                 render={
                   <Button
-                    variant="outline"
+                    type="button"
+                    variant="ghost"
                     role="combobox"
                     aria-expanded={openKategoriPopover}
-                    className="justify-between min-w-[150px] font-normal cursor-pointer"
+                    className={cn(
+                      dashboardSelectTriggerClass,
+                      "min-w-[155px] cursor-pointer justify-between font-normal",
+                    )}
                   >
-                    <div className="flex items-center gap-2 truncate">
-                      <Filter className="size-3.5 text-muted-foreground shrink-0" />
-                      <span className="truncate">
-                        {selectedKategori === "ALL"
-                          ? "Semua Kegiatan"
-                          : selectedKategori}
-                      </span>
-                    </div>
+                    <span className="truncate">
+                      {selectedKategori === "ALL"
+                        ? "Semua Kegiatan"
+                        : selectedKategori}
+                    </span>
                     <ChevronDown className="ml-2 size-3.5 shrink-0 opacity-50" />
                   </Button>
                 }
               />
-              <PopoverContent className="w-64 p-0" align="end">
+              <PopoverContent className="w-64 rounded-xl p-0" align="end">
                 <Command>
                   <CommandInput placeholder="Filter kegiatan..." />
                   <CommandList>
@@ -472,7 +415,7 @@ export default function GaleriCMSPage() {
                           setSelectedKategori("ALL");
                           setOpenKategoriPopover(false);
                         }}
-                        className="cursor-pointer flex items-center justify-between"
+                        className="flex cursor-pointer items-center justify-between"
                       >
                         <span>Semua Kegiatan</span>
                         <Check
@@ -492,7 +435,7 @@ export default function GaleriCMSPage() {
                             setSelectedKategori(cat);
                             setOpenKategoriPopover(false);
                           }}
-                          className="cursor-pointer flex items-center justify-between"
+                          className="flex cursor-pointer items-center justify-between"
                         >
                           <span className="truncate">{cat}</span>
                           <Check
@@ -511,7 +454,7 @@ export default function GaleriCMSPage() {
               </PopoverContent>
             </Popover>
 
-            {/* Filter Popover Status - Wajib Popover per StyleGuide */}
+            {/* Filter Status */}
             <Popover
               open={openStatusPopover}
               onOpenChange={setOpenStatusPopover}
@@ -519,24 +462,25 @@ export default function GaleriCMSPage() {
               <PopoverTrigger
                 render={
                   <Button
-                    variant="outline"
+                    type="button"
+                    variant="ghost"
                     role="combobox"
                     aria-expanded={openStatusPopover}
-                    className="justify-between min-w-[150px] font-normal cursor-pointer"
+                    className={cn(
+                      dashboardSelectTriggerClass,
+                      "min-w-[140px] cursor-pointer justify-between font-normal",
+                    )}
                   >
-                    <div className="flex items-center gap-2 truncate">
-                      <Filter className="size-3.5 text-muted-foreground shrink-0" />
-                      <span className="truncate">
-                        {STATUS_FILTER_OPTIONS.find(
-                          (o) => o.value === selectedStatus,
-                        )?.label || "Pilih Status"}
-                      </span>
-                    </div>
+                    <span className="truncate">
+                      {STATUS_FILTER_OPTIONS.find(
+                        (o) => o.value === selectedStatus,
+                      )?.label || "Semua Status"}
+                    </span>
                     <ChevronDown className="ml-2 size-3.5 shrink-0 opacity-50" />
                   </Button>
                 }
               />
-              <PopoverContent className="w-56 p-1" align="end">
+              <PopoverContent className="w-52 rounded-xl p-1" align="end">
                 <div className="flex flex-col gap-0.5">
                   {STATUS_FILTER_OPTIONS.map((option) => {
                     const isSelected = selectedStatus === option.value;
@@ -549,10 +493,10 @@ export default function GaleriCMSPage() {
                           setOpenStatusPopover(false);
                         }}
                         className={cn(
-                          "flex items-center justify-between px-3 py-2 text-xs rounded-sm transition-colors text-left cursor-pointer",
+                          "flex cursor-pointer items-center justify-between rounded-lg px-3 py-2 text-left text-[13px] transition-colors",
                           isSelected
-                            ? "bg-primary/10 text-primary font-medium"
-                            : "hover:bg-muted text-foreground",
+                            ? "bg-primary/10 font-medium text-primary"
+                            : "text-foreground hover:bg-muted",
                         )}
                       >
                         <span>{option.label}</span>
@@ -566,7 +510,7 @@ export default function GaleriCMSPage() {
               </PopoverContent>
             </Popover>
 
-            {/* Filter Wilayah / Cabang (Khusus DPP SuperAdmin) */}
+            {/* Filter Wilayah / Cabang (DPP) */}
             {access.canSelectCabang && (
               <Popover
                 open={openCabangPopover}
@@ -575,13 +519,17 @@ export default function GaleriCMSPage() {
                 <PopoverTrigger
                   render={
                     <Button
-                      variant="outline"
+                      type="button"
+                      variant="ghost"
                       role="combobox"
                       aria-expanded={openCabangPopover}
-                      className="justify-between min-w-[170px] max-w-[230px] font-normal cursor-pointer"
+                      className={cn(
+                        dashboardSelectTriggerClass,
+                        "min-w-[165px] max-w-[220px] cursor-pointer justify-between font-normal",
+                      )}
                     >
                       <div className="flex items-center gap-2 truncate">
-                        <Building2 className="size-3.5 text-muted-foreground shrink-0" />
+                        <Building2 className="size-3.5 shrink-0 text-muted-foreground" />
                         <span className="truncate">
                           {selectedCabang === "ALL"
                             ? "Semua Wilayah"
@@ -593,7 +541,7 @@ export default function GaleriCMSPage() {
                     </Button>
                   }
                 />
-                <PopoverContent className="w-72 p-0" align="end">
+                <PopoverContent className="w-72 rounded-xl p-0" align="end">
                   <Command>
                     <CommandInput placeholder="Cari cabang / wilayah..." />
                     <CommandList>
@@ -605,7 +553,7 @@ export default function GaleriCMSPage() {
                             setSelectedCabang("ALL");
                             setOpenCabangPopover(false);
                           }}
-                          className="cursor-pointer flex items-center justify-between"
+                          className="flex cursor-pointer items-center justify-between"
                         >
                           <span>Semua Wilayah</span>
                           <Check
@@ -625,7 +573,7 @@ export default function GaleriCMSPage() {
                               setSelectedCabang(c.uuid);
                               setOpenCabangPopover(false);
                             }}
-                            className="cursor-pointer flex items-center justify-between"
+                            className="flex cursor-pointer items-center justify-between"
                           >
                             <span className="truncate">{c.namaCabang}</span>
                             <Check
@@ -644,6 +592,57 @@ export default function GaleriCMSPage() {
                 </PopoverContent>
               </Popover>
             )}
+
+            {hasActiveFilters && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={handleResetFilters}
+                className="h-10 cursor-pointer rounded-full px-3.5 text-[13px] text-muted-foreground hover:bg-dashboard-surface hover:text-foreground"
+              >
+                <RotateCcw className="mr-1.5 size-3.5" />
+                Reset
+              </Button>
+            )}
+
+            {/* View Mode Switcher */}
+            <div
+              role="group"
+              aria-label="Mode tampilan dokumentasi"
+              className="inline-flex h-10 items-center rounded-full bg-dashboard-surface p-1 dark:bg-muted/60"
+            >
+              <button
+                type="button"
+                aria-pressed={viewMode === "table"}
+                onClick={() => setViewMode("table")}
+                aria-label="Tampilan tabel"
+                title="Tampilan tabel"
+                className={cn(
+                  "flex size-8 cursor-pointer items-center justify-center rounded-full transition-colors",
+                  viewMode === "table"
+                    ? "bg-card text-foreground"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <List className="size-4" />
+              </button>
+              <button
+                type="button"
+                aria-pressed={viewMode === "grid"}
+                onClick={() => setViewMode("grid")}
+                aria-label="Tampilan grid"
+                title="Tampilan grid"
+                className={cn(
+                  "flex size-8 cursor-pointer items-center justify-center rounded-full transition-colors",
+                  viewMode === "grid"
+                    ? "bg-card text-foreground"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <LayoutGrid className="size-4" />
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -660,24 +659,40 @@ export default function GaleriCMSPage() {
             />
           )
         ) : filteredItems.length === 0 ? (
-          <div className="min-h-[40vh] flex flex-col items-center justify-center p-12 border border-dashed border-border rounded-2xl bg-card/60 text-center">
-            <div className="size-12 rounded-full bg-muted flex items-center justify-center mx-auto text-muted-foreground mb-3">
-              <Layers className="size-6 opacity-60" />
+          <div className="flex min-h-[38vh] flex-col items-center justify-center gap-2 rounded-2xl border border-black/[0.04] bg-card px-6 py-16 text-center dark:border-border/60">
+            <div className="flex size-12 items-center justify-center rounded-2xl bg-dashboard-surface text-muted-foreground/70 dark:bg-muted/60">
+              <Layers className="size-5" aria-hidden="true" />
             </div>
-            <h3 className="text-base font-semibold text-foreground">
-              Tidak Ada Dokumentasi Ditemukan
+            <h3 className="mt-1 text-sm font-semibold text-foreground">
+              Tidak ada dokumentasi ditemukan
             </h3>
-            <p className="text-xs text-muted-foreground mt-1 max-w-sm">
-              {searchQuery
-                ? "Coba sesuaikan kata kunci pencarian atau ganti filter kategori kegiatan."
+            <p className="max-w-sm text-[13px] text-muted-foreground">
+              {hasActiveFilters
+                ? "Coba sesuaikan kata kunci pencarian atau ganti filter kegiatan, status, dan wilayah."
                 : "Belum ada arsip dokumentasi media. Mulai tambahkan dokumentasi baru."}
             </p>
-            {access.canManage && !access.isUnlinkedBranchAdmin && (
-              <Button onClick={handleOpenAdd} className="mt-5 cursor-pointer">
-                <Plus className="size-4 mr-2" />
-                <span>Tambah Dokumentasi Baru</span>
-              </Button>
-            )}
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+              {hasActiveFilters && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleResetFilters}
+                  className="h-9 cursor-pointer rounded-full bg-dashboard-surface px-4 text-[13px] hover:bg-muted"
+                >
+                  Reset Filter
+                </Button>
+              )}
+              {access.canManage && !access.isUnlinkedBranchAdmin && (
+                <Button
+                  onClick={handleOpenAdd}
+                  className={dashboardPrimaryButtonClass}
+                >
+                  <Plus className="size-4" />
+                  <span>Tambah Dokumentasi</span>
+                </Button>
+              )}
+            </div>
           </div>
         ) : viewMode === "grid" ? (
           <GaleriGridView
@@ -706,7 +721,7 @@ export default function GaleriCMSPage() {
         )}
       </div>
 
-      {/* 5. Editor Dialog Modal (Add & Edit dengan Upload Video 50MB & Foto) */}
+      {/* 5. Slide-Over Editor Wizard */}
       {access.canManage && (
         <GaleriEditorDialog
           open={isEditorOpen}
@@ -718,7 +733,7 @@ export default function GaleriCMSPage() {
         />
       )}
 
-      {/* 6. Slide-over Inspector Drawer with GSAP Right Slide-Over */}
+      {/* 6. Slide-Over Detail Drawer */}
       <GaleriDetailDrawer
         item={inspectingItem}
         allItems={filteredItems}
@@ -749,6 +764,6 @@ export default function GaleriCMSPage() {
           }}
         />
       )}
-    </div>
+    </DashboardPageShell>
   );
 }

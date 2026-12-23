@@ -14,7 +14,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Loader2 } from "lucide-react";
-import { DpcItem, DpcFormValues, MasterProvinsi } from "@/features/wilayah/types";
+import {
+  DpcItem,
+  DpcFormValues,
+  MasterProvinsi,
+} from "@/features/wilayah/types";
 import { useMasterKabupaten } from "@/features/wilayah/hooks/useWilayah";
 
 interface DpcEditorDialogProps {
@@ -43,6 +47,11 @@ const STATUS_KEPENGURUSAN_OPTIONS = [
   { value: "Formatur", label: "Formatur" },
 ];
 
+const SELECT_TRIGGER_CLASS =
+  "h-10 rounded-xl border-transparent bg-dashboard-surface px-3.5 text-[13.5px] dark:border-border/50 dark:bg-muted/50";
+const INPUT_CLASS =
+  "h-10 rounded-xl border-transparent bg-dashboard-surface px-3.5 text-[13.5px] focus-visible:border-primary/40 focus-visible:bg-card focus-visible:ring-0 dark:border-border/50 dark:bg-muted/50";
+
 function DpcFormInner({
   dpc,
   masterProvinsi,
@@ -53,14 +62,12 @@ function DpcFormInner({
 }: DpcFormInnerProps) {
   const isEditing = Boolean(dpc);
 
-  // Urutkan provinsi berdasarkan kode terkecil
   const sortedProvinsi = useMemo(() => {
     return [...masterProvinsi].sort(
-      (a, b) => Number(a.kode_provinsi) - Number(b.kode_provinsi)
+      (a, b) => Number(a.kode_provinsi) - Number(b.kode_provinsi),
     );
   }, [masterProvinsi]);
 
-  // Default provinsi diatur berdasarkan kode provinsi terkecil
   const [selectedProvinsi, setSelectedProvinsi] = useState<string>(
     dpc?.kode_provinsi || sortedProvinsi[0]?.kode_provinsi || "",
   );
@@ -68,7 +75,9 @@ function DpcFormInner({
     dpc?.kode_kabupaten || "",
   );
   const [pengurus, setPengurus] = useState<string>(dpc?.pengurus || "");
-  const [noHandphone, setNoHandphone] = useState<string>(dpc?.no_handphone || "");
+  const [noHandphone, setNoHandphone] = useState<string>(
+    dpc?.no_handphone || "",
+  );
   const [keterangan, setKeterangan] = useState<string>(
     dpc?.keterangan || "Definitif",
   );
@@ -79,7 +88,6 @@ function DpcFormInner({
   const { data: kabupatenList = [], isLoading: isLoadingKab } =
     useMasterKabupaten(isEditing ? null : selectedProvinsi || null);
 
-  // Filter kabupaten yang belum terdaftar di DPC, urutkan berdasarkan kode terkecil
   const availableKabupaten = useMemo(() => {
     return kabupatenList
       .filter(
@@ -90,7 +98,6 @@ function DpcFormInner({
       .sort((a, b) => Number(a.kode_kabupaten) - Number(b.kode_kabupaten));
   }, [kabupatenList, existingDpcCodes, isEditing, dpc?.kode_kabupaten]);
 
-  // Pilihan provinsi: hanya nama provinsi (tanpa kode provinsi)
   const provinsiOptions = useMemo(() => {
     return sortedProvinsi.map((p) => ({
       value: p.kode_provinsi,
@@ -99,7 +106,6 @@ function DpcFormInner({
     }));
   }, [sortedProvinsi]);
 
-  // Pilihan kabupaten: hanya nama kabupaten (tanpa kode kabupaten)
   const kabupatenOptions = useMemo(() => {
     return availableKabupaten.map((k) => ({
       value: k.kode_kabupaten,
@@ -111,7 +117,6 @@ function DpcFormInner({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    // Saat mode edit, jangan kirim kode_kabupaten agar lolos validasi .strict() backend untuk Admin DPC
     if (isEditing) {
       await onSave({
         pengurus: pengurus.trim(),
@@ -134,17 +139,21 @@ function DpcFormInner({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5 py-2">
+    <form noValidate onSubmit={handleSubmit} className="space-y-4 pt-2">
       {/* 1. Pilih Provinsi Induk */}
       <div className="space-y-2">
-        <Label htmlFor="dpc-provinsi" className="text-sm font-medium text-foreground">
-          Provinsi Induk {!isEditing && <span className="text-destructive">*</span>}
+        <Label
+          htmlFor="dpc-provinsi"
+          className="text-[13px] font-medium text-foreground"
+        >
+          Provinsi Induk{" "}
+          {!isEditing && <span className="text-destructive">*</span>}
         </Label>
         {isEditing ? (
           <Input
             value={dpc?.dpd || "Provinsi"}
             disabled
-            className="h-10 text-sm bg-muted text-muted-foreground font-medium"
+            className="h-10 rounded-xl bg-dashboard-surface text-[13.5px] font-medium text-muted-foreground dark:bg-muted/40"
           />
         ) : (
           <SearchableSelect
@@ -158,24 +167,30 @@ function DpcFormInner({
             placeholder="Pilih provinsi induk..."
             searchPlaceholder="Cari provinsi..."
             emptyMessage="Provinsi tidak ditemukan"
+            triggerClassName={SELECT_TRIGGER_CLASS}
           />
         )}
       </div>
 
       {/* 2. Pilih Kabupaten/Kota */}
       <div className="space-y-2">
-        <Label htmlFor="kabupaten" className="text-sm font-medium text-foreground">
-          Kabupaten / Kota (DPC) {!isEditing && <span className="text-destructive">*</span>}
+        <Label
+          htmlFor="kabupaten"
+          className="text-[13px] font-medium text-foreground"
+        >
+          Kabupaten / Kota (DPC){" "}
+          {!isEditing && <span className="text-destructive">*</span>}
         </Label>
         {isEditing ? (
           <div className="space-y-1.5">
             <Input
               value={`DPC ${dpc?.dpc}`}
               disabled
-              className="h-10 text-sm bg-muted text-muted-foreground font-medium"
+              className="h-10 rounded-xl bg-dashboard-surface text-[13.5px] font-medium text-muted-foreground dark:bg-muted/40"
             />
             <p className="text-xs text-muted-foreground">
-              Wilayah kabupaten/kota terkunci. Anda dapat memperbarui data ketua, kontak, status, dan nomor SK.
+              Wilayah kabupaten/kota terkunci. Anda dapat memperbarui data
+              ketua, kontak, status, dan nomor SK.
             </p>
           </div>
         ) : (
@@ -188,8 +203,8 @@ function DpcFormInner({
               !selectedProvinsi
                 ? "Pilih provinsi terlebih dahulu"
                 : isLoadingKab
-                ? "Memuat kabupaten/kota..."
-                : "Pilih kabupaten/kota..."
+                  ? "Memuat kabupaten/kota..."
+                  : "Pilih kabupaten/kota..."
             }
             searchPlaceholder="Cari kabupaten / kota..."
             emptyMessage={
@@ -198,13 +213,17 @@ function DpcFormInner({
                 : "Kabupaten/kota tidak ditemukan"
             }
             disabled={!selectedProvinsi || isLoadingKab}
+            triggerClassName={SELECT_TRIGGER_CLASS}
           />
         )}
       </div>
 
       {/* 3. Pengurus / Ketua */}
       <div className="space-y-2">
-        <Label htmlFor="dpc-pengurus" className="text-sm font-medium text-foreground">
+        <Label
+          htmlFor="dpc-pengurus"
+          className="text-[13px] font-medium text-foreground"
+        >
           Ketua / Penanggung Jawab
         </Label>
         <Input
@@ -212,28 +231,36 @@ function DpcFormInner({
           placeholder="Contoh: Pnt. Nama Lengkap, S.Sos"
           value={pengurus}
           onChange={(e) => setPengurus(e.target.value)}
-          className="h-10 text-sm"
+          className={INPUT_CLASS}
         />
       </div>
 
       {/* 4. Kontak Telepon / WhatsApp */}
       <div className="space-y-2">
-        <Label htmlFor="dpc-noHandphone" className="text-sm font-medium text-foreground">
+        <Label
+          htmlFor="dpc-noHandphone"
+          className="text-[13px] font-medium text-foreground"
+        >
           No. Handphone / WhatsApp
         </Label>
         <Input
           id="dpc-noHandphone"
+          type="tel"
+          inputMode="tel"
           placeholder="Contoh: 08123456789"
           value={noHandphone}
           onChange={(e) => setNoHandphone(e.target.value)}
-          className="h-10 text-sm"
+          className={INPUT_CLASS}
         />
       </div>
 
       {/* 5. Status Kepengurusan & Nomor SK */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="space-y-2">
-          <Label htmlFor="dpc-keterangan" className="text-sm font-medium text-foreground">
+          <Label
+            htmlFor="dpc-keterangan"
+            className="text-[13px] font-medium text-foreground"
+          >
             Status Kepengurusan
           </Label>
           <SearchableSelect
@@ -243,11 +270,15 @@ function DpcFormInner({
             options={STATUS_KEPENGURUSAN_OPTIONS}
             placeholder="Pilih status..."
             searchPlaceholder="Cari status..."
+            triggerClassName={SELECT_TRIGGER_CLASS}
           />
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="dpc-penerbitanSk" className="text-sm font-medium text-foreground">
+          <Label
+            htmlFor="dpc-penerbitanSk"
+            className="text-[13px] font-medium text-foreground"
+          >
             Nomor SK
           </Label>
           <Input
@@ -255,28 +286,31 @@ function DpcFormInner({
             placeholder="SK-012/DPD-JB/2024"
             value={penerbitanSk}
             onChange={(e) => setPenerbitanSk(e.target.value)}
-            className="h-10 text-sm"
+            className={INPUT_CLASS}
           />
         </div>
       </div>
 
-      <DialogFooter className="pt-3 gap-2">
+      <DialogFooter className="gap-2 pt-3 sm:gap-2">
         <Button
           type="button"
-          variant="outline"
+          variant="ghost"
           onClick={onCancel}
           disabled={isSubmitting}
-          className="h-10 px-4 text-sm"
+          className="h-10 rounded-full bg-dashboard-surface px-4 text-[13.5px] font-medium text-foreground hover:bg-muted dark:bg-muted/70 cursor-pointer"
         >
           Batal
         </Button>
         <Button
           type="submit"
           disabled={isSubmitting || (!isEditing && !kodeKabupaten)}
-          className="h-10 px-5 text-sm font-medium"
+          aria-busy={isSubmitting}
+          className="h-10 gap-1.5 rounded-full bg-primary px-5 text-[13.5px] font-medium text-primary-foreground hover:bg-primary/90 cursor-pointer"
         >
-          {isSubmitting && <Loader2 className="w-4 h-4 animate-spin mr-2" />}
-          {isEditing ? "Simpan Perubahan" : "Tambah DPC"}
+          {isSubmitting && (
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          )}
+          <span>{isEditing ? "Simpan Perubahan" : "Tambah DPC"}</span>
         </Button>
       </DialogFooter>
     </form>
@@ -294,12 +328,14 @@ export function DpcEditorDialog({
 }: DpcEditorDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg p-6">
+      <DialogContent className="sm:max-w-lg rounded-2xl p-6">
         <DialogHeader>
-          <DialogTitle className="text-lg font-bold">
-            {dpc ? `Edit Data: DPC ${dpc.dpc}` : "Tambah Dewan Pimpinan Cabang (DPC)"}
+          <DialogTitle className="text-base font-semibold">
+            {dpc
+              ? `Edit Data: DPC ${dpc.dpc}`
+              : "Tambah Dewan Pimpinan Cabang (DPC)"}
           </DialogTitle>
-          <DialogDescription className="text-sm text-muted-foreground">
+          <DialogDescription className="text-[13px] text-muted-foreground">
             {dpc
               ? "Perbarui data pengurus, kontak, atau nomor SK DPC terkait."
               : "Bentuk kepengurusan DPC tingkat kabupaten/kota baru di bawah provinsi induk."}

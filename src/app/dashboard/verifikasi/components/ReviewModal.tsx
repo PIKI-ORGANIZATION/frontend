@@ -1,21 +1,26 @@
+"use client";
+
 import React, { useState } from "react";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
-import { Badge } from "@/components/ui/badge";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
-import { Loader2, Eye, Check, AlertCircle, FileText, ExternalLink } from "lucide-react";
-import { RegistrasiItem } from "@/hooks/api/useVerifikasi";
+  Loader2,
+  Check,
+  AlertCircle,
+  FileText,
+  ExternalLink,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  DashboardDetailSheet,
+  DetailField,
+  DetailSection,
+  StatusDotPill,
+  type StatusPillTone,
+} from "@/components/dashboard/ui/dashboard-sheet";
+import { RegistrasiItem } from "@/hooks/api/useVerifikasi";
 import { format } from "date-fns";
 import { id as localeId } from "date-fns/locale";
-import { cn } from "@/lib/utils";
 
 interface ReviewModalProps {
   isOpen: boolean;
@@ -25,6 +30,56 @@ interface ReviewModalProps {
   processingId: string | null;
   onApprove: (id: string) => void;
   onReject: (id: string, reason: string) => void;
+}
+
+function getVerificationStatusMeta(status: string): {
+  label: string;
+  tone: StatusPillTone;
+} {
+  if (status.startsWith("PENDING") || status === "BYPASSED_TO_DPD") {
+    const label =
+      status === "PENDING_VERIFIKASI_DPC"
+        ? "Menunggu Verifikasi DPC"
+        : status === "PENDING_VERIFIKASI_DPD"
+          ? "Menunggu Verifikasi DPD"
+          : status === "BYPASSED_TO_DPD"
+            ? "Eskalasi ke DPD"
+            : status === "PENDING_VERIFIKASI_DPP"
+              ? "Menunggu Verifikasi DPP"
+              : "Menunggu Verifikasi";
+    return { label, tone: "warning" };
+  }
+
+  if (status.startsWith("APPROVED")) {
+    const label =
+      status === "APPROVED_DPC"
+        ? "Disetujui DPC"
+        : status === "APPROVED_DPD"
+          ? "Disetujui DPD"
+          : status === "APPROVED_DPP"
+            ? "Disetujui DPP (KTA Aktif)"
+            : "Disetujui";
+    const tone: StatusPillTone =
+      status === "APPROVED_DPP" ? "positive" : "info";
+    return { label, tone };
+  }
+
+  if (status === "REJECTED") {
+    return { label: "Pendaftaran Ditolak", tone: "danger" };
+  }
+
+  return { label: status.replace(/_/g, " ") || "-", tone: "neutral" };
+}
+
+function formatDateTime(dateStr?: string | null) {
+  if (!dateStr) return "-";
+  try {
+    return format(new Date(dateStr), "dd MMMM yyyy, HH:mm", {
+      locale: localeId,
+    });
+  } catch {
+    return dateStr;
+  }
 }
 
 export function ReviewModal({
@@ -45,375 +100,312 @@ export function ReviewModal({
       setTimeout(() => {
         setIsRejecting(false);
         setRejectReason("");
-      }, 300);
+      }, 250);
     }
   };
 
   const status = selectedItem?.statusVerifikasi || "";
   const isPendingVerifikasi =
     status.startsWith("PENDING") || status === "BYPASSED_TO_DPD";
+  const isCurrentPending = Boolean(
+    isPending && selectedItem && processingId === selectedItem.id,
+  );
+  const statusMeta = getVerificationStatusMeta(status);
 
-  const renderStatusBadge = () => {
-    if (status.startsWith("PENDING") || status === "BYPASSED_TO_DPD") {
-      const label =
-        status === "PENDING_VERIFIKASI_DPC"
-          ? "Menunggu Verifikasi DPC"
-          : status === "PENDING_VERIFIKASI_DPD"
-          ? "Menunggu Verifikasi DPD"
-          : status === "BYPASSED_TO_DPD"
-          ? "Eskalasi Otomatis ke DPD"
-          : status === "PENDING_VERIFIKASI_DPP"
-          ? "Menunggu Verifikasi DPP"
-          : "Menunggu Verifikasi";
+  const initials = selectedItem?.namaLengkap
+    ? selectedItem.namaLengkap
+        .split(" ")
+        .map((n) => n[0])
+        .slice(0, 2)
+        .join("")
+        .toUpperCase()
+    : "?";
 
-      return (
-        <Badge
-          variant="secondary"
-          className="bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20 font-medium mt-1 inline-flex items-center gap-1.5"
+  const footerActions = !isPendingVerifikasi ? (
+    <div className="flex justify-end">
+      <Button
+        type="button"
+        variant="ghost"
+        onClick={() => handleOpenChange(false)}
+        className="h-10 rounded-full bg-dashboard-surface px-5 text-[13.5px] font-medium text-foreground hover:bg-muted dark:bg-muted/70 cursor-pointer"
+      >
+        Tutup
+      </Button>
+    </div>
+  ) : !isRejecting ? (
+    <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <Button
+        type="button"
+        variant="ghost"
+        disabled={isCurrentPending}
+        onClick={() => setIsRejecting(true)}
+        className="h-10 rounded-full px-4 text-[13.5px] font-medium text-rose-600 hover:bg-rose-500/10 hover:text-rose-700 dark:text-rose-400 cursor-pointer"
+      >
+        Tolak Pendaftaran
+      </Button>
+      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={() => handleOpenChange(false)}
+          className="h-10 rounded-full bg-dashboard-surface px-4 text-[13.5px] font-medium text-foreground hover:bg-muted dark:bg-muted/70 cursor-pointer"
         >
-          <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />
-          {label}
-        </Badge>
-      );
-    }
-
-    if (status.startsWith("APPROVED")) {
-      const label =
-        status === "APPROVED_DPC"
-          ? "Disetujui DPC"
-          : status === "APPROVED_DPD"
-          ? "Disetujui DPD"
-          : status === "APPROVED_DPP"
-          ? "Disetujui DPP (KTA Aktif)"
-          : "Telah Disetujui";
-
-      return (
-        <Badge
-          variant="secondary"
-          className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 font-medium mt-1 inline-flex items-center gap-1.5"
+          Batal
+        </Button>
+        <Button
+          type="button"
+          disabled={isCurrentPending}
+          onClick={() => {
+            if (selectedItem) {
+              onApprove(selectedItem.id);
+              handleOpenChange(false);
+            }
+          }}
+          className="h-10 gap-1.5 rounded-full bg-primary px-5 text-[13.5px] font-medium text-primary-foreground hover:bg-primary/90 cursor-pointer"
         >
-          <Check className="h-3 w-3" />
-          {label}
-        </Badge>
-      );
-    }
-
-    if (status === "REJECTED") {
-      return (
-        <Badge
-          variant="secondary"
-          className="bg-rose-500/10 text-rose-700 dark:text-rose-400 border border-rose-500/20 font-medium mt-1 inline-flex items-center gap-1.5"
-        >
-          <AlertCircle className="h-3 w-3" />
-          Pendaftaran Ditolak
-        </Badge>
-      );
-    }
-
-    return (
-      <Badge variant="outline" className="font-medium mt-1">
-        {status.replace(/_/g, " ")}
-      </Badge>
-    );
-  };
-
-  const formatDate = (dateStr?: string | null) => {
-    if (!dateStr) return "-";
-    try {
-      return format(new Date(dateStr), "dd MMMM yyyy HH:mm", {
-        locale: localeId,
-      });
-    } catch {
-      return dateStr;
-    }
-  };
+          {isCurrentPending ? (
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          ) : (
+            <Check className="h-4 w-4" aria-hidden="true" />
+          )}
+          <span>Setujui Pendaftar</span>
+        </Button>
+      </div>
+    </div>
+  ) : (
+    <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+      <Button
+        type="button"
+        variant="ghost"
+        onClick={() => setIsRejecting(false)}
+        disabled={isCurrentPending}
+        className="h-10 rounded-full bg-dashboard-surface px-4 text-[13.5px] font-medium text-foreground hover:bg-muted dark:bg-muted/70 cursor-pointer"
+      >
+        Kembali
+      </Button>
+      <Button
+        type="button"
+        variant="destructive"
+        disabled={isCurrentPending || !rejectReason.trim()}
+        onClick={() => {
+          if (selectedItem) {
+            onReject(selectedItem.id, rejectReason.trim());
+          }
+        }}
+        className="h-10 gap-1.5 rounded-full px-5 text-[13.5px] font-medium cursor-pointer"
+      >
+        {isCurrentPending && (
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+        )}
+        <span>Konfirmasi Tolak</span>
+      </Button>
+    </div>
+  );
 
   return (
-    <Dialog open={isOpen} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="text-lg font-semibold">
-            Detail Informasi Pendaftar
-          </DialogTitle>
-          <DialogDescription className="text-sm text-muted-foreground">
-            {isPendingVerifikasi
-              ? "Tinjau data calon anggota sebelum memberikan keputusan persetujuan."
-              : "Riwayat data lengkap pendaftaran keanggotaan."}
-          </DialogDescription>
-        </DialogHeader>
-
-        {selectedItem && (
-          <div className="flex flex-col gap-4 py-2">
-            {/* Header info pendaftar */}
-            <div className="flex items-center gap-3.5">
-              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary text-xl font-bold uppercase border border-primary/20">
-                {selectedItem.namaLengkap.charAt(0)}
-              </span>
-              <div className="flex flex-col min-w-0">
-                <h3 className="font-semibold text-base sm:text-lg text-foreground truncate">
-                  {selectedItem.namaLengkap}
-                </h3>
-                {renderStatusBadge()}
-              </div>
+    <DashboardDetailSheet
+      open={isOpen}
+      onOpenChange={handleOpenChange}
+      size="md"
+      title="Detail Informasi Pendaftar"
+      description={
+        isPendingVerifikasi
+          ? "Tinjau data dan dokumen calon anggota sebelum memberikan keputusan persetujuan."
+          : "Riwayat data lengkap pendaftaran keanggotaan."
+      }
+      headerExtra={
+        selectedItem ? (
+          <div className="flex items-center gap-3.5 rounded-2xl bg-dashboard-surface/80 p-3.5 dark:bg-muted/40">
+            <span
+              aria-hidden="true"
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-card text-base font-semibold text-foreground/85 border border-black/[0.04] dark:border-border/50"
+            >
+              {initials}
+            </span>
+            <div className="min-w-0 space-y-1">
+              <p className="truncate text-[15px] font-semibold text-foreground">
+                {selectedItem.namaLengkap}
+              </p>
+              <StatusDotPill label={statusMeta.label} tone={statusMeta.tone} />
             </div>
-
-            <Separator />
-
-            {/* Grid detail */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-              <div className="flex flex-col">
-                <span className="text-xs text-muted-foreground font-medium">Email</span>
-                <span className="font-medium text-foreground break-all mt-0.5">
-                  {selectedItem.email}
-                </span>
-              </div>
-              <div className="flex flex-col">
-                <span className="text-xs text-muted-foreground font-medium">No. WhatsApp</span>
-                <span className="font-medium text-foreground mt-0.5">
-                  {selectedItem.noWa}
-                </span>
-              </div>
-              <div className="flex flex-col">
-                <span className="text-xs text-muted-foreground font-medium">Tingkat Cabang (DPC)</span>
-                <span className="font-medium text-foreground mt-0.5">
-                  {selectedItem.dpc
+          </div>
+        ) : undefined
+      }
+      footer={footerActions}
+    >
+      {selectedItem && (
+        <div className="space-y-6">
+          {/* 1. Data Pendaftaran & Wilayah */}
+          <DetailSection title="Informasi Pendaftaran">
+            <dl className="grid grid-cols-1 gap-x-5 gap-y-4 sm:grid-cols-2">
+              <DetailField label="Email" value={selectedItem.email} />
+              <DetailField
+                label="No. WhatsApp"
+                value={selectedItem.noWa}
+                mono
+              />
+              <DetailField
+                label="Tingkat Cabang (DPC)"
+                value={
+                  selectedItem.dpc
                     ? `DPC ${selectedItem.dpc}`
-                    : selectedItem.cabang?.namaCabang || "-"}
-                </span>
-              </div>
-              <div className="flex flex-col">
-                <span className="text-xs text-muted-foreground font-medium">Tingkat Daerah (DPD)</span>
-                <span className="font-medium text-foreground mt-0.5">
-                  {selectedItem.dpd
+                    : selectedItem.cabang?.namaCabang || "-"
+                }
+              />
+              <DetailField
+                label="Tingkat Daerah (DPD)"
+                value={
+                  selectedItem.dpd
                     ? `DPD ${selectedItem.dpd}`
-                    : selectedItem.cabang?.provinsi || selectedItem.dpp || "-"}
-                </span>
-              </div>
-              <div className="flex flex-col">
-                <span className="text-xs text-muted-foreground font-medium">Tanggal Mendaftar</span>
-                <span className="font-medium text-foreground mt-0.5">
-                  {formatDate(selectedItem.created_at)}
-                </span>
-              </div>
+                    : selectedItem.cabang?.provinsi || selectedItem.dpp || "-"
+                }
+              />
+              <DetailField
+                label="Tanggal Mendaftar"
+                value={formatDateTime(selectedItem.created_at)}
+                mono
+              />
               {selectedItem.tglVerifikasi && (
-                <div className="flex flex-col">
-                  <span className="text-xs text-muted-foreground font-medium">Tanggal Verifikasi</span>
-                  <span className="font-medium text-foreground mt-0.5">
-                    {formatDate(selectedItem.tglVerifikasi)}
-                  </span>
+                <DetailField
+                  label="Tanggal Verifikasi"
+                  value={formatDateTime(selectedItem.tglVerifikasi)}
+                  mono
+                />
+              )}
+            </dl>
+          </DetailSection>
+
+          {/* 2. Catatan Verifikasi / Alasan Penolakan */}
+          {selectedItem.catatanVerifikasi && (
+            <section
+              className={
+                status === "REJECTED"
+                  ? "rounded-2xl border border-rose-500/25 bg-rose-500/[0.06] p-4 space-y-1.5"
+                  : "rounded-2xl bg-dashboard-surface/75 p-4 space-y-1.5 dark:bg-muted/35"
+              }
+            >
+              <div className="flex items-center gap-2 text-xs font-semibold">
+                {status === "REJECTED" ? (
+                  <AlertCircle
+                    className="h-4 w-4 text-rose-600 dark:text-rose-400 shrink-0"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <FileText
+                    className="h-4 w-4 text-primary shrink-0"
+                    aria-hidden="true"
+                  />
+                )}
+                <span
+                  className={
+                    status === "REJECTED"
+                      ? "text-rose-700 dark:text-rose-300"
+                      : "text-foreground"
+                  }
+                >
+                  {status === "REJECTED"
+                    ? "Alasan Penolakan"
+                    : "Catatan Verifikasi"}
+                </span>
+              </div>
+              <p className="text-[13px] text-muted-foreground leading-relaxed pl-6">
+                {selectedItem.catatanVerifikasi}
+              </p>
+            </section>
+          )}
+
+          {/* 3. Lampiran Dokumen */}
+          <DetailSection title="Lampiran Dokumen">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {selectedItem.fileKtpUrl ? (
+                <div className="flex items-center justify-between gap-2 rounded-xl bg-card p-3.5 border border-black/[0.04] dark:border-border/50">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-dashboard-surface text-primary dark:bg-muted">
+                      <FileText className="h-4 w-4" aria-hidden="true" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="truncate text-[13.5px] font-medium text-foreground">
+                        Dokumen KTP
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        Identitas resmi
+                      </p>
+                    </div>
+                  </div>
+                  <a
+                    href={selectedItem.fileKtpUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-dashboard-surface px-3 text-xs font-medium text-foreground transition-colors hover:bg-primary hover:text-primary-foreground dark:bg-muted"
+                  >
+                    <span>Lihat</span>
+                    <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                  </a>
+                </div>
+              ) : (
+                <div className="flex items-center justify-center rounded-xl border border-dashed border-border/70 p-4 text-center text-xs text-muted-foreground">
+                  Dokumen KTP tidak tersedia
+                </div>
+              )}
+
+              {selectedItem.buktiBayarUrl ? (
+                <div className="flex items-center justify-between gap-2 rounded-xl bg-card p-3.5 border border-black/[0.04] dark:border-border/50">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-dashboard-surface text-emerald-600 dark:bg-muted dark:text-emerald-400">
+                      <FileText className="h-4 w-4" aria-hidden="true" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="truncate text-[13.5px] font-medium text-foreground">
+                        Bukti Bayar
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        Iuran KTA
+                      </p>
+                    </div>
+                  </div>
+                  <a
+                    href={selectedItem.buktiBayarUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-dashboard-surface px-3 text-xs font-medium text-foreground transition-colors hover:bg-primary hover:text-primary-foreground dark:bg-muted"
+                  >
+                    <span>Lihat</span>
+                    <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                  </a>
+                </div>
+              ) : (
+                <div className="flex items-center justify-center rounded-xl border border-dashed border-border/70 p-4 text-center text-xs text-muted-foreground">
+                  Bukti bayar tidak dilampirkan
                 </div>
               )}
             </div>
+          </DetailSection>
 
-            {/* Catatan Verifikasi / Alasan Tolak jika ada */}
-            {selectedItem.catatanVerifikasi && (
-              <div
-                className={`rounded-lg border p-3.5 text-sm space-y-1 ${
-                  status === "REJECTED"
-                    ? "bg-rose-50/50 dark:bg-rose-950/20 border-rose-200 dark:border-rose-900/50"
-                    : "bg-muted/40 border-border"
-                }`}
-              >
-                <div className="flex items-center gap-1.5 font-medium">
-                  {status === "REJECTED" ? (
-                    <AlertCircle className="h-4 w-4 text-rose-600 dark:text-rose-400 shrink-0" />
-                  ) : (
-                    <FileText className="h-4 w-4 text-primary shrink-0" />
-                  )}
-                  <span
-                    className={
-                      status === "REJECTED"
-                        ? "text-rose-800 dark:text-rose-300 font-semibold"
-                        : "text-foreground font-semibold"
-                    }
-                  >
-                    {status === "REJECTED"
-                      ? "Alasan Penolakan:"
-                      : "Catatan Verifikasi:"}
-                  </span>
-                </div>
-                <p className="text-muted-foreground leading-relaxed text-xs sm:text-sm pl-5.5">
-                  {selectedItem.catatanVerifikasi}
-                </p>
+          {/* 4. Form Alasan Penolakan (muncul saat tombol Tolak diklik) */}
+          {isRejecting && (
+            <section className="space-y-2.5 rounded-2xl border border-rose-500/30 bg-rose-500/[0.05] p-4">
+              <div className="flex items-center gap-2 text-rose-700 dark:text-rose-400">
+                <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <Label htmlFor="reject-reason" className="text-[13.5px] font-semibold">
+                  Alasan Penolakan Pendaftaran
+                </Label>
               </div>
-            )}
-
-            {/* Dokumen Lampiran */}
-            <div className="space-y-3 pt-1">
-              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
-                Lampiran Dokumen
-              </span>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {selectedItem.fileKtpUrl ? (
-                  <div className="flex items-center justify-between p-3 rounded-lg border border-border bg-card">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="h-8 w-8 rounded bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                        <FileText className="h-4 w-4" />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium text-foreground truncate">
-                          Dokumen KTP
-                        </p>
-                        <p className="text-xs text-muted-foreground">Identitas Resmi</p>
-                      </div>
-                    </div>
-                    <a
-                      href={selectedItem.fileKtpUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className={cn(
-                        buttonVariants({ variant: "ghost", size: "sm" }),
-                        "h-8 px-2.5 text-xs text-primary hover:text-primary gap-1",
-                      )}
-                    >
-                      <Eye className="h-3.5 w-3.5" />
-                      Lihat
-                      <ExternalLink className="h-3 w-3 ml-0.5 opacity-70" />
-                    </a>
-                  </div>
-                ) : (
-                  <div className="p-3 rounded-lg border border-dashed border-border text-center text-xs text-muted-foreground">
-                    Dokumen KTP tidak tersedia
-                  </div>
-                )}
-
-                {selectedItem.buktiBayarUrl ? (
-                  <div className="flex items-center justify-between p-3 rounded-lg border border-border bg-card">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="h-8 w-8 rounded bg-emerald-500/10 text-emerald-600 flex items-center justify-center shrink-0">
-                        <FileText className="h-4 w-4" />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium text-foreground truncate">
-                          Bukti Bayar
-                        </p>
-                        <p className="text-xs text-muted-foreground">Iuran KTA</p>
-                      </div>
-                    </div>
-                    <a
-                      href={selectedItem.buktiBayarUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className={cn(
-                        buttonVariants({ variant: "ghost", size: "sm" }),
-                        "h-8 px-2.5 text-xs text-primary hover:text-primary gap-1",
-                      )}
-                    >
-                      <Eye className="h-3.5 w-3.5" />
-                      Lihat
-                      <ExternalLink className="h-3 w-3 ml-0.5 opacity-70" />
-                    </a>
-                  </div>
-                ) : (
-                  <div className="p-3 rounded-lg border border-dashed border-border text-center text-xs text-muted-foreground">
-                    Bukti bayar tidak dilampirkan
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Input Alasan Penolakan */}
-        {isRejecting && (
-          <div className="flex flex-col gap-2 py-3 border-t border-border mt-1">
-            <div className="flex items-center gap-2 text-rose-600 dark:text-rose-400">
-              <AlertCircle className="w-4 h-4 shrink-0" />
-              <Label htmlFor="reason" className="font-semibold text-sm">
-                Alasan Penolakan Pendaftaran
-              </Label>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Alasan ini akan dicatat dalam riwayat dan dikirimkan sebagai notifikasi kepada calon anggota.
-            </p>
-            <Textarea
-              id="reason"
-              placeholder="Contoh: Foto KTP tidak terbaca jelas atau buram, silakan daftar kembali dengan melampirkan foto KTP yang terang."
-              value={rejectReason}
-              onChange={(e) => setRejectReason(e.target.value)}
-              className="min-h-[90px] text-sm resize-none focus-visible:ring-rose-500"
-            />
-          </div>
-        )}
-
-        {/* Tombol Aksi */}
-        <div className="flex flex-col-reverse sm:flex-row gap-2 justify-end pt-3 border-t border-border mt-2">
-          {!isPendingVerifikasi ? (
-            <Button
-              variant="outline"
-              onClick={() => onOpenChange(false)}
-              className="h-10 px-5 text-sm font-medium"
-            >
-              Tutup
-            </Button>
-          ) : !isRejecting ? (
-            <>
-              <Button
-                variant="outline"
-                onClick={() => onOpenChange(false)}
-                className="h-10 px-4 text-sm font-medium"
-              >
-                Batal
-              </Button>
-              <Button
-                variant="outline"
-                disabled={isPending && processingId === selectedItem?.id}
-                onClick={() => setIsRejecting(true)}
-                className="h-10 px-4 text-sm font-medium text-rose-600 border-rose-200 hover:bg-rose-50 dark:hover:bg-rose-950/20"
-              >
-                Tolak Pendaftaran
-              </Button>
-              <Button
-                disabled={isPending && processingId === selectedItem?.id}
-                onClick={() => {
-                  if (selectedItem) {
-                    onApprove(selectedItem.id);
-                    onOpenChange(false);
-                  }
-                }}
-                className="h-10 px-5 text-sm font-medium bg-emerald-600 hover:bg-emerald-700 text-white"
-              >
-                {isPending && processingId === selectedItem?.id ? (
-                  <Loader2 className="w-4 h-4 animate-spin mr-1.5" />
-                ) : (
-                  <Check className="w-4 h-4 mr-1.5" />
-                )}
-                Setujui Pendaftar
-              </Button>
-            </>
-          ) : (
-            <>
-              <Button
-                variant="outline"
-                onClick={() => setIsRejecting(false)}
-                className="h-10 px-4 text-sm font-medium"
-                disabled={isPending && processingId === selectedItem?.id}
-              >
-                Kembali
-              </Button>
-              <Button
-                variant="destructive"
-                disabled={
-                  (isPending && processingId === selectedItem?.id) ||
-                  !rejectReason.trim()
-                }
-                onClick={() => {
-                  if (selectedItem) {
-                    onReject(selectedItem.id, rejectReason);
-                  }
-                }}
-                className="h-10 px-5 text-sm font-medium"
-              >
-                {isPending && processingId === selectedItem?.id ? (
-                  <Loader2 className="w-4 h-4 animate-spin mr-1.5" />
-                ) : null}
-                Konfirmasi Tolak
-              </Button>
-            </>
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                Alasan ini dicatat dalam riwayat verifikasi dan dikirimkan
+                kepada calon anggota.
+              </p>
+              <Textarea
+                id="reject-reason"
+                autoFocus
+                placeholder="Contoh: Foto KTP buram atau tidak terbaca jelas, mohon unggah ulang foto KTP yang terang."
+                value={rejectReason}
+                onChange={(e) => setRejectReason(e.target.value)}
+                className="min-h-[96px] rounded-xl bg-card text-sm resize-none focus-visible:ring-rose-500"
+              />
+            </section>
           )}
         </div>
-      </DialogContent>
-    </Dialog>
+      )}
+    </DashboardDetailSheet>
   );
 }

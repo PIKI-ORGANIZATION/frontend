@@ -14,7 +14,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Loader2 } from "lucide-react";
-import { DpdItem, DpdFormValues, MasterProvinsi } from "@/features/wilayah/types";
+import {
+  DpdItem,
+  DpdFormValues,
+  MasterProvinsi,
+} from "@/features/wilayah/types";
 
 interface DpdEditorDialogProps {
   open: boolean;
@@ -42,6 +46,11 @@ const STATUS_KEPENGURUSAN_OPTIONS = [
   { value: "Formatur", label: "Formatur" },
 ];
 
+const SELECT_TRIGGER_CLASS =
+  "h-10 rounded-xl border-transparent bg-dashboard-surface px-3.5 text-[13.5px] dark:border-border/50 dark:bg-muted/50";
+const INPUT_CLASS =
+  "h-10 rounded-xl border-transparent bg-dashboard-surface px-3.5 text-[13.5px] focus-visible:border-primary/40 focus-visible:bg-card focus-visible:ring-0 dark:border-border/50 dark:bg-muted/50";
+
 function DpdFormInner({
   dpd,
   masterProvinsi,
@@ -52,7 +61,6 @@ function DpdFormInner({
 }: DpdFormInnerProps) {
   const isEditing = Boolean(dpd);
 
-  // Filter provinsi yang belum memiliki DPD jika dalam mode Tambah, urutkan berdasarkan kode provinsi terkecil
   const availableProvinsi = useMemo(() => {
     return masterProvinsi
       .filter(
@@ -63,16 +71,20 @@ function DpdFormInner({
       .sort((a, b) => Number(a.kode_provinsi) - Number(b.kode_provinsi));
   }, [masterProvinsi, existingDpdCodes, isEditing, dpd?.kodeProvinsi]);
 
-  // Default diatur berdasarkan kode provinsi terkecil
   const [kodeProvinsi, setKodeProvinsi] = useState<string>(
     dpd?.kodeProvinsi || availableProvinsi[0]?.kode_provinsi || "",
   );
   const [pengurus, setPengurus] = useState<string>(dpd?.pengurus || "");
-  const [noHandphone, setNoHandphone] = useState<string>(dpd?.noHandphone || "");
-  const [keterangan, setKeterangan] = useState<string>(dpd?.keterangan || "Definitif");
-  const [penerbitanSk, setPenerbitanSk] = useState<string>(dpd?.penerbitanSk || "");
+  const [noHandphone, setNoHandphone] = useState<string>(
+    dpd?.noHandphone || "",
+  );
+  const [keterangan, setKeterangan] = useState<string>(
+    dpd?.keterangan || "Definitif",
+  );
+  const [penerbitanSk, setPenerbitanSk] = useState<string>(
+    dpd?.penerbitanSk || "",
+  );
 
-  // Hanya menampilkan nama provinsi (tanpa kode provinsi)
   const provinsiOptions = useMemo(() => {
     return availableProvinsi.map((p) => ({
       value: p.kode_provinsi,
@@ -84,7 +96,6 @@ function DpdFormInner({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    // Saat mode edit, jangan kirim kodeProvinsi agar lolos validasi .strict() backend untuk Admin DPD
     if (isEditing) {
       await onSave({
         pengurus: pengurus.trim(),
@@ -107,21 +118,26 @@ function DpdFormInner({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5 py-2">
+    <form noValidate onSubmit={handleSubmit} className="space-y-4 pt-2">
       {/* 1. Pilih Provinsi */}
       <div className="space-y-2">
-        <Label htmlFor="provinsi" className="text-sm font-medium text-foreground">
-          Provinsi (DPD) {!isEditing && <span className="text-destructive">*</span>}
+        <Label
+          htmlFor="provinsi"
+          className="text-[13px] font-medium text-foreground"
+        >
+          Provinsi (DPD){" "}
+          {!isEditing && <span className="text-destructive">*</span>}
         </Label>
         {isEditing ? (
           <div className="space-y-1.5">
             <Input
               value={`DPD ${dpd?.dpd}`}
               disabled
-              className="h-10 text-sm bg-muted text-muted-foreground font-medium"
+              className="h-10 rounded-xl bg-dashboard-surface text-[13.5px] font-medium text-muted-foreground dark:bg-muted/40"
             />
             <p className="text-xs text-muted-foreground">
-              Wilayah provinsi terkunci. Anda dapat memperbarui data ketua, kontak, status, dan nomor SK.
+              Wilayah provinsi terkunci. Anda dapat memperbarui data ketua,
+              kontak, status, dan nomor SK.
             </p>
           </div>
         ) : (
@@ -134,13 +150,17 @@ function DpdFormInner({
             searchPlaceholder="Cari provinsi..."
             emptyMessage="Provinsi tidak ditemukan"
             disabled={isEditing}
+            triggerClassName={SELECT_TRIGGER_CLASS}
           />
         )}
       </div>
 
       {/* 2. Pengurus / Ketua */}
       <div className="space-y-2">
-        <Label htmlFor="pengurus" className="text-sm font-medium text-foreground">
+        <Label
+          htmlFor="pengurus"
+          className="text-[13px] font-medium text-foreground"
+        >
           Ketua / Penanggung Jawab
         </Label>
         <Input
@@ -148,28 +168,36 @@ function DpdFormInner({
           placeholder="Contoh: Pdt. Dr. Nama Lengkap, M.Th"
           value={pengurus}
           onChange={(e) => setPengurus(e.target.value)}
-          className="h-10 text-sm"
+          className={INPUT_CLASS}
         />
       </div>
 
       {/* 3. Kontak WhatsApp / Telepon */}
       <div className="space-y-2">
-        <Label htmlFor="noHandphone" className="text-sm font-medium text-foreground">
+        <Label
+          htmlFor="noHandphone"
+          className="text-[13px] font-medium text-foreground"
+        >
           No. Handphone / WhatsApp
         </Label>
         <Input
           id="noHandphone"
+          type="tel"
+          inputMode="tel"
           placeholder="Contoh: 08123456789"
           value={noHandphone}
           onChange={(e) => setNoHandphone(e.target.value)}
-          className="h-10 text-sm"
+          className={INPUT_CLASS}
         />
       </div>
 
       {/* 4. Status Kepengurusan & Nomor SK */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="space-y-2">
-          <Label htmlFor="keterangan" className="text-sm font-medium text-foreground">
+          <Label
+            htmlFor="keterangan"
+            className="text-[13px] font-medium text-foreground"
+          >
             Status Kepengurusan
           </Label>
           <SearchableSelect
@@ -179,11 +207,15 @@ function DpdFormInner({
             options={STATUS_KEPENGURUSAN_OPTIONS}
             placeholder="Pilih status..."
             searchPlaceholder="Cari status..."
+            triggerClassName={SELECT_TRIGGER_CLASS}
           />
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="penerbitanSk" className="text-sm font-medium text-foreground">
+          <Label
+            htmlFor="penerbitanSk"
+            className="text-[13px] font-medium text-foreground"
+          >
             Nomor SK
           </Label>
           <Input
@@ -191,28 +223,31 @@ function DpdFormInner({
             placeholder="SK-001/DPP/2024"
             value={penerbitanSk}
             onChange={(e) => setPenerbitanSk(e.target.value)}
-            className="h-10 text-sm"
+            className={INPUT_CLASS}
           />
         </div>
       </div>
 
-      <DialogFooter className="pt-3 gap-2">
+      <DialogFooter className="gap-2 pt-3 sm:gap-2">
         <Button
           type="button"
-          variant="outline"
+          variant="ghost"
           onClick={onCancel}
           disabled={isSubmitting}
-          className="h-10 px-4 text-sm"
+          className="h-10 rounded-full bg-dashboard-surface px-4 text-[13.5px] font-medium text-foreground hover:bg-muted dark:bg-muted/70 cursor-pointer"
         >
           Batal
         </Button>
         <Button
           type="submit"
           disabled={isSubmitting || (!isEditing && !kodeProvinsi)}
-          className="h-10 px-5 text-sm font-medium"
+          aria-busy={isSubmitting}
+          className="h-10 gap-1.5 rounded-full bg-primary px-5 text-[13.5px] font-medium text-primary-foreground hover:bg-primary/90 cursor-pointer"
         >
-          {isSubmitting && <Loader2 className="w-4 h-4 animate-spin mr-2" />}
-          {isEditing ? "Simpan Perubahan" : "Tambah DPD"}
+          {isSubmitting && (
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          )}
+          <span>{isEditing ? "Simpan Perubahan" : "Tambah DPD"}</span>
         </Button>
       </DialogFooter>
     </form>
@@ -230,12 +265,14 @@ export function DpdEditorDialog({
 }: DpdEditorDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg p-6">
+      <DialogContent className="sm:max-w-lg rounded-2xl p-6">
         <DialogHeader>
-          <DialogTitle className="text-lg font-bold">
-            {dpd ? `Edit Data: DPD ${dpd.dpd}` : "Tambah Dewan Pimpinan Daerah (DPD)"}
+          <DialogTitle className="text-base font-semibold">
+            {dpd
+              ? `Edit Data: DPD ${dpd.dpd}`
+              : "Tambah Dewan Pimpinan Daerah (DPD)"}
           </DialogTitle>
-          <DialogDescription className="text-sm text-muted-foreground">
+          <DialogDescription className="text-[13px] text-muted-foreground">
             {dpd
               ? "Perbarui informasi pengurus, nomor SK, atau kontak DPD terkait."
               : "Daftarkan kepengurusan DPD tingkat provinsi baru dalam jaringan PIKI."}

@@ -14,11 +14,15 @@ import {
   Upload,
 } from "lucide-react";
 import { FaInstagram, FaYoutube } from "react-icons/fa";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CenteredLoadingOverlay } from "@/components/ui/centered-loading-overlay";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  dashboardGhostButtonClass,
+  dashboardInputClass,
+} from "@/components/dashboard/ui/dashboard-primitives";
+import { StatusDotPill } from "@/components/dashboard/ui/dashboard-sheet";
 import {
   SingleMediaType,
   SumberVideo,
@@ -60,21 +64,21 @@ interface StepTipeMediaProps {
 const MEDIA_TYPE_CARDS = [
   {
     value: "PHOTO" as const,
-    label: "Galeri Foto",
+    label: "Foto",
     icon: Camera,
-    color: "text-blue-600",
+    color: "text-primary",
   },
   {
     value: "VIDEO" as const,
-    label: "Video Liputan",
+    label: "Video",
     icon: Film,
-    color: "text-red-600",
+    color: "text-rose-600 dark:text-rose-400",
   },
   {
     value: "INSTAGRAM" as const,
-    label: "Feed Instagram",
+    label: "Instagram",
     icon: FaInstagram,
-    color: "text-pink-600",
+    color: "text-pink-600 dark:text-pink-400",
   },
 ];
 
@@ -103,8 +107,8 @@ export function StepTipeMedia({
   return (
     <div className="space-y-5">
       <fieldset className="space-y-2.5">
-        <legend className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          Format Media Dokumentasi
+        <legend className="text-[13px] font-medium text-foreground">
+          Format Media
         </legend>
         <div
           role="radiogroup"
@@ -122,10 +126,10 @@ export function StepTipeMedia({
                 aria-checked={isSelected}
                 onClick={() => onTypeChange(t.value)}
                 className={cn(
-                  "flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border p-3 text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+                  "flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border p-3.5 text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
                   isSelected
-                    ? "border-primary bg-primary/10 text-foreground"
-                    : "border-border/80 bg-card text-muted-foreground hover:bg-muted/40 hover:text-foreground",
+                    ? "border-primary/50 bg-primary/10 text-foreground"
+                    : "border-transparent bg-dashboard-surface text-muted-foreground hover:bg-muted hover:text-foreground dark:bg-muted/50",
                 )}
               >
                 <Icon
@@ -134,7 +138,7 @@ export function StepTipeMedia({
                 />
                 <span
                   className={cn(
-                    "text-xs font-medium",
+                    "text-[13px] font-medium",
                     isSelected && "font-semibold text-foreground",
                   )}
                 >
@@ -146,15 +150,18 @@ export function StepTipeMedia({
         </div>
       </fieldset>
 
-      <div className="space-y-4 rounded-xl border border-border/80 bg-muted/15 p-4">
+      <div className="space-y-4 rounded-2xl bg-dashboard-surface/65 p-4 dark:bg-muted/30 sm:p-5">
         {/* === A. FOTO === */}
         {state.type === "PHOTO" && (
-          <div className="space-y-3">
+          <div className="space-y-3.5">
             <div className="space-y-1.5">
-              <Label htmlFor="galeri-media-url" className="text-sm font-medium">
-                URL Foto Resolusi Tinggi <span className="text-destructive">*</span>
+              <Label
+                htmlFor="galeri-media-url"
+                className="text-[13px] font-medium"
+              >
+                URL Foto <span className="text-destructive">*</span>
               </Label>
-              <div className="flex gap-2">
+              <div className="flex flex-col gap-2 sm:flex-row">
                 <div className="relative flex-1">
                   <Input
                     id="galeri-media-url"
@@ -167,10 +174,13 @@ export function StepTipeMedia({
                       }
                     }}
                     aria-invalid={Boolean(errors.url)}
-                    className="h-10 pr-9 text-sm"
+                    className={cn(
+                      dashboardInputClass,
+                      "bg-card pr-9 dark:bg-card",
+                    )}
                   />
                   <Camera
-                    className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                    className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground"
                     aria-hidden="true"
                   />
                 </div>
@@ -183,22 +193,28 @@ export function StepTipeMedia({
                 />
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="ghost"
                   size="sm"
                   disabled={isUploading}
                   onClick={() => photoInputRef.current?.click()}
-                  className="h-10 shrink-0 cursor-pointer gap-1.5"
+                  className={cn(
+                    dashboardGhostButtonClass,
+                    "shrink-0 bg-card hover:bg-muted dark:bg-muted/70",
+                  )}
                 >
                   {isUploading ? (
-                    <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                    <Loader2
+                      className="mr-1.5 size-4 animate-spin"
+                      aria-hidden="true"
+                    />
                   ) : (
-                    <Upload className="size-3.5" aria-hidden="true" />
+                    <Upload className="mr-1.5 size-4" aria-hidden="true" />
                   )}
                   <span>Unggah Foto</span>
                 </Button>
               </div>
               <p className="text-xs text-muted-foreground">
-                Format didukung: JPEG, PNG, WebP (maksimal 5MB).
+                Format didukung: JPEG, PNG, WebP (maksimal 5 MB).
               </p>
               {errors.url && (
                 <p role="alert" className="text-xs text-destructive">
@@ -212,7 +228,7 @@ export function StepTipeMedia({
                 <p className="text-xs font-medium text-muted-foreground">
                   Pratinjau Foto
                 </p>
-                <div className="relative aspect-16/9 max-h-48 w-full overflow-hidden rounded-lg border border-border/80 bg-muted">
+                <div className="relative aspect-16/9 max-h-52 w-full overflow-hidden rounded-xl bg-muted">
                   <Image
                     src={getSafeImageSrc(
                       state.thumbnailUrl.trim() || state.url.trim(),
@@ -231,48 +247,48 @@ export function StepTipeMedia({
         {/* === B. VIDEO === */}
         {state.type === "VIDEO" && (
           <div className="space-y-4">
-            <div className="flex max-w-sm items-center gap-1.5 rounded-lg border border-border/60 bg-muted/60 p-1">
+            <div className="inline-flex items-center gap-1 rounded-full bg-card p-1 dark:bg-muted/60">
               <button
                 type="button"
                 onClick={() => onSumberVideoChange("YOUTUBE")}
                 className={cn(
-                  "flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
+                  "flex cursor-pointer items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors",
                   state.sumberVideo === "YOUTUBE"
-                    ? "bg-background font-semibold text-foreground"
+                    ? "bg-primary text-primary-foreground"
                     : "text-muted-foreground hover:text-foreground",
                 )}
               >
-                <FaYoutube className="size-3.5 text-red-600" aria-hidden="true" />
+                <FaYoutube className="size-3.5" aria-hidden="true" />
                 <span>Tautan YouTube</span>
               </button>
               <button
                 type="button"
                 onClick={() => onSumberVideoChange("UPLOAD")}
                 className={cn(
-                  "flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
+                  "flex cursor-pointer items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors",
                   state.sumberVideo === "UPLOAD"
-                    ? "bg-background font-semibold text-foreground"
+                    ? "bg-primary text-primary-foreground"
                     : "text-muted-foreground hover:text-foreground",
                 )}
               >
-                <Upload className="size-3.5 text-blue-600" aria-hidden="true" />
-                <span>Upload (Maks 50MB)</span>
+                <Upload className="size-3.5" aria-hidden="true" />
+                <span>Unggah Video (Maks 50 MB)</span>
               </button>
             </div>
 
             {state.sumberVideo === "YOUTUBE" ? (
-              <div className="space-y-3">
+              <div className="space-y-3.5">
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
                     <Label
                       htmlFor="galeri-media-url"
-                      className="text-sm font-medium"
+                      className="text-[13px] font-medium"
                     >
                       URL Video YouTube{" "}
                       <span className="text-destructive">*</span>
                     </Label>
                     {youtubeId && (
-                      <span className="flex items-center gap-1 text-[11px] font-medium text-emerald-600">
+                      <span className="flex items-center gap-1 font-mono text-xs font-medium text-emerald-600 dark:text-emerald-400">
                         <Check className="size-3" aria-hidden="true" /> ID:{" "}
                         {youtubeId}
                       </span>
@@ -285,10 +301,13 @@ export function StepTipeMedia({
                       value={state.url}
                       onChange={(e) => onFieldChange("url", e.target.value)}
                       aria-invalid={Boolean(errors.url)}
-                      className="h-10 pr-9 text-sm"
+                      className={cn(
+                        dashboardInputClass,
+                        "bg-card pr-9 dark:bg-card",
+                      )}
                     />
                     <Link2
-                      className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                      className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground"
                       aria-hidden="true"
                     />
                   </div>
@@ -303,7 +322,7 @@ export function StepTipeMedia({
                   <div className="space-y-1.5">
                     <Label
                       htmlFor="video-duration"
-                      className="text-xs font-medium"
+                      className="text-[13px] font-medium"
                     >
                       Durasi Video (Opsional)
                     </Label>
@@ -315,10 +334,13 @@ export function StepTipeMedia({
                         onChange={(e) =>
                           onFieldChange("duration", e.target.value)
                         }
-                        className="h-9 pr-9 text-sm"
+                        className={cn(
+                          dashboardInputClass,
+                          "bg-card pr-9 dark:bg-card",
+                        )}
                       />
                       <Clock
-                        className="pointer-events-none absolute right-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
+                        className="pointer-events-none absolute top-1/2 right-3 size-3.5 -translate-y-1/2 text-muted-foreground"
                         aria-hidden="true"
                       />
                     </div>
@@ -327,38 +349,41 @@ export function StepTipeMedia({
                   <div className="space-y-1.5">
                     <Label
                       htmlFor="galeri-media-thumb"
-                      className="text-xs font-medium"
+                      className="text-[13px] font-medium"
                     >
-                      URL Thumbnail Kustom (Opsional)
+                      URL Sampul Kustom (Opsional)
                     </Label>
                     <Input
                       id="galeri-media-thumb"
-                      placeholder="Kosongkan untuk thumbnail otomatis"
+                      placeholder="Kosongkan untuk sampul otomatis"
                       value={state.thumbnailUrl}
                       onChange={(e) =>
                         onFieldChange("thumbnailUrl", e.target.value)
                       }
-                      className="h-9 text-sm"
+                      className={cn(
+                        dashboardInputClass,
+                        "bg-card dark:bg-card",
+                      )}
                     />
                   </div>
                 </div>
 
                 {youtubeId ? (
-                  <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-border/80 bg-black">
+                  <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-black">
                     <CenteredLoadingOverlay
                       isLoading={isPreviewing}
                       message="Memverifikasi video YouTube..."
                     />
                     <iframe
                       src={`https://www.youtube-nocookie.com/embed/${youtubeId}?rel=0`}
-                      title="Live Preview YouTube"
+                      title="Pratinjau YouTube"
                       className="h-full w-full border-0"
                       allowFullScreen
                     />
                   </div>
                 ) : (
                   state.url.trim() && (
-                    <p className="flex items-center gap-1.5 text-xs text-amber-600">
+                    <p className="flex items-center gap-1.5 text-xs text-amber-600 dark:text-amber-400">
                       <AlertCircle className="size-3.5" aria-hidden="true" />{" "}
                       Tautan belum dikenali sebagai URL YouTube yang valid.
                     </p>
@@ -366,7 +391,7 @@ export function StepTipeMedia({
                 )}
               </div>
             ) : (
-              <div className="space-y-3">
+              <div className="space-y-3.5">
                 <input
                   ref={videoInputRef}
                   type="file"
@@ -375,34 +400,37 @@ export function StepTipeMedia({
                   className="hidden"
                 />
 
-                <div className="flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border bg-card p-5 text-center transition-colors hover:bg-muted/30">
-                  <div className="flex size-10 items-center justify-center rounded-full bg-primary/10 text-primary">
+                <div className="flex flex-col items-center justify-center gap-2.5 rounded-2xl border border-black/[0.04] bg-card p-6 text-center dark:border-border/60">
+                  <div className="flex size-11 items-center justify-center rounded-2xl bg-primary/10 text-primary">
                     <FileVideo className="size-5" aria-hidden="true" />
                   </div>
                   <div>
-                    <p className="text-xs font-semibold text-foreground">
+                    <p className="text-[13.5px] font-semibold text-foreground">
                       Pilih Berkas Video (MP4, WebM, MOV)
                     </p>
-                    <p className="mt-0.5 text-[11px] text-muted-foreground">
-                      Batas maksimal 50MB. Disimpan di server internal PIKI.
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      Batas maksimal 50 MB. Disimpan di server internal PIKI.
                     </p>
                   </div>
                   <Button
                     type="button"
-                    variant="outline"
+                    variant="ghost"
                     size="sm"
                     disabled={isUploading}
                     onClick={() => videoInputRef.current?.click()}
-                    className="mt-1 cursor-pointer gap-2"
+                    className={cn(dashboardGhostButtonClass, "mt-1")}
                   >
                     {isUploading ? (
                       <>
-                        <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                        <Loader2
+                          className="mr-1.5 size-4 animate-spin"
+                          aria-hidden="true"
+                        />
                         <span>{uploadMessage || "Mengunggah..."}</span>
                       </>
                     ) : (
                       <>
-                        <Upload className="size-3.5" aria-hidden="true" />
+                        <Upload className="mr-1.5 size-4" aria-hidden="true" />
                         <span>Pilih Berkas Video</span>
                       </>
                     )}
@@ -416,48 +444,50 @@ export function StepTipeMedia({
                 )}
 
                 {state.url && (
-                  <div className="flex items-center justify-between gap-3 rounded-lg border border-border/80 bg-background p-3 text-xs">
-                    <div className="flex min-w-0 items-center gap-2">
-                      <FileVideo className="size-4 shrink-0 text-primary" aria-hidden="true" />
+                  <div className="flex items-center justify-between gap-3 rounded-xl bg-card p-3.5 text-xs dark:bg-card">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <FileVideo
+                        className="size-4 shrink-0 text-primary"
+                        aria-hidden="true"
+                      />
                       <div className="truncate">
                         <span className="block truncate font-medium text-foreground">
                           {uploadedVideoInfo?.originalName ||
                             state.url.split("/").pop()}
                         </span>
                         {uploadedVideoInfo?.size && (
-                          <span className="text-[10px] text-muted-foreground">
+                          <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
                             {(uploadedVideoInfo.size / (1024 * 1024)).toFixed(1)}{" "}
                             MB
                           </span>
                         )}
                       </div>
                     </div>
-                    <Badge
-                      variant="outline"
-                      className="shrink-0 border-emerald-500/20 bg-emerald-500/10 text-[10px] text-emerald-600"
-                    >
-                      Tersimpan di Server
-                    </Badge>
+                    <StatusDotPill label="Tersimpan" tone="positive" />
                   </div>
                 )}
 
                 <div className="space-y-1.5 pt-1">
                   <Label
                     htmlFor="galeri-media-thumb"
-                    className="text-sm font-medium"
+                    className="text-[13px] font-medium"
                   >
-                    Gambar Cover Video <span className="text-destructive">*</span>
+                    Gambar Sampul Video{" "}
+                    <span className="text-destructive">*</span>
                   </Label>
-                  <div className="flex gap-2">
+                  <div className="flex flex-col gap-2 sm:flex-row">
                     <Input
                       id="galeri-media-thumb"
-                      placeholder="URL gambar cover atau unggah file..."
+                      placeholder="URL gambar sampul atau unggah file..."
                       value={state.thumbnailUrl}
                       onChange={(e) =>
                         onFieldChange("thumbnailUrl", e.target.value)
                       }
                       aria-invalid={Boolean(errors.thumbnailUrl)}
-                      className="h-10 text-sm"
+                      className={cn(
+                        dashboardInputClass,
+                        "bg-card dark:bg-card",
+                      )}
                     />
                     <input
                       ref={thumbInputRef}
@@ -468,14 +498,17 @@ export function StepTipeMedia({
                     />
                     <Button
                       type="button"
-                      variant="outline"
+                      variant="ghost"
                       size="sm"
                       disabled={isUploading}
                       onClick={() => thumbInputRef.current?.click()}
-                      className="h-10 shrink-0 cursor-pointer gap-1.5"
+                      className={cn(
+                        dashboardGhostButtonClass,
+                        "shrink-0 bg-card hover:bg-muted dark:bg-muted/70",
+                      )}
                     >
-                      <Camera className="size-3.5" aria-hidden="true" />
-                      <span>Unggah Cover</span>
+                      <Camera className="mr-1.5 size-4" aria-hidden="true" />
+                      <span>Unggah Sampul</span>
                     </Button>
                   </div>
                   {errors.thumbnailUrl && (
@@ -494,12 +527,15 @@ export function StepTipeMedia({
           <div className="space-y-4">
             <div className="space-y-1.5">
               <div className="flex items-center justify-between gap-2">
-                <Label htmlFor="galeri-media-url" className="text-sm font-medium">
+                <Label
+                  htmlFor="galeri-media-url"
+                  className="text-[13px] font-medium"
+                >
                   URL Postingan / Reel Instagram{" "}
                   <span className="text-destructive">*</span>
                 </Label>
                 {instagramInfo && (
-                  <span className="flex items-center gap-1 text-[11px] font-medium text-emerald-600">
+                  <span className="flex items-center gap-1 font-mono text-xs font-medium text-emerald-600 dark:text-emerald-400">
                     <Check className="size-3" aria-hidden="true" />{" "}
                     {instagramInfo.postType === "reel" ? "Reels" : "Post"} (
                     {instagramInfo.code})
@@ -514,10 +550,13 @@ export function StepTipeMedia({
                   onChange={(e) => onFieldChange("url", e.target.value)}
                   onPaste={onInstagramPaste}
                   aria-invalid={Boolean(errors.url)}
-                  className="h-10 pr-9 text-sm"
+                  className={cn(
+                    dashboardInputClass,
+                    "bg-card pr-9 dark:bg-card",
+                  )}
                 />
                 <FaInstagram
-                  className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                  className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground"
                   aria-hidden="true"
                 />
               </div>
@@ -529,20 +568,23 @@ export function StepTipeMedia({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="galeri-media-thumb" className="text-sm font-medium">
-                Gambar Cover / Thumbnail{" "}
+              <Label
+                htmlFor="galeri-media-thumb"
+                className="text-[13px] font-medium"
+              >
+                Gambar Sampul / Thumbnail{" "}
                 <span className="text-destructive">*</span>
               </Label>
-              <div className="flex gap-2">
+              <div className="flex flex-col gap-2 sm:flex-row">
                 <Input
                   id="galeri-media-thumb"
-                  placeholder="URL cover postingan Instagram..."
+                  placeholder="URL sampul postingan Instagram..."
                   value={state.thumbnailUrl}
                   onChange={(e) =>
                     onFieldChange("thumbnailUrl", e.target.value)
                   }
                   aria-invalid={Boolean(errors.thumbnailUrl)}
-                  className="h-10 text-sm"
+                  className={cn(dashboardInputClass, "bg-card dark:bg-card")}
                 />
                 <input
                   ref={thumbInputRef}
@@ -553,18 +595,24 @@ export function StepTipeMedia({
                 />
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="ghost"
                   size="sm"
                   disabled={isUploading}
                   onClick={() => thumbInputRef.current?.click()}
-                  className="h-10 shrink-0 cursor-pointer gap-1.5"
+                  className={cn(
+                    dashboardGhostButtonClass,
+                    "shrink-0 bg-card hover:bg-muted dark:bg-muted/70",
+                  )}
                 >
                   {isUploading ? (
-                    <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                    <Loader2
+                      className="mr-1.5 size-4 animate-spin"
+                      aria-hidden="true"
+                    />
                   ) : (
-                    <Upload className="size-3.5" aria-hidden="true" />
+                    <Upload className="mr-1.5 size-4" aria-hidden="true" />
                   )}
-                  <span>Unggah Cover</span>
+                  <span>Unggah Sampul</span>
                 </Button>
               </div>
               {errors.thumbnailUrl && (
@@ -575,14 +623,14 @@ export function StepTipeMedia({
             </div>
 
             {instagramInfo && (
-              <div className="relative mx-auto aspect-4/5 max-h-[340px] w-full max-w-xs overflow-hidden rounded-xl border border-border/80 bg-card">
+              <div className="relative mx-auto aspect-4/5 max-h-[340px] w-full max-w-xs overflow-hidden rounded-xl bg-card">
                 <CenteredLoadingOverlay
                   isLoading={isPreviewing}
                   message="Memverifikasi tautan Instagram..."
                 />
                 <iframe
                   src={instagramInfo.embedUrl}
-                  title="Pratinjau Live Instagram"
+                  title="Pratinjau Instagram"
                   className="h-full w-full border-0"
                   loading="lazy"
                 />

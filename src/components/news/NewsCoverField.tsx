@@ -7,6 +7,11 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NewsCover } from "@/components/news/NewsCover";
+import {
+  dashboardGhostButtonClass,
+  dashboardInputClass,
+} from "@/components/dashboard/ui/dashboard-primitives";
+import { cn } from "@/lib/utils";
 
 const MIN_WIDTH = 1200;
 const MIN_HEIGHT = 675;
@@ -169,7 +174,7 @@ export function NewsCoverField({
 
   return (
     <div className="flex flex-col gap-3.5">
-      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-muted ring-1 ring-border">
+      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-black/[0.04] bg-dashboard-surface dark:border-border/60 dark:bg-muted/50">
         <NewsCover src={value} alt="Pratinjau sampul berita" />
         {busy && (
           <div className="absolute inset-0 flex items-center justify-center bg-background/60">
@@ -186,15 +191,16 @@ export function NewsCoverField({
           }}
           placeholder="https://..."
           disabled={busy}
+          className={dashboardInputClass}
         />
         <div className="flex flex-wrap gap-2">
           <Button
             type="button"
-            variant="outline"
+            variant="ghost"
             size="sm"
             disabled={busy}
             onClick={() => inputRef.current?.click()}
-            className="cursor-pointer"
+            className={cn(dashboardGhostButtonClass, "h-9 px-3.5 text-[13px]")}
           >
             <ImagePlus className="mr-1.5 h-4 w-4" />
             Unggah foto
@@ -209,13 +215,13 @@ export function NewsCoverField({
                 onChange("");
                 setDraft("");
               }}
-              className="cursor-pointer text-destructive hover:bg-destructive/10"
+              className="h-9 cursor-pointer rounded-full px-3.5 text-[13px] text-destructive hover:bg-destructive/10"
             >
               Hapus sampul
             </Button>
           )}
         </div>
-        <p className="text-[11px] leading-relaxed text-muted-foreground">
+        <p className="text-xs leading-relaxed text-muted-foreground">
           Rasio lanskap 4:3 (1600×1200) atau 16:9 (1600×900), lebar minimal
           1200 px, maksimal 5 MB.
         </p>

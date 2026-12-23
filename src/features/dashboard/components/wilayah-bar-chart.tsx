@@ -3,18 +3,12 @@
 import React from "react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid } from "recharts";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
   ChartConfig,
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
+import { DashboardSurfaceCard } from "@/components/dashboard/ui/dashboard-primitives";
 
 const dataWilayah = [
   { wilayah: "Sumatera Utara", total: 420, ktaAktif: 380 },
@@ -31,7 +25,7 @@ const dataWilayah = [
 
 const chartConfig = {
   total: {
-    label: "Total Anggota",
+    label: "Total Pendaftar",
     color: "var(--chart-1)",
   },
   ktaAktif: {
@@ -42,77 +36,67 @@ const chartConfig = {
 
 export function WilayahBarChart() {
   return (
-    <Card>
-      <CardHeader className="pb-3">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <CardTitle className="text-base sm:text-lg font-bold tracking-tight">
-              Sebaran Anggota per DPD (Provinsi)
-            </CardTitle>
-            <CardDescription className="text-xs sm:text-sm text-muted-foreground mt-0.5">
-              10 Wilayah dengan konsentrasi anggota dan penerbitan KTA
-              terbanyak.
-            </CardDescription>
-          </div>
-          <div className="flex items-center gap-4 text-xs font-medium text-muted-foreground">
-            <span className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-xs bg-[var(--chart-1)]" />
-              Total Pendaftar
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-xs bg-emerald-500" />
-              KTA Aktif
-            </span>
-          </div>
+    <DashboardSurfaceCard
+      title="Sebaran Anggota per DPD"
+      description="10 provinsi dengan konsentrasi anggota dan penerbitan KTA terbanyak."
+      action={
+        <div className="flex items-center gap-4 text-xs font-medium text-muted-foreground pt-0.5">
+          <span className="flex items-center gap-2">
+            <span className="h-2 w-2 rounded-full bg-[var(--chart-1)]" />
+            Total Pendaftar
+          </span>
+          <span className="flex items-center gap-2">
+            <span className="h-2 w-2 rounded-full bg-emerald-500" />
+            KTA Aktif
+          </span>
         </div>
-      </CardHeader>
-
-      <CardContent className="pt-2">
-        <ChartContainer config={chartConfig} className="h-[320px] w-full">
-          <BarChart
-            data={dataWilayah}
-            margin={{ top: 10, right: 10, left: -10, bottom: 25 }}
-            barGap={4}
-          >
-            <CartesianGrid
-              strokeDasharray="3 3"
-              vertical={false}
-              stroke="var(--border)"
-              opacity={0.6}
-            />
-            <XAxis
-              dataKey="wilayah"
-              stroke="var(--muted-foreground)"
-              fontSize={11}
-              tickLine={false}
-              axisLine={false}
-              angle={-25}
-              textAnchor="end"
-              interval={0}
-              height={45}
-            />
-            <YAxis
-              stroke="var(--muted-foreground)"
-              fontSize={11}
-              tickLine={false}
-              axisLine={false}
-            />
-            <ChartTooltip content={<ChartTooltipContent />} />
-            <Bar
-              dataKey="total"
-              fill="var(--color-total)"
-              radius={[4, 4, 0, 0]}
-              maxBarSize={28}
-            />
-            <Bar
-              dataKey="ktaAktif"
-              fill="var(--color-ktaAktif)"
-              radius={[4, 4, 0, 0]}
-              maxBarSize={28}
-            />
-          </BarChart>
-        </ChartContainer>
-      </CardContent>
-    </Card>
+      }
+      className="h-full"
+    >
+      <ChartContainer config={chartConfig} className="h-[340px] w-full">
+        <BarChart
+          data={dataWilayah}
+          margin={{ top: 8, right: 8, left: -12, bottom: 28 }}
+          barGap={4}
+        >
+          <CartesianGrid
+            strokeDasharray="3 3"
+            vertical={false}
+            stroke="var(--border)"
+            opacity={0.45}
+          />
+          <XAxis
+            dataKey="wilayah"
+            stroke="var(--muted-foreground)"
+            fontSize={12}
+            tickLine={false}
+            axisLine={false}
+            angle={-25}
+            textAnchor="end"
+            interval={0}
+            height={52}
+          />
+          <YAxis
+            stroke="var(--muted-foreground)"
+            fontSize={12}
+            tickLine={false}
+            axisLine={false}
+          />
+          <ChartTooltip content={<ChartTooltipContent />} />
+          <Bar
+            dataKey="total"
+            fill="var(--color-total)"
+            radius={[6, 6, 0, 0]}
+            maxBarSize={26}
+          />
+          <Bar
+            dataKey="ktaAktif"
+            fill="var(--color-ktaAktif)"
+            radius={[6, 6, 0, 0]}
+            maxBarSize={26}
+          />
+        </BarChart>
+      </ChartContainer>
+    </DashboardSurfaceCard>
   );
 }

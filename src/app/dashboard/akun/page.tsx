@@ -7,14 +7,10 @@ import {
   Search,
   Edit2,
   UserX,
-  Building2,
-  Building,
-  Users,
   CheckCircle2,
   XCircle,
+  Users,
   ShieldAlert,
-  UserCheck,
-  Shield,
   Filter,
   MoreVertical,
 } from "lucide-react";
@@ -25,7 +21,7 @@ import {
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
+import { Tabs } from "@/components/ui/tabs";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -44,6 +40,14 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  DashboardPageHeader,
+  DashboardPageShell,
+  DashboardTabsList,
+  DashboardTabsTrigger,
+  dashboardSelectTriggerClass,
+} from "@/components/dashboard/ui/dashboard-primitives";
+import { StatusDotPill } from "@/components/dashboard/ui/dashboard-sheet";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { hasAnyPermission, hasPermission } from "@/lib/rbac";
 import {
@@ -73,18 +77,28 @@ const ACCOUNT_TYPE_OPTIONS = [
   { value: "MEMBER", label: "Akun Anggota" },
 ];
 
-function getRoleBadgeClass(roleName: string): string {
+const STATUS_TABS: Array<{
+  id: StatusTab;
+  label: string;
+  icon: React.ElementType;
+}> = [
+  { id: "ALL", label: "Semua Akun", icon: Users },
+  { id: "ACTIVE", label: "Aktif", icon: CheckCircle2 },
+  { id: "INACTIVE", label: "Nonaktif", icon: XCircle },
+];
+
+function getRoleChipClass(roleName: string): string {
   const upper = roleName.toUpperCase();
   if (upper === "SUPER_ADMIN" || upper === "ADMIN_DPP") {
-    return "bg-primary/10 text-primary border-primary/20";
+    return "bg-primary/10 text-primary";
   }
   if (upper === "ADMIN_CABANG" || upper === "ADMIN_DPC") {
-    return "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20";
+    return "bg-blue-500/10 text-blue-700 dark:text-blue-400";
   }
   if (upper === "KETUA_CABANG") {
-    return "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20";
+    return "bg-indigo-500/10 text-indigo-700 dark:text-indigo-400";
   }
-  return "bg-muted text-muted-foreground border-border";
+  return "bg-dashboard-surface text-foreground/75 dark:bg-muted";
 }
 
 export default function ManajemenAkunPage() {
@@ -102,7 +116,6 @@ export default function ManajemenAkunPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 10;
 
-  // Dialog states
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingAkun, setEditingAkun] = useState<AkunItem | null>(null);
 
@@ -153,6 +166,10 @@ export default function ManajemenAkunPage() {
   }, [rawAkunList, accountTypeFilter]);
 
   const totalPages = Math.ceil(pagination.total / pageSize) || 1;
+  const hasActiveFilters =
+    searchTerm.length > 0 ||
+    statusTab !== "ALL" ||
+    accountTypeFilter !== "ALL";
 
   const handleOpenCreate = () => {
     setEditingAkun(null);
@@ -185,7 +202,6 @@ export default function ManajemenAkunPage() {
     setDeletingAkun(null);
   };
 
-  // Loading hydration state
   if (!isReady) {
     return (
       <SkeletonTablePage
@@ -193,32 +209,26 @@ export default function ManajemenAkunPage() {
         tabCount={3}
         columns={5}
         rows={6}
-        className="px-4 sm:px-6"
+        className="mx-auto w-full max-w-[1440px] py-4 sm:py-5 lg:py-6"
         label="Memeriksa hak akses manajemen akun…"
       />
     );
   }
 
-  // Unauthorized guard
   if (!canAccessPage) {
     return (
-      <div className="py-4 sm:py-6 lg:py-8 max-w-7xl mx-auto space-y-4">
-        <div>
-          <h1 className="text-lg font-bold tracking-tight text-foreground sm:text-2xl">
-            Manajemen Akun &amp; Akses
-          </h1>
-        </div>
-
-        <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-6 sm:p-8 max-w-2xl">
+      <DashboardPageShell>
+        <DashboardPageHeader title="Manajemen Akun & Akses" />
+        <div className="max-w-2xl rounded-2xl border border-amber-500/25 bg-card p-6 sm:p-8">
           <div className="flex items-start gap-4">
-            <div className="h-10 w-10 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-              <ShieldAlert className="h-5 w-5" />
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-500/12 text-amber-600 dark:text-amber-400">
+              <ShieldAlert className="h-5 w-5" aria-hidden="true" />
             </div>
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <h2 className="text-base font-semibold text-foreground">
-                Akses Terbatas — Khusus Super Admin (DPP)
+                Akses terbatas — khusus Super Admin (DPP)
               </h2>
-              <p className="text-sm text-muted-foreground leading-relaxed">
+              <p className="text-[13.5px] leading-relaxed text-muted-foreground">
                 Pengelolaan pembuatan akun admin, penugasan role, dan penautan
                 cabang hanya tersedia bagi akun yang memiliki izin{" "}
                 <span className="font-mono text-xs font-semibold text-foreground">
@@ -233,104 +243,85 @@ export default function ManajemenAkunPage() {
             </div>
           </div>
         </div>
-      </div>
+      </DashboardPageShell>
     );
   }
 
-  const STATUS_TABS: Array<{
-    id: StatusTab;
-    label: string;
-    icon: React.ElementType;
-  }> = [
-    { id: "ALL", label: "Semua Akun", icon: Users },
-    { id: "ACTIVE", label: "Aktif", icon: CheckCircle2 },
-    { id: "INACTIVE", label: "Nonaktif", icon: XCircle },
-  ];
-
   return (
-    <div className="py-4 sm:py-6 lg:py-8 max-w-7xl mx-auto space-y-4">
+    <DashboardPageShell>
       {/* 1. Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-lg font-bold tracking-tight text-foreground sm:text-2xl">
-            Manajemen Akun &amp; Akses
-          </h1>
-          <p className="mt-0.5 text-sm text-muted-foreground">
+      <DashboardPageHeader
+        title="Manajemen Akun & Akses"
+        description={
+          <>
             Buat akun admin DPD/DPC (termasuk admin non-anggota), kelola role
-            akses, tautan cabang wilayah, serta status aktif akun.
-          </p>
+            akses, tautan cabang wilayah, serta status aktif akun
+            <span className="mx-2 text-border" aria-hidden="true">
+              •
+            </span>
+            <span className="font-medium tabular-nums text-foreground/80">
+              {pagination.total.toLocaleString("id-ID")} akun
+            </span>
+          </>
+        }
+        actions={
+          canCreate ? (
+            <Button
+              type="button"
+              onClick={handleOpenCreate}
+              className="h-10 gap-2 rounded-full bg-primary px-4 text-[13.5px] font-medium text-primary-foreground hover:bg-primary/90 cursor-pointer"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              <span>Buat Akun Admin</span>
+            </Button>
+          ) : undefined
+        }
+      />
+
+      {/* 2. Floating Pill Tab Bar */}
+      <Tabs
+        value={statusTab}
+        onValueChange={(value) => {
+          setStatusTab(value as StatusTab);
+          setCurrentPage(1);
+        }}
+      >
+        <div className="flex items-center">
+          <DashboardTabsList aria-label="Filter status akun">
+            {STATUS_TABS.map((tab) => {
+              const Icon = tab.icon;
+              return (
+                <DashboardTabsTrigger key={tab.id} value={tab.id}>
+                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{tab.label}</span>
+                </DashboardTabsTrigger>
+              );
+            })}
+          </DashboardTabsList>
         </div>
+      </Tabs>
 
-        {canCreate && (
-          <Button
-            size="sm"
-            onClick={handleOpenCreate}
-            className="shrink-0 cursor-pointer py-5 self-start sm:self-auto"
-          >
-            <Plus className="mr-1.5 size-4" />
-            <span>Buat Akun Admin</span>
-          </Button>
-        )}
-      </div>
-
-      {/* 2. Segmented Tabs Status */}
-      <div className="flex items-center overflow-x-auto pt-2 sm:pt-3 pb-1 max-w-full">
-        <div
-          role="tablist"
-          aria-label="Filter Status Akun"
-          className="inline-flex items-center gap-1 p-1 rounded-md bg-muted/60 dark:bg-muted/40 border border-border"
-        >
-          {STATUS_TABS.map((tab) => {
-            const isSelected = statusTab === tab.id;
-            const Icon = tab.icon;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={isSelected}
-                onClick={() => {
-                  setStatusTab(tab.id);
-                  setCurrentPage(1);
-                }}
-                className={cn(
-                  "flex items-center gap-2 px-3 py-2 text-sm rounded-sm transition-all whitespace-nowrap cursor-pointer select-none",
-                  "focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-primary",
-                  isSelected
-                    ? "bg-background text-foreground font-medium shadow-2xs"
-                    : "text-muted-foreground hover:text-foreground hover:bg-background/40 font-normal border border-transparent",
-                )}
-              >
-                <Icon
-                  className={cn(
-                    "size-3.5 shrink-0",
-                    isSelected ? "text-primary" : "text-muted-foreground",
-                  )}
-                />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* 3. Toolbar Search & Filter Tipe */}
-      <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
-        <div className="flex flex-1 flex-col sm:flex-row items-stretch sm:items-center gap-3 max-w-xl">
-          <div className="relative flex-1">
-            <Search className="w-4 h-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+      {/* 3. Unified Elevated Table Card */}
+      <section className="overflow-hidden rounded-2xl border border-black/[0.04] bg-card dark:border-border/60">
+        <div className="flex flex-col items-stretch gap-2.5 border-b border-border/50 px-5 py-4 sm:flex-row sm:items-center">
+          <div className="relative w-full sm:w-[300px]">
+            <Search
+              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden="true"
+            />
             <Input
+              type="search"
               placeholder="Cari email atau username..."
               value={searchTerm}
               onChange={(e) => {
                 setSearchTerm(e.target.value);
                 setCurrentPage(1);
               }}
-              className="pl-10 text-sm h-10 bg-background"
+              className="h-10 rounded-xl border-transparent bg-dashboard-surface pl-10 text-[13.5px] placeholder:text-muted-foreground/80 focus-visible:border-primary/40 focus-visible:bg-card focus-visible:ring-0 dark:border-border/50 dark:bg-muted/50"
             />
           </div>
 
-          <div className="w-full sm:w-56 shrink-0">
+          <div className="w-full sm:w-56">
             <SearchableSelect
               value={accountTypeFilter}
               onValueChange={(val) =>
@@ -339,175 +330,173 @@ export default function ManajemenAkunPage() {
               options={ACCOUNT_TYPE_OPTIONS}
               placeholder="Filter tipe akun"
               searchPlaceholder="Cari tipe..."
-              icon={<Filter className="w-4 h-4 text-muted-foreground mr-0.5" />}
+              icon={<Filter className="h-4 w-4 text-muted-foreground" />}
+              triggerClassName={cn(dashboardSelectTriggerClass, "font-medium")}
             />
           </div>
+
+          {hasActiveFilters && (
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => {
+                setSearchTerm("");
+                setStatusTab("ALL");
+                setAccountTypeFilter("ALL");
+                setCurrentPage(1);
+              }}
+              className="h-10 rounded-xl px-3 text-[13px] font-medium text-muted-foreground hover:bg-dashboard-surface hover:text-foreground cursor-pointer"
+            >
+              Reset
+            </Button>
+          )}
         </div>
-      </div>
 
-      {/* 4. Data Table */}
-      <div className="rounded-lg border border-border bg-card overflow-hidden">
-        <Table>
-          <TableHeader className="bg-muted/40">
-            <TableRow>
-              <TableHead className="text-sm font-semibold py-3.5 px-4">
-                Akun &amp; Identitas
-              </TableHead>
-              <TableHead className="text-sm font-semibold py-3.5 px-4">
-                Role Akses
-              </TableHead>
-              <TableHead className="text-sm font-semibold py-3.5 px-4">
-                Cabang &amp; Wilayah
-              </TableHead>
-              <TableHead className="text-sm font-semibold py-3.5 px-4">
-                Status
-              </TableHead>
-              <TableHead className="text-right text-sm font-semibold py-3.5 px-4">
-                Aksi
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              <SkeletonTableRows rows={6} columns={5} />
-            ) : filteredAkunList.length === 0 ? (
-              <TableRow>
-                <TableCell
-                  colSpan={5}
-                  className="h-52 text-center text-muted-foreground text-sm"
-                >
-                  <KeyRound className="w-9 h-9 text-muted-foreground/40 mx-auto mb-2" />
-                  <p className="font-semibold text-foreground">
-                    Tidak ada akun ditemukan.
-                  </p>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    {searchTerm ||
-                    statusTab !== "ALL" ||
-                    accountTypeFilter !== "ALL"
-                      ? "Coba sesuaikan kata kunci pencarian atau filter status."
-                      : "Klik tombol Buat Akun Admin untuk menambahkan akun pertama."}
-                  </p>
-                </TableCell>
+        <div
+          role="region"
+          aria-label="Tabel manajemen akun dan akses"
+          tabIndex={0}
+          className="relative overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary"
+        >
+          <Table className="min-w-[820px]">
+            <TableHeader className="sticky top-0 z-10 bg-dashboard-surface/75 dark:bg-muted/40">
+              <TableRow className="border-b border-border/50 hover:bg-transparent">
+                <TableHead className="h-11 px-4 first:pl-5 text-xs font-medium text-muted-foreground">
+                  Akun &amp; Identitas
+                </TableHead>
+                <TableHead className="h-11 px-4 text-xs font-medium text-muted-foreground">
+                  Role Akses
+                </TableHead>
+                <TableHead className="h-11 px-4 text-xs font-medium text-muted-foreground">
+                  Cabang &amp; Wilayah
+                </TableHead>
+                <TableHead className="h-11 px-4 text-xs font-medium text-muted-foreground">
+                  Status
+                </TableHead>
+                <TableHead className="h-11 px-4 last:pr-5 text-right text-xs font-medium text-muted-foreground">
+                  Aksi
+                </TableHead>
               </TableRow>
-            ) : (
-              filteredAkunList.map((item) => {
-                const isSelf = item.uuid === user?.sub;
-                const isMember = Boolean(item.anggotaUuid || item.anggota);
-                const effectiveCabangUuid =
-                  item.cabangUuid || item.anggota?.cabangUuid || null;
-                const cabangObj = effectiveCabangUuid
-                  ? cabangById.get(effectiveCabangUuid)
-                  : null;
+            </TableHeader>
+            <TableBody>
+              {isLoading ? (
+                <SkeletonTableRows rows={6} columns={5} />
+              ) : filteredAkunList.length === 0 ? (
+                <TableRow className="hover:bg-transparent">
+                  <TableCell colSpan={5} className="h-52 text-center">
+                    <div className="flex flex-col items-center justify-center gap-2 text-muted-foreground">
+                      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-dashboard-surface dark:bg-muted">
+                        <KeyRound className="h-5 w-5" aria-hidden="true" />
+                      </div>
+                      <p className="text-sm font-semibold text-foreground">
+                        Tidak ada akun ditemukan
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {hasActiveFilters
+                          ? "Coba sesuaikan kata kunci pencarian atau filter."
+                          : "Klik tombol Buat Akun Admin untuk menambahkan akun pertama."}
+                      </p>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ) : (
+                filteredAkunList.map((item) => {
+                  const isSelf = item.uuid === user?.sub;
+                  const isMember = Boolean(item.anggotaUuid || item.anggota);
+                  const effectiveCabangUuid =
+                    item.cabangUuid || item.anggota?.cabangUuid || null;
+                  const cabangObj = effectiveCabangUuid
+                    ? cabangById.get(effectiveCabangUuid)
+                    : null;
+                  const isActive = item.statusAkun === "ACTIVE";
 
-                return (
-                  <TableRow
-                    key={item.uuid}
-                    className="hover:bg-muted/30 transition-colors"
-                  >
-                    <TableCell className="py-4 px-4">
-                      <div className="space-y-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-semibold text-sm text-foreground">
-                            {item.username}
-                          </span>
-                          {isSelf && (
-                            <Badge
-                              variant="outline"
-                              className="text-xs py-0 px-1.5 bg-primary/10 text-primary border-primary/20"
-                            >
-                              Anda
-                            </Badge>
-                          )}
-                          {!isMember ? (
-                            <Badge
-                              variant="secondary"
-                              className="text-xs py-0 px-2 bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20 font-medium gap-1"
-                            >
-                              <Shield className="w-3 h-3" />
-                              Admin Non-Anggota
-                            </Badge>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                              <UserCheck className="w-3.5 h-3.5 text-emerald-500" />
-                              {item.anggota?.namaLengkap || "Anggota"}
+                  const canDeactivate = canDelete && isActive && !isSelf;
+                  const hasActions = canUpdate || canDeactivate;
+
+                  return (
+                    <TableRow
+                      key={item.uuid}
+                      className="border-b border-border/40 last:border-b-0 hover:bg-dashboard-surface/55 dark:hover:bg-muted/30 transition-colors"
+                    >
+                      <TableCell className="px-4 py-3.5 first:pl-5">
+                        <div className="space-y-0.5 min-w-0">
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                            <span className="text-[14px] font-medium text-foreground">
+                              {item.username}
                             </span>
-                          )}
+                            {isSelf && (
+                              <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
+                                Anda
+                              </span>
+                            )}
+                            {isMember ? (
+                              <span className="text-xs text-muted-foreground">
+                                {item.anggota?.namaLengkap || "Anggota"}
+                              </span>
+                            ) : (
+                              <span className="rounded-full bg-amber-500/12 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-400">
+                                Non-Anggota
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-xs text-muted-foreground truncate">
+                            {item.email}
+                          </div>
                         </div>
-                        <div className="text-xs text-muted-foreground">
-                          {item.email}
-                        </div>
-                      </div>
-                    </TableCell>
+                      </TableCell>
 
-                    <TableCell className="py-4 px-4">
-                      <div className="flex flex-wrap gap-1.5">
+                      <TableCell className="px-4 py-3.5">
                         {item.roles && item.roles.length > 0 ? (
-                          item.roles.map((r) => (
-                            <Badge
-                              key={r.uuid}
-                              variant="outline"
-                              className={cn(
-                                "text-xs font-medium px-2 py-0.5",
-                                getRoleBadgeClass(r.namaRole),
-                              )}
-                            >
-                              {r.namaRole}
-                            </Badge>
-                          ))
+                          <div className="flex flex-wrap gap-1.5">
+                            {item.roles.map((r) => (
+                              <span
+                                key={r.uuid}
+                                className={cn(
+                                  "inline-flex items-center rounded-full px-2.5 py-1 font-mono text-[11px] font-medium",
+                                  getRoleChipClass(r.namaRole),
+                                )}
+                              >
+                                {r.namaRole}
+                              </span>
+                            ))}
+                          </div>
                         ) : (
-                          <span className="text-xs text-muted-foreground italic">
-                            Tanpa Role
+                          <span className="text-xs text-muted-foreground/75">
+                            Tanpa role
                           </span>
                         )}
-                      </div>
-                    </TableCell>
+                      </TableCell>
 
-                    <TableCell className="py-4 px-4">
-                      {cabangObj ? (
-                        <div className="space-y-1">
-                          <div className="text-sm font-medium text-foreground flex items-center gap-1.5">
-                            {cabangObj.dpdId ? (
-                              <Building2 className="w-4 h-4 text-blue-500 shrink-0" />
-                            ) : (
-                              <Building className="w-4 h-4 text-indigo-500 shrink-0" />
-                            )}
-                            <span>{cabangObj.namaCabang}</span>
+                      <TableCell className="px-4 py-3.5">
+                        {cabangObj ? (
+                          <div className="space-y-0.5">
+                            <div className="text-[13.5px] font-medium text-foreground">
+                              {cabangObj.namaCabang}
+                            </div>
+                            <div className="text-xs text-muted-foreground">
+                              {cabangObj.dpdId
+                                ? `Tingkat DPD · ${cabangObj.provinsi}`
+                                : cabangObj.dpcId
+                                  ? `Tingkat DPC · ${cabangObj.kabupatenKota}`
+                                  : `${cabangObj.kabupatenKota}, ${cabangObj.provinsi}`}
+                            </div>
                           </div>
-                          <div className="text-xs text-muted-foreground">
-                            {cabangObj.dpdId
-                              ? `Tingkat DPD · ${cabangObj.provinsi}`
-                              : cabangObj.dpcId
-                                ? `Tingkat DPC · ${cabangObj.kabupatenKota}`
-                                : `${cabangObj.kabupatenKota}, ${cabangObj.provinsi}`}
-                          </div>
-                        </div>
-                      ) : (
-                        <span className="text-xs text-muted-foreground italic">
-                          Nasional / Tanpa Cabang
-                        </span>
-                      )}
-                    </TableCell>
-
-                    <TableCell className="py-4 px-4">
-                      <Badge
-                        variant="secondary"
-                        className={cn(
-                          "text-xs px-2.5 py-0.5 font-medium rounded-md",
-                          item.statusAkun === "ACTIVE"
-                            ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20"
-                            : "bg-muted text-muted-foreground",
+                        ) : (
+                          <span className="text-xs text-muted-foreground/75">
+                            Nasional / tanpa cabang
+                          </span>
                         )}
-                      >
-                        {item.statusAkun === "ACTIVE" ? "Aktif" : "Nonaktif"}
-                      </Badge>
-                    </TableCell>
+                      </TableCell>
 
-                    <TableCell className="py-4 px-4 text-right">
-                      {(() => {
-                        const canDeactivate =
-                          canDelete && item.statusAkun === "ACTIVE" && !isSelf;
-                        if (!canUpdate && !canDeactivate) return null;
-                        return (
+                      <TableCell className="px-4 py-3.5">
+                        <StatusDotPill
+                          label={isActive ? "Aktif" : "Nonaktif"}
+                          tone={isActive ? "positive" : "neutral"}
+                        />
+                      </TableCell>
+
+                      <TableCell className="px-4 py-3.5 last:pr-5 text-right">
+                        {hasActions && (
                           <div className="flex items-center justify-end">
                             <DropdownMenu>
                               <DropdownMenuTrigger
@@ -517,26 +506,29 @@ export default function ManajemenAkunPage() {
                                     variant="ghost"
                                     size="icon-sm"
                                     aria-label={`Menu aksi akun: ${item.username}`}
-                                    className="size-7 shrink-0 cursor-pointer text-muted-foreground hover:text-foreground"
+                                    className="h-8 w-8 shrink-0 rounded-full cursor-pointer text-muted-foreground hover:bg-dashboard-surface hover:text-foreground dark:hover:bg-muted"
                                   />
                                 }
                               >
                                 <MoreVertical
-                                  className="size-4"
+                                  className="h-4 w-4"
                                   aria-hidden="true"
                                 />
                               </DropdownMenuTrigger>
                               <DropdownMenuContent
                                 align="end"
                                 sideOffset={6}
-                                className="min-w-44"
+                                className="min-w-44 rounded-xl p-1"
                               >
                                 {canUpdate && (
                                   <DropdownMenuItem
-                                    className="cursor-pointer"
+                                    className="cursor-pointer rounded-lg text-[13px]"
                                     onClick={() => handleOpenEdit(item)}
                                   >
-                                    <Edit2 className="size-4 shrink-0" />
+                                    <Edit2
+                                      className="h-4 w-4 shrink-0"
+                                      aria-hidden="true"
+                                    />
                                     <span>Edit Akun &amp; Akses</span>
                                   </DropdownMenuItem>
                                 )}
@@ -545,10 +537,13 @@ export default function ManajemenAkunPage() {
                                     {canUpdate && <DropdownMenuSeparator />}
                                     <DropdownMenuItem
                                       variant="destructive"
-                                      className="cursor-pointer"
+                                      className="cursor-pointer rounded-lg text-[13px]"
                                       onClick={() => handleOpenDelete(item)}
                                     >
-                                      <UserX className="size-4 shrink-0" />
+                                      <UserX
+                                        className="h-4 w-4 shrink-0"
+                                        aria-hidden="true"
+                                      />
                                       <span>Nonaktifkan Akun</span>
                                     </DropdownMenuItem>
                                   </>
@@ -556,28 +551,31 @@ export default function ManajemenAkunPage() {
                               </DropdownMenuContent>
                             </DropdownMenu>
                           </div>
-                        );
-                      })()}
-                    </TableCell>
-                  </TableRow>
-                );
-              })
-            )}
-          </TableBody>
-        </Table>
-      </div>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })
+              )}
+            </TableBody>
+          </Table>
+        </div>
 
-      {/* 5. Pagination */}
-      <PaginationControls
-        currentPage={currentPage}
-        totalPages={totalPages}
-        totalItems={pagination.total}
-        pageSize={pageSize}
-        onPageChange={setCurrentPage}
-        isFetching={isLoading}
-      />
+        {pagination.total > 0 && (
+          <div className="border-t border-border/50 px-5 py-3.5">
+            <PaginationControls
+              currentPage={currentPage}
+              totalPages={totalPages}
+              totalItems={pagination.total}
+              pageSize={pageSize}
+              onPageChange={setCurrentPage}
+              isFetching={isLoading}
+            />
+          </div>
+        )}
+      </section>
 
-      {/* Dialog Tambah / Edit Akun */}
+      {/* Slide-Over Drawer Buat / Edit Akun */}
       <AkunEditorDialog
         open={editorOpen}
         onOpenChange={setEditorOpen}
@@ -591,7 +589,6 @@ export default function ManajemenAkunPage() {
         isSubmitting={createMutation.isPending || updateMutation.isPending}
       />
 
-      {/* Confirmation Dialog Nonaktifkan Akun */}
       <ConfirmDialog
         open={deleteConfirmOpen}
         onOpenChange={setDeleteConfirmOpen}
@@ -602,6 +599,6 @@ export default function ManajemenAkunPage() {
         variant="destructive"
         onConfirm={handleConfirmDelete}
       />
-    </div>
+    </DashboardPageShell>
   );
 }

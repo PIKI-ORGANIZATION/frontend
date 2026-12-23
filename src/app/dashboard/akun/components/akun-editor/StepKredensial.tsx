@@ -5,6 +5,8 @@ import { Check, Copy, Eye, EyeOff, Info, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
+import { dashboardInputClass } from "@/components/dashboard/ui/dashboard-primitives";
 import type { AkunItem } from "@/features/akun/types";
 import type { AkunFieldKey, AkunFormErrors, AkunFormState } from "./types";
 
@@ -25,6 +27,15 @@ interface StepKredensialProps {
   onFieldBlur: (field: AkunFieldKey) => void;
 }
 
+function FieldError({ id, message }: { id: string; message?: string }) {
+  if (!message) return null;
+  return (
+    <p id={id} role="alert" className="text-xs text-destructive">
+      {message}
+    </p>
+  );
+}
+
 /** Langkah 1: Kredensial login (Email, Username, Password + generator). */
 export function StepKredensial({
   akun,
@@ -40,13 +51,13 @@ export function StepKredensial({
   onFieldBlur,
 }: StepKredensialProps) {
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       {isEditing && akun?.anggota && (
-        <div className="flex items-start gap-2.5 rounded-lg border border-border/80 bg-muted/30 px-3.5 py-2.5 text-xs text-muted-foreground">
+        <div className="flex items-start gap-2.5 rounded-xl bg-dashboard-surface/80 px-3.5 py-3 text-[13px] text-muted-foreground dark:bg-muted/40">
           <Info className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
           <span>
             Terhubung ke data Anggota:{" "}
-            <strong className="text-foreground">
+            <strong className="font-semibold text-foreground">
               {akun.anggota.namaLengkap}
             </strong>
             {akun.anggota.noKta ? ` (No. KTA: ${akun.anggota.noKta})` : ""}.
@@ -54,8 +65,11 @@ export function StepKredensial({
         </div>
       )}
 
-      <div className="space-y-1.5">
-        <Label htmlFor="akun-email" className="text-sm font-medium text-foreground">
+      <div className="space-y-2">
+        <Label
+          htmlFor="akun-email"
+          className="text-[13px] font-medium text-foreground"
+        >
           Email <span className="text-destructive">*</span>
         </Label>
         <Input
@@ -72,23 +86,18 @@ export function StepKredensial({
           onBlur={() => onFieldBlur("email")}
           aria-invalid={Boolean(errors.email)}
           aria-describedby={errors.email ? "akun-email-error" : undefined}
-          required
-          className="h-10 text-sm"
+          className={dashboardInputClass}
         />
-        {errors.email && (
-          <p id="akun-email-error" role="alert" className="text-xs text-destructive">
-            {errors.email}
-          </p>
-        )}
+        <FieldError id="akun-email-error" message={errors.email} />
       </div>
 
-      <div className="space-y-1.5">
-        <Label htmlFor="akun-username" className="text-sm font-medium text-foreground">
+      <div className="space-y-2">
+        <Label
+          htmlFor="akun-username"
+          className="text-[13px] font-medium text-foreground"
+        >
           Username <span className="text-destructive">*</span>
         </Label>
-        <p id="akun-username-hint" className="text-xs text-muted-foreground">
-          Minimal 3 karakter tanpa spasi, contoh: admin_dpd_jambi.
-        </p>
         <Input
           id="akun-username"
           name="username"
@@ -106,19 +115,20 @@ export function StepKredensial({
               ? "akun-username-hint akun-username-error"
               : "akun-username-hint"
           }
-          required
-          className="h-10 text-sm"
+          className={dashboardInputClass}
         />
-        {errors.username && (
-          <p id="akun-username-error" role="alert" className="text-xs text-destructive">
-            {errors.username}
-          </p>
-        )}
+        <p id="akun-username-hint" className="text-xs text-muted-foreground">
+          Minimal 3 karakter tanpa spasi, contoh: admin_dpd_jambi.
+        </p>
+        <FieldError id="akun-username-error" message={errors.username} />
       </div>
 
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <Label htmlFor="akun-password" className="text-sm font-medium text-foreground">
+          <Label
+            htmlFor="akun-password"
+            className="text-[13px] font-medium text-foreground"
+          >
             {isEditing ? "Reset Password (Opsional)" : "Password Awal"}{" "}
             {!isEditing && <span className="text-destructive">*</span>}
           </Label>
@@ -127,7 +137,7 @@ export function StepKredensial({
             variant="ghost"
             size="sm"
             onClick={onGeneratePassword}
-            className="h-7 cursor-pointer gap-1.5 px-2.5 text-xs text-primary hover:text-primary"
+            className="h-8 cursor-pointer gap-1.5 rounded-full px-3 text-xs font-medium text-primary hover:bg-primary/10 hover:text-primary"
           >
             <Wand2 className="size-3.5" aria-hidden="true" />
             <span>Generate Password</span>
@@ -150,9 +160,10 @@ export function StepKredensial({
               onChange={(e) => onFieldChange("password", e.target.value)}
               onBlur={() => onFieldBlur("password")}
               aria-invalid={Boolean(errors.password)}
-              aria-describedby={errors.password ? "akun-password-error" : undefined}
-              required={!isEditing}
-              className="h-10 pr-10 font-mono text-sm"
+              aria-describedby={
+                errors.password ? "akun-password-error" : undefined
+              }
+              className={cn(dashboardInputClass, "pr-10 font-mono")}
             />
             <button
               type="button"
@@ -161,7 +172,7 @@ export function StepKredensial({
                 showPassword ? "Sembunyikan password" : "Tampilkan password"
               }
               onClick={onToggleShowPassword}
-              className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer text-muted-foreground hover:text-foreground"
+              className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer rounded-md p-0.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {showPassword ? (
                 <EyeOff className="size-4" aria-hidden="true" />
@@ -174,12 +185,12 @@ export function StepKredensial({
           {state.password && (
             <Button
               type="button"
-              variant="outline"
+              variant="ghost"
               size="icon"
               onClick={onCopyPassword}
               aria-label="Salin password"
               title="Salin password"
-              className="size-10 shrink-0 cursor-pointer"
+              className="size-10 shrink-0 cursor-pointer rounded-xl bg-dashboard-surface text-muted-foreground hover:bg-muted hover:text-foreground dark:bg-muted/50"
             >
               {copiedPass ? (
                 <Check className="size-4 text-emerald-600" aria-hidden="true" />
@@ -190,11 +201,7 @@ export function StepKredensial({
           )}
         </div>
 
-        {errors.password && (
-          <p id="akun-password-error" role="alert" className="text-xs text-destructive">
-            {errors.password}
-          </p>
-        )}
+        <FieldError id="akun-password-error" message={errors.password} />
       </div>
     </div>
   );

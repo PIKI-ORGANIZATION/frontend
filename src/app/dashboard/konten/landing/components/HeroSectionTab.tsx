@@ -1,27 +1,28 @@
 "use client";
 
 import React, { useState } from "react";
-import { HeroContent } from "../types";
+import { ArrowRight, Loader2, RotateCcw } from "lucide-react";
+import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { toast } from "sonner";
 import {
-  Sparkles,
-  Link as LinkIcon,
-  Save,
-  RotateCcw,
-  Eye,
-  ArrowRight,
-  Loader2,
-} from "lucide-react";
+  DashboardSurfaceCard,
+  dashboardGhostButtonClass,
+  dashboardInputClass,
+  dashboardPrimaryButtonClass,
+} from "@/components/dashboard/ui/dashboard-primitives";
+import { HeroContent } from "../types";
 
 interface HeroSectionTabProps {
   hero: HeroContent;
   onSave: (updated: HeroContent) => Promise<void>;
   isSaving?: boolean;
 }
+
+const TEXTAREA_CLASS =
+  "rounded-xl border-transparent bg-dashboard-surface px-3.5 py-2.5 text-[13.5px] leading-relaxed focus-visible:border-primary/40 focus-visible:bg-card focus-visible:ring-0 dark:border-border/50 dark:bg-muted/50";
 
 export function HeroSectionTab({
   hero,
@@ -49,7 +50,7 @@ export function HeroSectionTab({
     const updated = { ...draft, updatedAt: new Date().toISOString() };
     await onSave(updated);
     setLocalDraft(null);
-    toast.success("Pengaturan Hero Section berhasil disimpan ke server!");
+    toast.success("Pengaturan Hero Section berhasil disimpan.");
   };
 
   const handleReset = () => {
@@ -58,189 +59,173 @@ export function HeroSectionTab({
   };
 
   return (
-    <form onSubmit={handleSave} className="space-y-6">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Kolom Kiri: Form Pengaturan Hero (lg:col-span-7) */}
-        <div className="lg:col-span-7 space-y-5">
-          <div className="rounded-xl border border-border/80 bg-card p-5 space-y-4">
-            <div className="flex items-center gap-2 border-b border-border/70 pb-3">
-              <Sparkles className="w-4 h-4 text-primary" />
-              <div>
-                <h3 className="text-base font-semibold text-foreground">
-                  Teks Utama & Heading Hero
-                </h3>
-                <p className="text-xs md:text-[13px] text-muted-foreground">
-                  Konfigurasikan judul besar dan pengantar yang pertama kali
-                  dilihat pengunjung.
-                </p>
-              </div>
-            </div>
-
-            {/* Eyebrow */}
-            <div>
-              <Label
-                htmlFor="hero-eyebrow"
-                className="text-xs md:text-sm font-medium mb-1.5 block"
-              >
-                Eyebrow Text (Label Atas Kecil)
-              </Label>
-              <Input
-                id="hero-eyebrow"
-                value={draft.eyebrow}
-                onChange={(e) => handleChange("eyebrow", e.target.value)}
-                placeholder="Contoh: PERSATUAN INTELEGENSIA KRISTEN INDONESIA"
-              />
-            </div>
-
-            {/* Title & Highlight */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
+    <form noValidate onSubmit={handleSave} className="space-y-6">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
+        {/* Kolom Kiri: Form Pengaturan Hero (7 col) */}
+        <div className="space-y-5 lg:col-span-7">
+          <DashboardSurfaceCard
+            title="Teks Utama & Heading Hero"
+            description="Konfigurasikan judul besar dan pengantar yang pertama kali dilihat pengunjung."
+          >
+            <div className="space-y-4">
+              <div className="space-y-2">
                 <Label
-                  htmlFor="hero-title"
-                  className="text-xs md:text-sm font-medium mb-1.5 block"
+                  htmlFor="hero-eyebrow"
+                  className="text-[13px] font-medium text-foreground"
                 >
-                  Judul Baris Pertama <span className="text-red-500">*</span>
+                  Label Atas (Eyebrow)
                 </Label>
                 <Input
-                  id="hero-title"
-                  value={draft.title}
-                  onChange={(e) => handleChange("title", e.target.value)}
-                  placeholder="Contoh: Sistem Informasi"
-                  required
+                  id="hero-eyebrow"
+                  value={draft.eyebrow}
+                  onChange={(e) => handleChange("eyebrow", e.target.value)}
+                  placeholder="Contoh: Persatuan Intelegensia Kristen Indonesia"
+                  className={dashboardInputClass}
                 />
               </div>
 
-              <div>
-                <Label
-                  htmlFor="hero-highlight"
-                  className="text-xs md:text-sm font-medium mb-1.5 block"
-                >
-                  Aksen Sorotan (Warna Biru){" "}
-                  <span className="text-red-500">*</span>
-                </Label>
-                <Input
-                  id="hero-highlight"
-                  value={draft.highlight}
-                  onChange={(e) => handleChange("highlight", e.target.value)}
-                  placeholder="Contoh: KTA Digital"
-                  required
-                />
-              </div>
-            </div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label
+                    htmlFor="hero-title"
+                    className="text-[13px] font-medium text-foreground"
+                  >
+                    Judul Baris Pertama{" "}
+                    <span className="text-destructive">*</span>
+                  </Label>
+                  <Input
+                    id="hero-title"
+                    value={draft.title}
+                    onChange={(e) => handleChange("title", e.target.value)}
+                    placeholder="Contoh: Sistem Informasi"
+                    className={dashboardInputClass}
+                  />
+                </div>
 
-            {/* Subtitle */}
-            <div>
-              <Label
-                htmlFor="hero-sub"
-                className="text-xs md:text-sm font-medium mb-1.5 block"
-              >
-                Deskripsi / Sub-headline
-              </Label>
-              <Textarea
-                id="hero-sub"
-                rows={3}
-                value={draft.subtitle}
-                onChange={(e) => handleChange("subtitle", e.target.value)}
-                placeholder="Deskripsi singkat layanan ekosistem keanggotaan terpadu..."
-                className="leading-relaxed"
-              />
-            </div>
-          </div>
+                <div className="space-y-2">
+                  <Label
+                    htmlFor="hero-highlight"
+                    className="text-[13px] font-medium text-foreground"
+                  >
+                    Aksen Sorotan (Biru){" "}
+                    <span className="text-destructive">*</span>
+                  </Label>
+                  <Input
+                    id="hero-highlight"
+                    value={draft.highlight}
+                    onChange={(e) => handleChange("highlight", e.target.value)}
+                    placeholder="Contoh: KTA Digital"
+                    className={dashboardInputClass}
+                  />
+                </div>
+              </div>
 
-          {/* Form CTA Buttons */}
-          <div className="rounded-xl border border-border/80 bg-card p-5 space-y-4">
-            <div className="flex items-center gap-2 border-b border-border/70 pb-3">
-              <LinkIcon className="w-4 h-4 text-primary" />
-              <div>
-                <h3 className="text-base font-semibold text-foreground">
-                  Tombol Aksi
-                </h3>
-                <p className="text-xs md:text-[13px] text-muted-foreground">
-                  Tautan tombol navigasi utama bagi calon anggota baru dan
-                  anggota terdaftar.
-                </p>
+              <div className="space-y-2">
+                <Label
+                  htmlFor="hero-sub"
+                  className="text-[13px] font-medium text-foreground"
+                >
+                  Deskripsi / Sub-headline
+                </Label>
+                <Textarea
+                  id="hero-sub"
+                  rows={3}
+                  value={draft.subtitle}
+                  onChange={(e) => handleChange("subtitle", e.target.value)}
+                  placeholder="Deskripsi singkat layanan ekosistem keanggotaan terpadu..."
+                  className={TEXTAREA_CLASS}
+                />
               </div>
             </div>
+          </DashboardSurfaceCard>
 
-            {/* CTA 1: Utama */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <Label
-                  htmlFor="cta1-text"
-                  className="text-xs md:text-sm font-medium mb-1.5 block"
-                >
-                  Label Tombol Utama (Primary)
-                </Label>
-                <Input
-                  id="cta1-text"
-                  value={draft.primaryCtaText}
-                  onChange={(e) =>
-                    handleChange("primaryCtaText", e.target.value)
-                  }
-                  placeholder="Daftar Anggota"
-                />
+          <DashboardSurfaceCard
+            title="Tombol Aksi (CTA)"
+            description="Tautan tombol navigasi utama bagi calon anggota baru dan anggota terdaftar."
+          >
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label
+                    htmlFor="cta1-text"
+                    className="text-[13px] font-medium text-foreground"
+                  >
+                    Label Tombol Utama
+                  </Label>
+                  <Input
+                    id="cta1-text"
+                    value={draft.primaryCtaText}
+                    onChange={(e) =>
+                      handleChange("primaryCtaText", e.target.value)
+                    }
+                    placeholder="Daftar Anggota"
+                    className={dashboardInputClass}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label
+                    htmlFor="cta1-url"
+                    className="text-[13px] font-medium text-foreground"
+                  >
+                    Target Link Utama
+                  </Label>
+                  <Input
+                    id="cta1-url"
+                    value={draft.primaryCtaUrl}
+                    onChange={(e) =>
+                      handleChange("primaryCtaUrl", e.target.value)
+                    }
+                    placeholder="/register"
+                    className={dashboardInputClass}
+                  />
+                </div>
               </div>
-              <div>
-                <Label
-                  htmlFor="cta1-url"
-                  className="text-xs md:text-sm font-medium mb-1.5 block"
-                >
-                  Target Link Tombol Utama
-                </Label>
-                <Input
-                  id="cta1-url"
-                  value={draft.primaryCtaUrl}
-                  onChange={(e) =>
-                    handleChange("primaryCtaUrl", e.target.value)
-                  }
-                  placeholder="/register"
-                />
-              </div>
-            </div>
 
-            {/* CTA 2: Sekunder */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <Label
-                  htmlFor="cta2-text"
-                  className="text-xs md:text-sm font-medium mb-1.5 block"
-                >
-                  Label Tombol Sekunder (Outline)
-                </Label>
-                <Input
-                  id="cta2-text"
-                  value={draft.secondaryCtaText}
-                  onChange={(e) =>
-                    handleChange("secondaryCtaText", e.target.value)
-                  }
-                  placeholder="Masuk Portal"
-                />
-              </div>
-              <div>
-                <Label
-                  htmlFor="cta2-url"
-                  className="text-xs md:text-sm font-medium mb-1.5 block"
-                >
-                  Target Link Tombol Sekunder
-                </Label>
-                <Input
-                  id="cta2-url"
-                  value={draft.secondaryCtaUrl}
-                  onChange={(e) =>
-                    handleChange("secondaryCtaUrl", e.target.value)
-                  }
-                  placeholder="/login"
-                />
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label
+                    htmlFor="cta2-text"
+                    className="text-[13px] font-medium text-foreground"
+                  >
+                    Label Tombol Sekunder
+                  </Label>
+                  <Input
+                    id="cta2-text"
+                    value={draft.secondaryCtaText}
+                    onChange={(e) =>
+                      handleChange("secondaryCtaText", e.target.value)
+                    }
+                    placeholder="Masuk Portal"
+                    className={dashboardInputClass}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label
+                    htmlFor="cta2-url"
+                    className="text-[13px] font-medium text-foreground"
+                  >
+                    Target Link Sekunder
+                  </Label>
+                  <Input
+                    id="cta2-url"
+                    value={draft.secondaryCtaUrl}
+                    onChange={(e) =>
+                      handleChange("secondaryCtaUrl", e.target.value)
+                    }
+                    placeholder="/login"
+                    className={dashboardInputClass}
+                  />
+                </div>
               </div>
             </div>
-          </div>
+          </DashboardSurfaceCard>
 
           {/* Action Bar */}
-          <div className="flex items-center justify-between pt-2">
-            <span className="text-xs md:text-[13px] text-muted-foreground">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <span className="text-[13px] text-muted-foreground">
               {isDirty ? (
-                <span className="text-amber-500 font-medium">
-                  • Ada perubahan yang belum disimpan
+                <span className="font-medium text-amber-600 dark:text-amber-400">
+                  Ada perubahan yang belum disimpan
                 </span>
               ) : (
                 "Semua perubahan tersimpan"
@@ -251,83 +236,74 @@ export function HeroSectionTab({
               {isDirty && (
                 <Button
                   type="button"
-                  variant="outline"
-                  size="sm"
+                  variant="ghost"
                   onClick={handleReset}
                   disabled={isSaving}
-                  className="cursor-pointer"
+                  className={`${dashboardGhostButtonClass} gap-1.5`}
                 >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  Batal
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Batal</span>
                 </Button>
               )}
               <Button
                 type="submit"
-                size="sm"
                 disabled={isSaving}
-                className="cursor-pointer py-5"
+                aria-busy={isSaving}
+                className={dashboardPrimaryButtonClass}
               >
-                {isSaving ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                ) : (
-                  <Save className="w-3.5 h-3.5" />
+                {isSaving && (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                 )}
-                {isSaving ? "Menyimpan..." : "Simpan Pengaturan Hero"}
+                <span>
+                  {isSaving ? "Menyimpan..." : "Simpan Pengaturan Hero"}
+                </span>
               </Button>
             </div>
           </div>
         </div>
 
-        {/* Kolom Kanan: Pratinjau Tampilan Hero (lg:col-span-5) */}
-        <div className="lg:col-span-5 sticky top-20 space-y-2">
-          <div className="flex items-center justify-between text-xs md:text-sm text-muted-foreground px-1">
-            <span className="flex items-center gap-1.5 font-medium">
-              <Eye className="w-3.5 h-3.5 text-primary" />
-              Simulasi Tampilan Hero Publik
-            </span>
-            <span className="text-xs md:text-[12px] text-muted-foreground/70">
-              Live Preview
-            </span>
-          </div>
-
-          <div className="rounded-xl ring-1 ring-border bg-card p-6 overflow-hidden relative space-y-4">
-            {/* Background glow simulation */}
-            <div className="absolute top-0 right-0 w-48 h-48 rounded-full bg-primary/10 blur-[80px] pointer-events-none" />
-
-            {/* Simulated Eyebrow */}
-            <p className="text-xs font-semibold tracking-widest uppercase text-muted-foreground">
-              {draft.eyebrow || "PERSATUAN INTELEGENSIA KRISTEN INDONESIA"}
-            </p>
-
-            {/* Simulated Heading */}
-            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight leading-tight">
-              {draft.title || "Sistem Informasi"} <br />
-              <span className="text-primary">
-                {draft.highlight || "KTA Digital"}
-              </span>
-            </h2>
-
-            {/* Simulated Subtitle */}
-            <p className="text-xs md:text-[13px] text-muted-foreground leading-relaxed line-clamp-4">
-              {draft.subtitle || "Platform keanggotaan terpadu organisasi."}
-            </p>
-
-            {/* Simulated Buttons */}
-            <div className="flex items-center gap-2 pt-2 flex-wrap">
-              <div className="h-8 px-3 rounded-sm bg-primary text-primary-foreground text-xs font-semibold flex items-center gap-1.5">
-                <span>{draft.primaryCtaText || "Daftar Anggota"}</span>
-                <ArrowRight className="w-3 h-3" />
+        {/* Kolom Kanan: Pratinjau Tampilan Hero (5 col) */}
+        <div className="lg:sticky lg:top-6 lg:col-span-5">
+          <DashboardSurfaceCard
+            title="Simulasi Tampilan Hero Publik"
+            description="Pratinjau langsung teks dan tombol pada beranda."
+            footer={
+              <div className="flex items-center justify-between text-xs text-muted-foreground">
+                <span className="font-mono">
+                  Rute utama: {draft.primaryCtaUrl || "/register"}
+                </span>
+                <span>{isDirty ? "Draf lokal" : "Tersimpan"}</span>
               </div>
-              <div className="h-8 px-3 rounded-sm border border-border text-foreground text-xs font-medium flex items-center">
-                <span>{draft.secondaryCtaText || "Masuk Portal"}</span>
+            }
+          >
+            <div className="space-y-4">
+              <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
+                {draft.eyebrow || "Persatuan Intelegensia Kristen Indonesia"}
+              </p>
+
+              <h3 className="text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-3xl">
+                {draft.title || "Sistem Informasi"}
+                <br />
+                <span className="text-primary">
+                  {draft.highlight || "KTA Digital"}
+                </span>
+              </h3>
+
+              <p className="line-clamp-4 text-[13px] leading-relaxed text-muted-foreground">
+                {draft.subtitle || "Platform keanggotaan terpadu organisasi."}
+              </p>
+
+              <div className="flex flex-wrap items-center gap-2 pt-2">
+                <span className="inline-flex h-9 items-center gap-1.5 rounded-full bg-primary px-4 text-xs font-medium text-primary-foreground">
+                  <span>{draft.primaryCtaText || "Daftar Anggota"}</span>
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </span>
+                <span className="inline-flex h-9 items-center rounded-full bg-dashboard-surface px-4 text-xs font-medium text-foreground dark:bg-muted">
+                  {draft.secondaryCtaText || "Masuk Portal"}
+                </span>
               </div>
             </div>
-
-            <div className="pt-4 border-t border-border/70 text-xs text-muted-foreground flex items-center justify-between">
-              <span>Rute aktif: {draft.primaryCtaUrl}</span>
-              <span>Diperbarui terkini</span>
-            </div>
-          </div>
+          </DashboardSurfaceCard>
         </div>
       </div>
     </form>

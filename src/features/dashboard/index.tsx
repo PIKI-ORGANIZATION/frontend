@@ -1,29 +1,49 @@
 "use client";
 
 import React from "react";
+import { RotateCcw, BarChart3, Users2, ShieldCheck } from "lucide-react";
 import { OverviewStatsCards } from "./components/overview-stats-cards";
 import { WilayahBarChart } from "./components/wilayah-bar-chart";
 import { DemografiCharts } from "./components/demografi-charts";
 import { RecentRegistrations } from "./components/recent-registrations";
 import { DataExportDialog } from "./components/data-export-dialog";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
+import {
+  DashboardPageHeader,
+  DashboardPageShell,
+  DashboardSurfaceCard,
+  DashboardTabsList,
+  DashboardTabsTrigger,
+} from "@/components/dashboard/ui/dashboard-primitives";
 import { useDashboardStats } from "@/hooks/api/useDashboardStats";
 import { useGetDaftarAnggota } from "@/hooks/api/useAnggota";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { hasAnyPermission, isSuperAdmin } from "@/lib/rbac";
-import {
-  RotateCcw,
-  Sparkles,
-  BarChart3,
-  Users2,
-  ShieldCheck,
-  CheckCircle,
-  Timer,
-  Zap,
-} from "lucide-react";
+
+const COMPLIANCE_METRICS = [
+  {
+    title: "Tingkat Verifikasi",
+    value: "94,2%",
+    description:
+      "Persentase berkas pendaftaran yang berhasil diverifikasi dan disetujui pengurus.",
+    progress: 94.2,
+  },
+  {
+    title: "Rata-Rata Waktu Penerbitan",
+    value: "1,8 Hari",
+    description:
+      "Kecepatan rata-rata proses persetujuan sejak berkas pendaftaran dinyatakan lengkap.",
+    progress: 70,
+  },
+  {
+    title: "Integrasi QR Verifikasi",
+    value: "100%",
+    description:
+      "Setiap KTA aktif langsung terhubung ke halaman verifikasi keanggotaan resmi.",
+    progress: 100,
+  },
+];
 
 export function DashboardFeature() {
   const { user, isReady } = useCurrentUser();
@@ -48,13 +68,13 @@ export function DashboardFeature() {
     { enabled: isReady && canReadAnggota },
   );
 
-  const scopeBadgeLabel = isSuperAdmin(user)
-    ? "Nasional (DPP)"
+  const scopeLabel = isSuperAdmin(user)
+    ? "Cakupan Nasional (DPP)"
     : user?.tingkat === "DPD"
-      ? `DPD ${user.cabang || ""}`.trim()
+      ? `Cakupan DPD ${user.cabang || ""}`.trim()
       : user?.tingkat === "DPC"
-        ? `DPC ${user.cabang || ""}`.trim()
-        : "Nasional v2.4";
+        ? `Cakupan DPC ${user.cabang || ""}`.trim()
+        : "Cakupan Nasional";
 
   const totalAnggota = stats?.totalAnggota || 0;
   const pendingVerifikasi = stats?.pendingApprovalCount || 0;
@@ -63,46 +83,44 @@ export function DashboardFeature() {
     Math.max(0, totalAnggota - pendingVerifikasi);
 
   return (
-    <div className="py-4 sm:py-6 lg:py-8 max-w-7xl mx-auto space-y-4">
-      {/* 1. Header & Quick Actions */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-lg font-bold tracking-tight text-foreground sm:text-2xl">
-              Satu Data PIKI
-            </h1>
-            <Badge
-              variant="outline"
-              className="gap-1 border-primary/30 bg-primary/10 text-primary font-medium text-[11px] py-0.5"
+    <DashboardPageShell>
+      {/* 1. Page Header & Actions */}
+      <DashboardPageHeader
+        title="Satu Data PIKI"
+        description={
+          <>
+            Ringkasan analitik keanggotaan, sebaran wilayah, dan penerbitan KTA
+            digital
+            <span className="mx-2 text-border" aria-hidden="true">
+              •
+            </span>
+            <span className="font-medium text-foreground/80">{scopeLabel}</span>
+          </>
+        }
+        actions={
+          <>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => refetchStats()}
+              disabled={isRefetching}
+              className="h-10 gap-2 rounded-full bg-card px-4 text-[13.5px] font-medium text-foreground border border-black/[0.04] dark:border-border/60 hover:bg-card/80 cursor-pointer"
             >
-              <Sparkles className="h-3 w-3" />
-              {scopeBadgeLabel}
-            </Badge>
-          </div>
-          <p className="mt-0.5 text-sm text-muted-foreground">
-            Pusat analitik eksekutif, sebaran keanggotaan wilayah, dan manajemen
-            KTA digital DPP PIKI.
-          </p>
-        </div>
+              <RotateCcw
+                className={`h-4 w-4 text-muted-foreground ${
+                  isRefetching ? "animate-spin" : ""
+                }`}
+                aria-hidden="true"
+              />
+              <span>Segarkan</span>
+            </Button>
+            {canReadAnggota && <DataExportDialog />}
+          </>
+        }
+      />
 
-        <div className="flex items-center gap-2 self-start sm:self-auto">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => refetchStats()}
-            disabled={isRefetching}
-            className="text-xs gap-1.5 text-muted-foreground hover:text-foreground cursor-pointer"
-          >
-            <RotateCcw
-              className={`h-3.5 w-3.5 ${isRefetching ? "animate-spin" : ""}`}
-            />
-            <span className="hidden sm:inline">Segarkan</span>
-          </Button>
-          {canReadAnggota && <DataExportDialog />}
-        </div>
-      </div>
-
-      {/* 2. Overview Stats Cards */}
+      {/* 2. Overview Metric Cards */}
       <OverviewStatsCards
         totalAnggota={totalAnggota}
         totalKtaAktif={totalKtaAktif}
@@ -112,136 +130,78 @@ export function DashboardFeature() {
       />
 
       {/* 3. Tabbed Analytics Sections */}
-      <Tabs defaultValue="overview" className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <TabsList className="bg-muted/70 p-1">
-            <TabsTrigger
-              value="overview"
-              className="gap-1.5 text-xs font-semibold"
-            >
-              <BarChart3 className="h-3.5 w-3.5" />
-              <span>Ringkasan & Wilayah</span>
-            </TabsTrigger>
-            <TabsTrigger
-              value="demografi"
-              className="gap-1.5 text-xs font-semibold"
-            >
-              <Users2 className="h-3.5 w-3.5" />
-              <span>Demografi & Profesi</span>
-            </TabsTrigger>
-            <TabsTrigger
-              value="insight"
-              className="gap-1.5 text-xs font-semibold"
-            >
-              <ShieldCheck className="h-3.5 w-3.5" />
-              <span>Kepatuhan & KTA</span>
-            </TabsTrigger>
-          </TabsList>
-
-          <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
-            <span className="flex h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span>Sinkronisasi database live</span>
-          </div>
+      <Tabs defaultValue="overview" className="space-y-5">
+        <div className="flex items-center">
+          <DashboardTabsList aria-label="Kategori analitik Satu Data PIKI">
+            <DashboardTabsTrigger value="overview">
+              <BarChart3 className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Ringkasan &amp; Wilayah</span>
+            </DashboardTabsTrigger>
+            <DashboardTabsTrigger value="demografi">
+              <Users2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Demografi &amp; Profesi</span>
+            </DashboardTabsTrigger>
+            <DashboardTabsTrigger value="insight">
+              <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Kepatuhan &amp; KTA</span>
+            </DashboardTabsTrigger>
+          </DashboardTabsList>
         </div>
 
         {/* Tab 1: Ringkasan & Wilayah */}
-        <TabsContent
-          value="overview"
-          className="space-y-4 focus-visible:outline-none"
-        >
-          <div className="grid grid-cols-1 lg:grid-cols-3 h-full gap-4">
-            <div className="lg:col-span-2">
+        <TabsContent value="overview" className="mt-0">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+            <div className="lg:col-span-8">
               <WilayahBarChart />
             </div>
-            <div className="lg:col-span-1">
+            <div className="lg:col-span-4">
               <RecentRegistrations />
             </div>
           </div>
         </TabsContent>
 
         {/* Tab 2: Demografi & Profesi */}
-        <TabsContent
-          value="demografi"
-          className="space-y-4 focus-visible:outline-none"
-        >
+        <TabsContent value="demografi" className="mt-0">
           <DemografiCharts />
         </TabsContent>
 
-        {/* Tab 3: Kepatuhan & KTA Insights */}
-        <TabsContent
-          value="insight"
-          className="space-y-4 focus-visible:outline-none"
-        >
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <Card className="p-5">
-              <CardHeader className="p-0 pb-3 flex flex-row items-center justify-between">
-                <CardTitle className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                  Tingkat Verifikasi
-                </CardTitle>
-                <div className="h-8 w-8 rounded-lg bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
-                  <CheckCircle className="h-4 w-4" />
-                </div>
-              </CardHeader>
-              <CardContent className="p-0 space-y-2">
-                <div className="text-2xl font-bold text-foreground">94.2%</div>
-                <p className="text-xs text-muted-foreground">
-                  Persentase berkas anggota yang berhasil diverifikasi dan
-                  disetujui oleh DPP & DPC.
-                </p>
-                <div className="h-2 w-full bg-muted rounded-full overflow-hidden">
-                  <div className="h-full bg-emerald-500 rounded-full w-[94.2%]" />
-                </div>
-              </CardContent>
-            </Card>
+        {/* Tab 3: Kepatuhan & KTA */}
+        <TabsContent value="insight" className="mt-0">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            {COMPLIANCE_METRICS.map((metric) => (
+              <DashboardSurfaceCard key={metric.title}>
+                <div className="flex h-full flex-col justify-between space-y-4">
+                  <div className="space-y-2.5">
+                    <h3 className="text-[13.5px] font-medium text-muted-foreground">
+                      {metric.title}
+                    </h3>
+                    <div className="text-3xl font-semibold tracking-tight tabular-nums text-foreground leading-none">
+                      {metric.value}
+                    </div>
+                    <p className="text-[13px] text-muted-foreground leading-relaxed">
+                      {metric.description}
+                    </p>
+                  </div>
 
-            <Card className="p-5">
-              <CardHeader className="p-0 pb-3 flex flex-row items-center justify-between">
-                <CardTitle className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                  Rata-Rata SLA Penerbitan
-                </CardTitle>
-                <div className="h-8 w-8 rounded-lg bg-blue-500/10 text-blue-500 flex items-center justify-center">
-                  <Timer className="h-4 w-4" />
+                  <div
+                    className="h-1.5 w-full overflow-hidden rounded-full bg-dashboard-surface dark:bg-muted"
+                    role="progressbar"
+                    aria-valuenow={metric.progress}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-label={metric.title}
+                  >
+                    <div
+                      className="h-full rounded-full bg-primary transition-all"
+                      style={{ width: `${metric.progress}%` }}
+                    />
+                  </div>
                 </div>
-              </CardHeader>
-              <CardContent className="p-0 space-y-2">
-                <div className="text-2xl font-bold text-foreground">
-                  1.8 Hari
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  Kecepatan rata-rata proses approval DPP sejak berkas
-                  pendaftaran dinyatakan lengkap.
-                </p>
-                <div className="h-2 w-full bg-muted rounded-full overflow-hidden">
-                  <div className="h-full bg-blue-500 rounded-full w-[70%]" />
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="p-5">
-              <CardHeader className="p-0 pb-3 flex flex-row items-center justify-between">
-                <CardTitle className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                  Penyimpanan QR Code
-                </CardTitle>
-                <div className="h-8 w-8 rounded-lg bg-indigo-500/10 text-indigo-500 flex items-center justify-center">
-                  <Zap className="h-4 w-4" />
-                </div>
-              </CardHeader>
-              <CardContent className="p-0 space-y-2">
-                <div className="text-2xl font-bold text-foreground">
-                  100% Otomatis
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  Setiap KTA aktif langsung terintegrasi dengan URL publik
-                  verifikasi identitas resmi.
-                </p>
-                <div className="h-2 w-full bg-muted rounded-full overflow-hidden">
-                  <div className="h-full bg-indigo-500 rounded-full w-full" />
-                </div>
-              </CardContent>
-            </Card>
+              </DashboardSurfaceCard>
+            ))}
           </div>
         </TabsContent>
       </Tabs>
-    </div>
+    </DashboardPageShell>
   );
 }

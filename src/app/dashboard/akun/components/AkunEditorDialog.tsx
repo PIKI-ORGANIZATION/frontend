@@ -1,16 +1,17 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
-import { ArrowLeft, ArrowRight, KeyRound, Loader2 } from "lucide-react";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { ArrowLeft, ArrowRight, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FormStepper } from "@/components/ui/form-stepper";
+import {
+  DashboardDetailSheet,
+  useSheetSession,
+} from "@/components/dashboard/ui/dashboard-sheet";
+import {
+  dashboardGhostButtonClass,
+  dashboardPrimaryButtonClass,
+} from "@/components/dashboard/ui/dashboard-primitives";
 import { CabangItem, RoleItem } from "@/features/wilayah/types";
 import {
   AkunItem,
@@ -35,19 +36,11 @@ interface AkunEditorDialogProps {
   isSubmitting: boolean;
 }
 
-interface AkunWizardInnerProps {
-  akun: AkunItem | null;
-  cabangList: CabangItem[];
-  roleList: RoleItem[];
-  isLoadingCabang: boolean;
-  isLoadingRoles: boolean;
-  onCreate: (payload: CreateAkunPayload) => Promise<unknown>;
-  onUpdate: (payload: UpdateAkunPayload) => Promise<unknown>;
-  onCancel: () => void;
-  isSubmitting: boolean;
-}
+const AKUN_FORM_ID = "akun-wizard-form";
 
-function AkunWizardInner({
+function AkunWizardSheet({
+  open,
+  onOpenChange,
   akun,
   cabangList,
   roleList,
@@ -55,9 +48,8 @@ function AkunWizardInner({
   isLoadingRoles,
   onCreate,
   onUpdate,
-  onCancel,
   isSubmitting,
-}: AkunWizardInnerProps) {
+}: AkunEditorDialogProps) {
   const form = useAkunForm({
     akun,
     cabangList,
@@ -80,37 +72,105 @@ function AkunWizardInner({
   const activeStepMeta = AKUN_WIZARD_STEPS[form.currentStep];
   const isLastStep = form.currentStep === AKUN_WIZARD_STEPS.length - 1;
 
-  return (
-    <form
-      onSubmit={form.handleSubmit}
-      noValidate
-      className="flex min-h-0 flex-1 flex-col overflow-hidden"
-    >
-      {/* Sticky Stepper Bar */}
-      <div className="shrink-0 border-b border-border/80 bg-muted/15 px-6 py-3.5">
-        <FormStepper
-          steps={AKUN_WIZARD_STEPS}
-          currentStep={form.currentStep}
-          completedSteps={form.completedSteps}
-          errorSteps={form.errorSteps}
-          onStepClick={form.handleStepClick}
-          canClickStep={form.canJumpToStep}
-          ariaLabel="Tahapan formulir akun"
-        />
+  const footerContent = (
+    <div className="flex items-center justify-between gap-3">
+      <div>
+        {form.currentStep === 0 ? (
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => onOpenChange(false)}
+            disabled={isSubmitting}
+            className={dashboardGhostButtonClass}
+          >
+            Batal
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={form.handlePrevStep}
+            disabled={isSubmitting}
+            className={`${dashboardGhostButtonClass} gap-1.5`}
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            <span>Kembali</span>
+          </Button>
+        )}
       </div>
 
-      {/* Scrollable Step Content */}
-      <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
-        <div className="mb-4">
+      <div className="flex items-center gap-3">
+        <span className="hidden font-mono text-xs tabular-nums text-muted-foreground sm:inline">
+          Langkah {form.currentStep + 1} / {AKUN_WIZARD_STEPS.length}
+        </span>
+
+        {!isLastStep ? (
+          <Button
+            type="button"
+            onClick={form.handleNextStep}
+            disabled={isSubmitting}
+            className={dashboardPrimaryButtonClass}
+          >
+            <span>Lanjut</span>
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Button>
+        ) : (
+          <Button
+            type="submit"
+            form={AKUN_FORM_ID}
+            disabled={isSubmitting}
+            aria-busy={isSubmitting}
+            className={dashboardPrimaryButtonClass}
+          >
+            {isSubmitting && (
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            )}
+            <span>{form.isEditing ? "Simpan Perubahan" : "Buat Akun Admin"}</span>
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+
+  return (
+    <DashboardDetailSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      size="md"
+      title={
+        akun ? `Edit Akun: ${akun.username}` : "Buat Akun Admin Cabang"
+      }
+      description={
+        akun
+          ? "Perbarui kredensial, status aktif, tautan cabang wilayah, atau hak akses role akun ini."
+          : "Lengkapi 2 langkah singkat untuk membuat akun admin DPD/DPC baru."
+      }
+      headerExtra={
+        <div className="rounded-2xl bg-dashboard-surface/75 p-1.5 dark:bg-muted/35">
+          <FormStepper
+            steps={AKUN_WIZARD_STEPS}
+            currentStep={form.currentStep}
+            completedSteps={form.completedSteps}
+            errorSteps={form.errorSteps}
+            onStepClick={form.handleStepClick}
+            canClickStep={form.canJumpToStep}
+            ariaLabel="Tahapan formulir akun"
+          />
+        </div>
+      }
+      footer={footerContent}
+    >
+      <form id={AKUN_FORM_ID} onSubmit={form.handleSubmit} noValidate>
+        <div className="mb-5">
           <h3
             ref={stepHeadingRef}
             tabIndex={-1}
-            className="text-sm font-semibold text-foreground outline-none sm:text-base"
+            className="text-[15px] font-semibold text-foreground outline-none"
           >
             {form.currentStep + 1}. {activeStepMeta.label}
           </h3>
           {activeStepMeta.description && (
-            <p className="mt-0.5 text-xs text-muted-foreground">
+            <p className="mt-0.5 text-[13px] text-muted-foreground">
               {activeStepMeta.description}
             </p>
           )}
@@ -149,120 +209,18 @@ function AkunWizardInner({
             onToggleRole={form.toggleRole}
           />
         )}
-      </div>
-
-      {/* Sticky Footer */}
-      <div className="flex shrink-0 items-center justify-between gap-3 border-t border-border/80 bg-muted/15 px-6 py-3.5">
-        <div>
-          {form.currentStep === 0 ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={onCancel}
-              disabled={isSubmitting}
-              className="cursor-pointer"
-            >
-              Batal
-            </Button>
-          ) : (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={form.handlePrevStep}
-              disabled={isSubmitting}
-              className="cursor-pointer gap-1.5"
-            >
-              <ArrowLeft className="size-3.5" aria-hidden="true" />
-              <span>Kembali</span>
-            </Button>
-          )}
-        </div>
-
-        <div className="flex items-center gap-3">
-          <span className="hidden font-mono text-xs tabular-nums text-muted-foreground sm:inline">
-            Langkah {form.currentStep + 1} / {AKUN_WIZARD_STEPS.length}
-          </span>
-
-          {!isLastStep ? (
-            <Button
-              type="button"
-              size="sm"
-              onClick={form.handleNextStep}
-              disabled={isSubmitting}
-              className="cursor-pointer gap-1.5"
-            >
-              <span>Lanjut</span>
-              <ArrowRight className="size-3.5" aria-hidden="true" />
-            </Button>
-          ) : (
-            <Button
-              type="submit"
-              size="sm"
-              disabled={isSubmitting}
-              className="cursor-pointer gap-1.5"
-            >
-              {isSubmitting && (
-                <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
-              )}
-              <span>
-                {form.isEditing ? "Simpan Perubahan" : "Buat Akun Admin"}
-              </span>
-            </Button>
-          )}
-        </div>
-      </div>
-    </form>
+      </form>
+    </DashboardDetailSheet>
   );
 }
 
-export function AkunEditorDialog({
-  open,
-  onOpenChange,
-  akun,
-  cabangList,
-  roleList,
-  isLoadingCabang,
-  isLoadingRoles,
-  onCreate,
-  onUpdate,
-  isSubmitting,
-}: AkunEditorDialogProps) {
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[88vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-xl">
-        <DialogHeader className="shrink-0 border-b border-border/80 px-6 py-4">
-          <DialogTitle className="flex items-center gap-2 text-base font-bold text-foreground sm:text-lg">
-            <KeyRound className="size-4 shrink-0 text-primary" aria-hidden="true" />
-            <span className="truncate">
-              {akun
-                ? `Edit Akun: ${akun.username}`
-                : "Buat Akun Admin Cabang (Non-Anggota)"}
-            </span>
-          </DialogTitle>
-          <DialogDescription className="text-xs text-muted-foreground sm:text-sm">
-            {akun
-              ? "Perbarui kredensial, status aktif, tautan cabang wilayah, atau hak akses role akun ini."
-              : "Lengkapi 2 langkah singkat untuk membuat akun admin DPD/DPC baru."}
-          </DialogDescription>
-        </DialogHeader>
+export function AkunEditorDialog(props: AkunEditorDialogProps) {
+  const session = useSheetSession(props.open);
 
-        {open && (
-          <AkunWizardInner
-            key={akun?.uuid || "new-akun"}
-            akun={akun}
-            cabangList={cabangList}
-            roleList={roleList}
-            isLoadingCabang={isLoadingCabang}
-            isLoadingRoles={isLoadingRoles}
-            onCreate={onCreate}
-            onUpdate={onUpdate}
-            onCancel={() => onOpenChange(false)}
-            isSubmitting={isSubmitting}
-          />
-        )}
-      </DialogContent>
-    </Dialog>
+  return (
+    <AkunWizardSheet
+      key={`${session}-${props.akun?.uuid || "new-akun"}`}
+      {...props}
+    />
   );
 }

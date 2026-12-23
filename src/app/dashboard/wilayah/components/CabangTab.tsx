@@ -2,11 +2,8 @@
 
 import React, { useState, useMemo } from "react";
 import {
-  Building2,
   Building,
-  MapPin,
   Link2,
-  Unlink,
   Search,
   Loader2,
   Plus,
@@ -16,7 +13,6 @@ import {
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -45,6 +41,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import { StatusDotPill } from "@/components/dashboard/ui/dashboard-sheet";
 import {
   CabangItem,
   CabangFormValues,
@@ -94,17 +91,14 @@ export function CabangTab({
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 10;
 
-  // State Quick Link Dialog
   const [selectedCabang, setSelectedCabang] = useState<CabangItem | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [linkType, setLinkType] = useState<"NONE" | "DPD" | "DPC">("NONE");
   const [targetId, setTargetId] = useState<string>("");
 
-  // State Editor Dialog (Create / Edit)
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingCabang, setEditingCabang] = useState<CabangItem | null>(null);
 
-  // State Delete Confirm Dialog
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [deletingCabang, setDeletingCabang] = useState<CabangItem | null>(null);
 
@@ -137,7 +131,6 @@ export function CabangTab({
     return filteredCabang.slice(start, start + pageSize);
   }, [filteredCabang, currentPage, pageSize]);
 
-  // Filter DPD yang belum dipakai cabang lain (kecuali cabang yang sedang diatur)
   const dpdOptions = useMemo(() => {
     const usedDpdIds = new Set(
       safeCabangList
@@ -160,7 +153,6 @@ export function CabangTab({
     }));
   }, [dpdList, safeCabangList, selectedCabang?.uuid]);
 
-  // Filter DPC yang belum dipakai cabang lain (kecuali cabang yang sedang diatur)
   const dpcOptions = useMemo(() => {
     const usedDpcIds = new Set(
       safeCabangList
@@ -263,130 +255,151 @@ export function CabangTab({
   };
 
   return (
-    <div className="space-y-5">
-      {/* 1. Header Toolbar */}
-      <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
-        <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <Input
-            placeholder="Cari profil cabang, provinsi, kota, email..."
-            value={searchTerm}
-            onChange={(e) => {
-              setSearchTerm(e.target.value);
-              setCurrentPage(1);
-            }}
-            className="pl-10 text-sm h-10 bg-background"
-          />
+    <div className="space-y-4">
+      {/* Unified Elevated Table Card */}
+      <section className="overflow-hidden rounded-2xl border border-black/[0.04] bg-card dark:border-border/60">
+        <div className="flex flex-col items-stretch justify-between gap-3 border-b border-border/50 px-5 py-4 sm:flex-row sm:items-center">
+          <div className="relative w-full sm:max-w-sm">
+            <Search
+              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <Input
+              type="search"
+              placeholder="Cari profil cabang, provinsi, kota, email..."
+              value={searchTerm}
+              onChange={(e) => {
+                setSearchTerm(e.target.value);
+                setCurrentPage(1);
+              }}
+              className="h-10 rounded-xl border-transparent bg-dashboard-surface pl-10 text-[13.5px] placeholder:text-muted-foreground/80 focus-visible:border-primary/40 focus-visible:bg-card focus-visible:ring-0 dark:border-border/50 dark:bg-muted/50"
+            />
+          </div>
+
+          {canCreateCabang && (
+            <Button
+              type="button"
+              onClick={handleOpenAdd}
+              className="h-10 shrink-0 gap-2 rounded-full bg-primary px-4 text-[13.5px] font-medium text-primary-foreground hover:bg-primary/90 cursor-pointer"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              <span>Tambah Profil Cabang</span>
+            </Button>
+          )}
         </div>
 
-        {canCreateCabang && (
-          <Button
-            onClick={handleOpenAdd}
-            className="h-10 px-4 text-sm font-medium gap-2 shrink-0"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Tambah Profil Cabang</span>
-          </Button>
-        )}
-      </div>
-
-      {/* 2. Data Table */}
-      <div className="rounded-lg border border-border bg-card overflow-hidden">
-        <Table>
-          <TableHeader className="bg-muted/40">
-            <TableRow>
-              <TableHead className="text-sm font-semibold py-3.5 px-4">Nama Profil Cabang</TableHead>
-              <TableHead className="text-sm font-semibold py-3.5 px-4">Lokasi &amp; Domisili</TableHead>
-              <TableHead className="text-sm font-semibold py-3.5 px-4">Status Publik</TableHead>
-              <TableHead className="text-sm font-semibold py-3.5 px-4">Tautan Kepengurusan</TableHead>
-              <TableHead className="text-right text-sm font-semibold py-3.5 px-4">Aksi</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              <SkeletonTableRows rows={6} columns={5} />
-            ) : filteredCabang.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={5} className="h-52 text-center text-muted-foreground text-sm">
-                  <Building className="w-9 h-9 text-muted-foreground/40 mx-auto mb-2" />
-                  <p className="font-semibold text-foreground">Tidak ada profil cabang ditemukan.</p>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    {searchTerm
-                      ? "Coba sesuaikan kata kunci pencarian Anda."
-                      : "Klik tombol Tambah Profil Cabang untuk membuat profil cabang pertama."}
-                  </p>
-                </TableCell>
+        <div
+          role="region"
+          aria-label="Tabel daftar profil cabang"
+          tabIndex={0}
+          className="relative overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary"
+        >
+          <Table className="min-w-[780px]">
+            <TableHeader className="sticky top-0 z-10 bg-dashboard-surface/75 dark:bg-muted/40">
+              <TableRow className="border-b border-border/50 hover:bg-transparent">
+                <TableHead className="h-11 px-4 first:pl-5 text-xs font-medium text-muted-foreground">
+                  Nama Profil Cabang
+                </TableHead>
+                <TableHead className="h-11 px-4 text-xs font-medium text-muted-foreground">
+                  Lokasi &amp; Domisili
+                </TableHead>
+                <TableHead className="h-11 px-4 text-xs font-medium text-muted-foreground">
+                  Status Publik
+                </TableHead>
+                <TableHead className="h-11 px-4 text-xs font-medium text-muted-foreground">
+                  Tautan Kepengurusan
+                </TableHead>
+                <TableHead className="h-11 px-4 last:pr-5 text-right text-xs font-medium text-muted-foreground">
+                  Aksi
+                </TableHead>
               </TableRow>
-            ) : (
-              paginatedCabang.map((item) => {
-                const linkedDpd = item.dpdId ? dpdList.find((d) => d.id === item.dpdId) : null;
-                const linkedDpc = item.dpcId ? dpcList.find((d) => d.id === item.dpcId) : null;
-
-                return (
-                  <TableRow key={item.uuid} className="hover:bg-muted/30 transition-colors">
-                    <TableCell className="py-4 px-4">
-                      <div className="font-semibold text-foreground text-sm">
-                        {item.namaCabang}
+            </TableHeader>
+            <TableBody>
+              {isLoading ? (
+                <SkeletonTableRows rows={6} columns={5} />
+              ) : filteredCabang.length === 0 ? (
+                <TableRow className="hover:bg-transparent">
+                  <TableCell colSpan={5} className="h-52 text-center">
+                    <div className="flex flex-col items-center justify-center gap-2 text-muted-foreground">
+                      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-dashboard-surface dark:bg-muted">
+                        <Building className="h-5 w-5" aria-hidden="true" />
                       </div>
-                      <div className="text-xs text-muted-foreground mt-0.5">{item.email}</div>
-                    </TableCell>
-                    <TableCell className="py-4 px-4">
-                      <div className="text-sm space-y-1">
-                        <div className="font-medium flex items-center gap-1.5 text-foreground">
-                          <MapPin className="w-4 h-4 text-muted-foreground shrink-0" />
-                          <span>{item.kabupatenKota}</span>
+                      <p className="text-sm font-semibold text-foreground">
+                        Tidak ada profil cabang ditemukan
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {searchTerm
+                          ? "Coba sesuaikan kata kunci pencarian Anda."
+                          : "Klik tombol Tambah Profil Cabang untuk membuat profil cabang pertama."}
+                      </p>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ) : (
+                paginatedCabang.map((item) => {
+                  const linkedDpd = item.dpdId
+                    ? dpdList.find((d) => d.id === item.dpdId)
+                    : null;
+                  const linkedDpc = item.dpcId
+                    ? dpcList.find((d) => d.id === item.dpcId)
+                    : null;
+                  const isActive = item.statusCabang === "ACTIVE";
+
+                  const canEditRow =
+                    canManageCabangLink ||
+                    (canEditSelfCabang && item.uuid === ownCabangId);
+                  const canDeleteRow = canDeleteCabang && isActive;
+
+                  return (
+                    <TableRow
+                      key={item.uuid}
+                      className="border-b border-border/40 last:border-b-0 hover:bg-dashboard-surface/55 dark:hover:bg-muted/30 transition-colors"
+                    >
+                      <TableCell className="px-4 py-3.5 first:pl-5">
+                        <div className="text-[14px] font-medium text-foreground">
+                          {item.namaCabang}
                         </div>
-                        <div className="text-xs text-muted-foreground pl-5.5">
+                        <div className="text-xs text-muted-foreground mt-0.5">
+                          {item.email}
+                        </div>
+                      </TableCell>
+
+                      <TableCell className="px-4 py-3.5">
+                        <div className="text-[13.5px] font-medium text-foreground">
+                          {item.kabupatenKota}
+                        </div>
+                        <div className="text-xs text-muted-foreground mt-0.5">
                           {item.provinsi}
                         </div>
-                      </div>
-                    </TableCell>
-                    <TableCell className="py-4 px-4">
-                      <Badge
-                        variant="secondary"
-                        className={`text-xs px-2.5 py-0.5 font-medium rounded-md ${
-                          item.statusCabang === "ACTIVE"
-                            ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20"
-                            : "bg-muted text-muted-foreground"
-                        }`}
-                      >
-                        {item.statusCabang === "ACTIVE" ? "Aktif" : "Nonaktif"}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="py-4 px-4">
-                      {item.dpdId ? (
-                        <Badge
-                          variant="outline"
-                          className="text-xs bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 font-medium flex items-center gap-1.5 w-fit py-1 px-2.5"
-                        >
-                          <Building2 className="w-3.5 h-3.5" />
-                          Tingkat DPD: {linkedDpd?.dpd || item.dpdRef?.dpd || "Provinsi"}
-                        </Badge>
-                      ) : item.dpcId ? (
-                        <Badge
-                          variant="outline"
-                          className="text-xs bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 font-medium flex items-center gap-1.5 w-fit py-1 px-2.5"
-                        >
-                          <Building className="w-3.5 h-3.5" />
-                          Tingkat DPC: {linkedDpc?.dpc || item.dpcRef?.dpc || "Kabupaten/Kota"}
-                        </Badge>
-                      ) : (
-                        <span className="text-xs text-muted-foreground italic flex items-center gap-1.5">
-                          <Unlink className="w-3.5 h-3.5 opacity-60" /> Belum Tertaut
-                        </span>
-                      )}
-                    </TableCell>
-                    <TableCell className="py-4 px-4 text-right">
-                      {(() => {
-                        const canEditRow =
-                          canManageCabangLink ||
-                          (canEditSelfCabang && item.uuid === ownCabangId);
-                        const canDeleteRow =
-                          canDeleteCabang && item.statusCabang === "ACTIVE";
-                        if (!canManageCabangLink && !canEditRow && !canDeleteRow) {
-                          return null;
-                        }
-                        return (
+                      </TableCell>
+
+                      <TableCell className="px-4 py-3.5">
+                        <StatusDotPill
+                          label={isActive ? "Aktif" : "Nonaktif"}
+                          tone={isActive ? "positive" : "neutral"}
+                        />
+                      </TableCell>
+
+                      <TableCell className="px-4 py-3.5">
+                        {item.dpdId ? (
+                          <StatusDotPill
+                            label={`DPD ${linkedDpd?.dpd || item.dpdRef?.dpd || "Provinsi"}`}
+                            tone="info"
+                          />
+                        ) : item.dpcId ? (
+                          <StatusDotPill
+                            label={`DPC ${linkedDpc?.dpc || item.dpcRef?.dpc || "Kabupaten/Kota"}`}
+                            tone="info"
+                          />
+                        ) : (
+                          <span className="text-xs text-muted-foreground/75">
+                            Belum tertaut
+                          </span>
+                        )}
+                      </TableCell>
+
+                      <TableCell className="px-4 py-3.5 last:pr-5 text-right">
+                        {(canManageCabangLink || canEditRow || canDeleteRow) && (
                           <div className="flex items-center justify-end">
                             <DropdownMenu>
                               <DropdownMenuTrigger
@@ -396,32 +409,32 @@ export function CabangTab({
                                     variant="ghost"
                                     size="icon-sm"
                                     aria-label={`Menu aksi cabang: ${item.namaCabang}`}
-                                    className="size-7 shrink-0 cursor-pointer text-muted-foreground hover:text-foreground"
+                                    className="h-8 w-8 shrink-0 rounded-full cursor-pointer text-muted-foreground hover:bg-dashboard-surface hover:text-foreground dark:hover:bg-muted"
                                   />
                                 }
                               >
-                                <MoreVertical className="size-4" aria-hidden="true" />
+                                <MoreVertical className="h-4 w-4" aria-hidden="true" />
                               </DropdownMenuTrigger>
                               <DropdownMenuContent
                                 align="end"
                                 sideOffset={6}
-                                className="min-w-44"
+                                className="min-w-44 rounded-xl p-1"
                               >
                                 {canManageCabangLink && (
                                   <DropdownMenuItem
-                                    className="cursor-pointer"
+                                    className="cursor-pointer rounded-lg text-[13px]"
                                     onClick={() => handleOpenManageLink(item)}
                                   >
-                                    <Link2 className="size-4 shrink-0" />
+                                    <Link2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                                     <span>Atur Tautan Wilayah</span>
                                   </DropdownMenuItem>
                                 )}
                                 {canEditRow && (
                                   <DropdownMenuItem
-                                    className="cursor-pointer"
+                                    className="cursor-pointer rounded-lg text-[13px]"
                                     onClick={() => handleOpenEdit(item)}
                                   >
-                                    <Edit2 className="size-4 shrink-0" />
+                                    <Edit2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                                     <span>Edit Profil Cabang</span>
                                   </DropdownMenuItem>
                                 )}
@@ -432,10 +445,10 @@ export function CabangTab({
                                     )}
                                     <DropdownMenuItem
                                       variant="destructive"
-                                      className="cursor-pointer"
+                                      className="cursor-pointer rounded-lg text-[13px]"
                                       onClick={() => handleOpenDelete(item)}
                                     >
-                                      <Trash2 className="size-4 shrink-0" />
+                                      <Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                                       <span>Nonaktifkan Cabang</span>
                                     </DropdownMenuItem>
                                   </>
@@ -443,28 +456,31 @@ export function CabangTab({
                               </DropdownMenuContent>
                             </DropdownMenu>
                           </div>
-                        );
-                      })()}
-                    </TableCell>
-                  </TableRow>
-                );
-              })
-            )}
-          </TableBody>
-        </Table>
-      </div>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })
+              )}
+            </TableBody>
+          </Table>
+        </div>
 
-      {/* 3. Reusable Pagination Component */}
-      <PaginationControls
-        currentPage={currentPage}
-        totalPages={totalPages}
-        totalItems={filteredCabang.length}
-        pageSize={pageSize}
-        onPageChange={setCurrentPage}
-        isFetching={isLoading}
-      />
+        {filteredCabang.length > 0 && (
+          <div className="border-t border-border/50 px-5 py-3.5">
+            <PaginationControls
+              currentPage={currentPage}
+              totalPages={totalPages}
+              totalItems={filteredCabang.length}
+              pageSize={pageSize}
+              onPageChange={setCurrentPage}
+              isFetching={isLoading}
+            />
+          </div>
+        )}
+      </section>
 
-      {/* Dialog Tambah / Edit Profil Cabang */}
+      {/* Slide-Over Drawer Tambah / Edit Profil Cabang */}
       <CabangEditorDialog
         open={editorOpen}
         onOpenChange={setEditorOpen}
@@ -475,25 +491,30 @@ export function CabangTab({
         masterProvinsi={masterProvinsi}
         isSuperAdmin={canManageCabangLink}
         onSave={handleSaveEditor}
-        isSubmitting={createCabangMutation.isPending || updateCabangMutation.isPending}
+        isSubmitting={
+          createCabangMutation.isPending || updateCabangMutation.isPending
+        }
       />
 
-      {/* Dialog Atur Tautan Cabang Cepat */}
+      {/* Focused Center Modal Atur Tautan Cabang */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="sm:max-w-md p-6">
+        <DialogContent className="sm:max-w-md rounded-2xl p-6">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-lg font-bold">
-              <Link2 className="w-5 h-5 text-primary" />
+            <DialogTitle className="text-base font-semibold">
               Atur Tautan: {selectedCabang?.namaCabang}
             </DialogTitle>
-            <DialogDescription className="text-sm text-muted-foreground">
-              Tautkan profil cabang publik ini ke struktur kepengurusan DPD (Provinsi) atau DPC (Kabupaten/Kota).
+            <DialogDescription className="text-[13px] text-muted-foreground">
+              Tautkan profil cabang publik ini ke struktur kepengurusan DPD
+              (Provinsi) atau DPC (Kabupaten/Kota).
             </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleSaveLink} className="space-y-5 py-2">
+          <form noValidate onSubmit={handleSaveLink} className="space-y-4 pt-2">
             <div className="space-y-2">
-              <Label htmlFor="linkType-select" className="text-sm font-medium text-foreground">
+              <Label
+                htmlFor="linkType-select"
+                className="text-[13px] font-medium text-foreground"
+              >
                 Tingkat Organisasi
               </Label>
               <SearchableSelect
@@ -506,12 +527,16 @@ export function CabangTab({
                 options={TINGKAT_ORGANISASI_OPTIONS}
                 placeholder="Pilih tingkat..."
                 searchPlaceholder="Cari tingkat..."
+                triggerClassName="h-10 rounded-xl border-transparent bg-dashboard-surface px-3.5 text-[13.5px] dark:border-border/50 dark:bg-muted/50"
               />
             </div>
 
             {linkType === "DPD" && (
               <div className="space-y-2">
-                <Label htmlFor="select-dpd-target" className="text-sm font-medium text-foreground">
+                <Label
+                  htmlFor="select-dpd-target"
+                  className="text-[13px] font-medium text-foreground"
+                >
                   Pilih DPD (Provinsi)
                 </Label>
                 <SearchableSelect
@@ -522,13 +547,17 @@ export function CabangTab({
                   placeholder="Pilih DPD yang belum tertaut..."
                   searchPlaceholder="Cari nama provinsi / DPD..."
                   emptyMessage="Semua DPD sudah tertaut atau tidak ditemukan"
+                  triggerClassName="h-10 rounded-xl border-transparent bg-dashboard-surface px-3.5 text-[13.5px] dark:border-border/50 dark:bg-muted/50"
                 />
               </div>
             )}
 
             {linkType === "DPC" && (
               <div className="space-y-2">
-                <Label htmlFor="select-dpc-target" className="text-sm font-medium text-foreground">
+                <Label
+                  htmlFor="select-dpc-target"
+                  className="text-[13px] font-medium text-foreground"
+                >
                   Pilih DPC (Kabupaten/Kota)
                 </Label>
                 <SearchableSelect
@@ -539,36 +568,40 @@ export function CabangTab({
                   placeholder="Pilih DPC yang belum tertaut..."
                   searchPlaceholder="Cari kabupaten/kota / DPC..."
                   emptyMessage="Semua DPC sudah tertaut atau tidak ditemukan"
+                  triggerClassName="h-10 rounded-xl border-transparent bg-dashboard-surface px-3.5 text-[13.5px] dark:border-border/50 dark:bg-muted/50"
                 />
               </div>
             )}
 
-            <DialogFooter className="pt-3 gap-2">
+            <DialogFooter className="gap-2 pt-3 sm:gap-2">
               <Button
                 type="button"
-                variant="outline"
+                variant="ghost"
                 onClick={() => setDialogOpen(false)}
                 disabled={tautkanCabangMutation.isPending}
-                className="h-10 px-4 text-sm"
+                className="h-10 rounded-full bg-dashboard-surface px-4 text-[13.5px] font-medium text-foreground hover:bg-muted dark:bg-muted/70 cursor-pointer"
               >
                 Batal
               </Button>
               <Button
                 type="submit"
-                disabled={tautkanCabangMutation.isPending || (linkType !== "NONE" && !targetId)}
-                className="h-10 px-5 text-sm font-medium"
+                disabled={
+                  tautkanCabangMutation.isPending ||
+                  (linkType !== "NONE" && !targetId)
+                }
+                aria-busy={tautkanCabangMutation.isPending}
+                className="h-10 gap-1.5 rounded-full bg-primary px-5 text-[13.5px] font-medium text-primary-foreground hover:bg-primary/90 cursor-pointer"
               >
                 {tautkanCabangMutation.isPending && (
-                  <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                 )}
-                Simpan Perubahan
+                <span>Simpan Perubahan</span>
               </Button>
             </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
 
-      {/* Confirmation Dialog Nonaktifkan Profil Cabang */}
       <ConfirmDialog
         open={deleteConfirmOpen}
         onOpenChange={setDeleteConfirmOpen}

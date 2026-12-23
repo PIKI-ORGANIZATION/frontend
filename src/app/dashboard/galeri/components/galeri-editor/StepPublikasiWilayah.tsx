@@ -1,10 +1,10 @@
 "use client";
 
 import React, { useMemo } from "react";
-import { Building2, Globe, Sparkles } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Building2, Globe, Home, Star } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { SearchableSelect } from "@/components/ui/searchable-select";
+import { dashboardSelectTriggerClass } from "@/components/dashboard/ui/dashboard-primitives";
 import type { PenempatanMedia, StatusPublikasi } from "@/features/galeri/types";
 import { cn } from "@/lib/utils";
 import type { GaleriFormState } from "./types";
@@ -19,7 +19,7 @@ interface StepPublikasiWilayahProps {
   onCabangChange: (cabangUuid: string | null) => void;
 }
 
-/** Langkah 3: Penempatan tampil (DPP), Wilayah pemilik, Status Publikasi, & Spotlight. */
+/** Langkah 3: Penempatan tampil (DPP), Wilayah pemilik, Status Publikasi, & Video Unggulan. */
 export function StepPublikasiWilayah({
   state,
   canSelectCabang,
@@ -45,7 +45,7 @@ export function StepPublikasiWilayah({
       {canSelectCabang && (
         <>
           <div className="space-y-1.5">
-            <Label htmlFor="galeri-cabang" className="text-sm font-medium">
+            <Label htmlFor="galeri-cabang" className="text-[13px] font-medium">
               Wilayah / Cabang Pemilik
             </Label>
             <p className="text-xs text-muted-foreground">
@@ -63,11 +63,12 @@ export function StepPublikasiWilayah({
               searchPlaceholder="Cari cabang..."
               emptyMessage="Cabang tidak ditemukan."
               icon={<Building2 className="size-3.5 text-muted-foreground" />}
+              triggerClassName={cn(dashboardSelectTriggerClass, "w-full")}
             />
           </div>
 
-          <fieldset className="space-y-2">
-            <legend className="text-sm font-medium text-foreground">
+          <fieldset className="space-y-2.5">
+            <legend className="text-[13px] font-medium text-foreground">
               Penempatan Tampil Konten
             </legend>
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -77,13 +78,13 @@ export function StepPublikasiWilayah({
                 aria-checked={state.penempatan.includes("GALERI")}
                 onClick={() => onTogglePenempatan("GALERI")}
                 className={cn(
-                  "flex cursor-pointer items-center justify-between rounded-xl border p-3 text-left transition-colors",
+                  "flex cursor-pointer items-center justify-between rounded-xl border p-3.5 text-left transition-colors",
                   state.penempatan.includes("GALERI")
-                    ? "border-primary bg-primary/10 font-medium text-primary"
-                    : "border-border/80 bg-card text-muted-foreground hover:bg-muted/30",
+                    ? "border-primary/50 bg-primary/10 font-medium text-primary"
+                    : "border-transparent bg-dashboard-surface text-muted-foreground hover:bg-muted dark:bg-muted/50",
                 )}
               >
-                <span className="flex items-center gap-2 text-xs">
+                <span className="flex items-center gap-2 text-[13px]">
                   <Globe className="size-4 shrink-0" aria-hidden="true" />
                   <span>Halaman Galeri Publik</span>
                 </span>
@@ -102,15 +103,15 @@ export function StepPublikasiWilayah({
                 aria-checked={state.penempatan.includes("BERANDA")}
                 onClick={() => onTogglePenempatan("BERANDA")}
                 className={cn(
-                  "flex cursor-pointer items-center justify-between rounded-xl border p-3 text-left transition-colors",
+                  "flex cursor-pointer items-center justify-between rounded-xl border p-3.5 text-left transition-colors",
                   state.penempatan.includes("BERANDA")
-                    ? "border-primary bg-primary/10 font-medium text-primary"
-                    : "border-border/80 bg-card text-muted-foreground hover:bg-muted/30",
+                    ? "border-primary/50 bg-primary/10 font-medium text-primary"
+                    : "border-transparent bg-dashboard-surface text-muted-foreground hover:bg-muted dark:bg-muted/50",
                 )}
               >
-                <span className="flex items-center gap-2 text-xs">
-                  <Sparkles className="size-4 shrink-0" aria-hidden="true" />
-                  <span>Beranda Utama (Landing)</span>
+                <span className="flex items-center gap-2 text-[13px]">
+                  <Home className="size-4 shrink-0" aria-hidden="true" />
+                  <span>Beranda Utama</span>
                 </span>
                 <input
                   type="checkbox"
@@ -125,14 +126,14 @@ export function StepPublikasiWilayah({
         </>
       )}
 
-      <fieldset className="space-y-2">
-        <legend className="text-sm font-medium text-foreground">
+      <fieldset className="space-y-2.5">
+        <legend className="text-[13px] font-medium text-foreground">
           Status Publikasi
         </legend>
         <div
           role="radiogroup"
           aria-label="Status Publikasi"
-          className="grid grid-cols-3 gap-2"
+          className="grid grid-cols-3 gap-2.5"
         >
           {(
             [
@@ -141,21 +142,21 @@ export function StepPublikasiWilayah({
                 label: "Draf",
                 desc: "Internal saja",
                 activeClass:
-                  "border-amber-500/60 bg-amber-500/10 text-amber-700 dark:text-amber-400",
+                  "border-amber-500/50 bg-amber-500/10 text-amber-700 dark:text-amber-400",
               },
               {
                 value: "PUBLISHED",
                 label: "Tayang",
                 desc: "Tampil publik",
                 activeClass:
-                  "border-emerald-500/60 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+                  "border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
               },
               {
                 value: "ARCHIVED",
                 label: "Arsip",
                 desc: "Disembunyikan",
                 activeClass:
-                  "border-slate-500/60 bg-slate-500/10 text-slate-700 dark:text-slate-300",
+                  "border-border bg-muted text-foreground",
               },
             ] as const
           ).map((opt) => {
@@ -168,30 +169,32 @@ export function StepPublikasiWilayah({
                 aria-checked={isSelected}
                 onClick={() => onStatusChange(opt.value)}
                 className={cn(
-                  "flex cursor-pointer flex-col rounded-xl border px-3 py-2.5 text-left transition-colors",
+                  "flex cursor-pointer flex-col rounded-xl border px-3.5 py-2.5 text-left transition-colors",
                   isSelected
                     ? opt.activeClass
-                    : "border-border/80 bg-card text-muted-foreground hover:bg-muted/30",
+                    : "border-transparent bg-dashboard-surface text-muted-foreground hover:bg-muted dark:bg-muted/50",
                 )}
               >
-                <span className="text-xs font-semibold">{opt.label}</span>
-                <span className="text-[11px] opacity-80">{opt.desc}</span>
+                <span className="text-[13px] font-semibold">{opt.label}</span>
+                <span className="text-[11.5px] opacity-80">{opt.desc}</span>
               </button>
             );
           })}
         </div>
       </fieldset>
 
-      <div
+      <label
+        htmlFor="featured-toggle"
         className={cn(
-          "flex items-center justify-between gap-3 rounded-xl border border-border/80 bg-card p-3.5 transition-opacity",
-          (state.type !== "VIDEO" || state.status === "ARCHIVED") &&
-            "bg-muted/20 opacity-60",
+          "flex items-center justify-between gap-3 rounded-xl bg-dashboard-surface p-4 transition-opacity dark:bg-muted/50",
+          state.type !== "VIDEO" || state.status === "ARCHIVED"
+            ? "cursor-not-allowed opacity-60"
+            : "cursor-pointer hover:bg-muted/70",
         )}
       >
         <div className="space-y-0.5">
-          <div className="flex items-center gap-1.5">
-            <Sparkles
+          <div className="flex items-center gap-2">
+            <Star
               className={cn(
                 "size-4",
                 state.type === "VIDEO" && state.status !== "ARCHIVED"
@@ -200,27 +203,21 @@ export function StepPublikasiWilayah({
               )}
               aria-hidden="true"
             />
-            <Label
-              htmlFor="featured-toggle"
-              className="text-xs font-semibold text-foreground"
-            >
-              Spotlight Utama
-            </Label>
+            <span className="text-[13.5px] font-medium text-foreground">
+              Video Unggulan
+            </span>
             {state.type !== "VIDEO" && (
-              <Badge
-                variant="outline"
-                className="py-0 text-[10px] text-muted-foreground"
-              >
+              <span className="rounded-full bg-card px-2 py-0.5 text-[11px] text-muted-foreground dark:bg-muted">
                 Khusus Video
-              </Badge>
+              </span>
             )}
           </div>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {state.type !== "VIDEO"
-              ? "Hanya video yang dapat dijadikan spotlight utama."
+              ? "Hanya dokumentasi video yang dapat dijadikan unggulan."
               : state.status === "ARCHIVED"
-                ? "Item arsip tidak dapat dijadikan spotlight."
-                : "Tampil di sorotan 3D hero. Maksimal 1 video aktif."}
+                ? "Item arsip tidak dapat dijadikan unggulan."
+                : "Ditampilkan pada sorotan utama halaman galeri (maksimal 1 video aktif)."}
           </p>
         </div>
         <input
@@ -235,7 +232,7 @@ export function StepPublikasiWilayah({
           onChange={(e) => onFeaturedChange(e.target.checked)}
           className="size-4.5 cursor-pointer rounded accent-primary disabled:cursor-not-allowed"
         />
-      </div>
+      </label>
     </div>
   );
 }

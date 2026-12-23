@@ -25,9 +25,10 @@ import { PeriodeEditorDialog } from "./components/PeriodeEditorDialog";
 import { PengurusDetailDrawer } from "./components/PengurusDetailDrawer";
 import { PengurusGridView } from "./components/PengurusGridView";
 import { Button } from "@/components/ui/button";
-import { SearchInput } from "@/components/ui/search-input";
-import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
 import { SearchableSelect } from "@/components/ui/searchable-select";
+import { Tabs } from "@/components/ui/tabs";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   SkeletonTablePage,
   SkeletonTableRows,
@@ -41,20 +42,23 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
-import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  DashboardPageHeader,
+  DashboardPageShell,
+  DashboardTabsList,
+  DashboardTabsTrigger,
+  dashboardGhostButtonClass,
+  dashboardInputClass,
+  dashboardPrimaryButtonClass,
+  dashboardSelectTriggerClass,
+} from "@/components/dashboard/ui/dashboard-primitives";
+import { StatusDotPill } from "@/components/dashboard/ui/dashboard-sheet";
 import {
   Plus,
   Edit2,
@@ -63,13 +67,13 @@ import {
   Users,
   LayoutGrid,
   List,
-  Loader2,
   Calendar,
   AlertCircle,
   CheckCircle2,
-  MapPin,
   RotateCcw,
   MoreVertical,
+  Search,
+  X,
 } from "lucide-react";
 import { AccessDeniedState } from "@/components/dashboard/AccessDeniedState";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
@@ -264,13 +268,15 @@ export default function PengurusCMSPage() {
 
   if (!isReady) {
     return (
-      <SkeletonTablePage
-        showTabs
-        tabCount={2}
-        columns={5}
-        rows={6}
-        label="Memuat CMS Data Pengurus…"
-      />
+      <DashboardPageShell>
+        <SkeletonTablePage
+          showTabs
+          tabCount={2}
+          columns={5}
+          rows={6}
+          label="Memuat CMS Data Pengurus…"
+        />
+      </DashboardPageShell>
     );
   }
 
@@ -284,38 +290,14 @@ export default function PengurusCMSPage() {
   }
 
   return (
-    <div className="py-4 sm:py-6 lg:py-8 max-w-7xl mx-auto space-y-4">
-      {/* 1. Organization Dashboard Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-lg font-bold tracking-tight text-foreground sm:text-2xl">
-              CMS Kepengurusan &amp; Struktur Organisasi
-            </h1>
-            <Badge
-              variant="outline"
-              className="h-5 rounded-md border-primary/25 bg-primary/10 px-2 text-[11px] font-medium text-primary"
-            >
-              Cakupan {access.scope}
-            </Badge>
-            {!access.canManage && (
-              <Badge
-                variant="secondary"
-                className="h-5 text-[11px] font-medium"
-              >
-                Mode Baca Saja
-              </Badge>
-            )}
-          </div>
-          <p className="mt-0.5 text-sm text-muted-foreground">
-            Kelola masa bakti periode kepengurusan serta susunan pengurus
-            organisasi sesuai hierarki wilayah DPP, DPD, dan DPC.
-          </p>
-        </div>
-
-        {access.canManage && (
-          <div className="flex shrink-0 items-center gap-2 self-start sm:self-auto">
-            {activeTab === "struktur" ? (
+    <DashboardPageShell>
+      {/* 1. Header */}
+      <DashboardPageHeader
+        title="CMS Kepengurusan & Struktur Organisasi"
+        description={`Kelola masa bakti periode kepengurusan serta susunan pengurus organisasi sesuai hierarki wilayah DPP, DPD, dan DPC · Cakupan ${access.scope}${!access.canManage ? " (Mode Baca Saja)" : ""}.`}
+        actions={
+          access.canManage ? (
+            activeTab === "struktur" ? (
               <Button
                 size="sm"
                 onClick={handleOpenAddStruktur}
@@ -323,9 +305,9 @@ export default function PengurusCMSPage() {
                   access.isUnlinkedBranchAdmin ||
                   writablePeriodeList.length === 0
                 }
-                className="cursor-pointer py-5"
+                className={dashboardPrimaryButtonClass}
               >
-                <Plus className="mr-1.5 size-4" />
+                <Plus className="size-4" />
                 <span>Tambah Pengurus</span>
               </Button>
             ) : (
@@ -336,20 +318,20 @@ export default function PengurusCMSPage() {
                   setIsPeriodeDialogOpen(true);
                 }}
                 disabled={access.isUnlinkedBranchAdmin}
-                className="cursor-pointer"
+                className={dashboardPrimaryButtonClass}
               >
-                <Plus className="mr-1.5 size-4" />
+                <Plus className="size-4" />
                 <span>Tambah Periode</span>
               </Button>
-            )}
-          </div>
-        )}
-      </div>
+            )
+          ) : undefined
+        }
+      />
 
       {access.isUnlinkedBranchAdmin && (
         <div
           role="alert"
-          className="flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-200"
+          className="flex items-start gap-3 rounded-2xl bg-amber-500/10 px-4 py-3.5 text-sm text-amber-800 dark:text-amber-200"
         >
           <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           <div>
@@ -364,127 +346,67 @@ export default function PengurusCMSPage() {
         </div>
       )}
 
-      {/* 2. Primary Section Tabs + Mini Stats Strip */}
-      <div className="flex flex-col gap-3 pt-2 sm:pt-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex max-w-full items-center overflow-x-auto pb-1 lg:pb-0">
-          <div
-            role="tablist"
-            aria-label="Bagian Manajemen Kepengurusan"
-            className="inline-flex items-center gap-1 rounded-md border border-border bg-muted/60 p-1 dark:bg-muted/40"
-          >
-            <button
-              type="button"
-              role="tab"
-              id="tab-struktur"
-              aria-selected={activeTab === "struktur"}
-              onClick={() => setActiveTab("struktur")}
-              className={cn(
-                "flex cursor-pointer select-none items-center gap-2 whitespace-nowrap rounded-sm px-3.5 py-2 text-sm transition-all",
-                "focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-primary",
-                activeTab === "struktur"
-                  ? "bg-background font-medium text-foreground shadow-2xs"
-                  : "border border-transparent font-normal text-muted-foreground hover:bg-background/40 hover:text-foreground",
-              )}
-            >
-              <Users
-                className={cn(
-                  "size-3.5 shrink-0",
-                  activeTab === "struktur"
-                    ? "text-primary"
-                    : "text-muted-foreground",
-                )}
-                aria-hidden="true"
-              />
+      {/* 2. Primary Section Tabs (Sliding Pill) + Ringkasan Status Terpadu */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Tabs
+          value={activeTab}
+          onValueChange={(value) => setActiveTab(value as ActiveTab)}
+        >
+          <DashboardTabsList aria-label="Bagian Manajemen Kepengurusan">
+            <DashboardTabsTrigger value="struktur">
               <span>Struktur Organisasi</span>
-              <span
-                className={cn(
-                  "rounded-full px-1.5 py-0.5 font-mono text-[10px] tabular-nums transition-colors",
-                  activeTab === "struktur"
-                    ? "bg-primary/10 font-semibold text-primary"
-                    : "bg-muted text-muted-foreground",
-                )}
-              >
+              <span className="font-mono text-xs tabular-nums opacity-75">
                 {items.length}
               </span>
-            </button>
-
-            <button
-              type="button"
-              role="tab"
-              id="tab-periode"
-              aria-selected={activeTab === "periode"}
-              onClick={() => setActiveTab("periode")}
-              className={cn(
-                "flex cursor-pointer select-none items-center gap-2 whitespace-nowrap rounded-sm px-3.5 py-2 text-sm transition-all",
-                "focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-primary",
-                activeTab === "periode"
-                  ? "bg-background font-medium text-foreground shadow-2xs"
-                  : "border border-transparent font-normal text-muted-foreground hover:bg-background/40 hover:text-foreground",
-              )}
-            >
-              <Calendar
-                className={cn(
-                  "size-3.5 shrink-0",
-                  activeTab === "periode"
-                    ? "text-primary"
-                    : "text-muted-foreground",
-                )}
-                aria-hidden="true"
-              />
+            </DashboardTabsTrigger>
+            <DashboardTabsTrigger value="periode">
               <span>Periode Kepengurusan</span>
-              <span
-                className={cn(
-                  "rounded-full px-1.5 py-0.5 font-mono text-[10px] tabular-nums transition-colors",
-                  activeTab === "periode"
-                    ? "bg-primary/10 font-semibold text-primary"
-                    : "bg-muted text-muted-foreground",
-                )}
-              >
+              <span className="font-mono text-xs tabular-nums opacity-75">
                 {periodeList.length}
               </span>
-            </button>
-          </div>
-        </div>
+            </DashboardTabsTrigger>
+          </DashboardTabsList>
+        </Tabs>
 
-        {/* Mini Stats Strip */}
-        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          <span className="inline-flex items-center gap-1.5 rounded-lg border border-border/70 bg-card/85 px-2.5 py-1.5">
+        <div className="inline-flex max-w-full flex-wrap items-center gap-3 rounded-full border border-black/[0.04] bg-card px-4 py-2 text-xs text-muted-foreground dark:border-border/60">
+          <span className="inline-flex items-center gap-1.5">
             <span
               className="size-1.5 rounded-full bg-emerald-500"
               aria-hidden="true"
             />
             <span>Periode Aktif</span>
-            <strong className="font-mono tabular-nums text-foreground">
+            <strong className="font-mono font-semibold tabular-nums text-foreground">
               {stats.activePeriode}
             </strong>
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded-lg border border-border/70 bg-card/85 px-2.5 py-1.5">
+          <span aria-hidden="true" className="h-3.5 w-px bg-border/60" />
+          <span className="inline-flex items-center gap-1.5">
             <span
               className="size-1.5 rounded-full bg-primary"
               aria-hidden="true"
             />
             <span>Inti</span>
-            <strong className="font-mono tabular-nums text-foreground">
+            <strong className="font-mono font-semibold tabular-nums text-foreground">
               {stats.inti}
             </strong>
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded-lg border border-border/70 bg-card/85 px-2.5 py-1.5">
+          <span className="inline-flex items-center gap-1.5">
             <span
               className="size-1.5 rounded-full bg-sky-500"
               aria-hidden="true"
             />
             <span>Bidang</span>
-            <strong className="font-mono tabular-nums text-foreground">
+            <strong className="font-mono font-semibold tabular-nums text-foreground">
               {stats.bidang}
             </strong>
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded-lg border border-border/70 bg-card/85 px-2.5 py-1.5">
+          <span className="inline-flex items-center gap-1.5">
             <span
               className="size-1.5 rounded-full bg-amber-500"
               aria-hidden="true"
             />
             <span>Penasehat</span>
-            <strong className="font-mono tabular-nums text-foreground">
+            <strong className="font-mono font-semibold tabular-nums text-foreground">
               {stats.penasehat}
             </strong>
           </span>
@@ -495,23 +417,29 @@ export default function PengurusCMSPage() {
       {activeTab === "struktur" && (
         <div
           role="tabpanel"
-          aria-labelledby="tab-struktur"
+          aria-label="Struktur Organisasi"
           className="space-y-4"
         >
           {access.canManage &&
             !access.isUnlinkedBranchAdmin &&
             !isPeriodeLoading &&
             writablePeriodeList.length === 0 && (
-              <div className="flex flex-col justify-between gap-3 rounded-xl border border-border/80 bg-card/80 px-4 py-3.5 text-xs sm:flex-row sm:items-center sm:text-sm">
+              <div className="flex flex-col justify-between gap-3 rounded-2xl border border-black/[0.04] bg-card px-5 py-4 text-[13px] dark:border-border/60 sm:flex-row sm:items-center">
                 <span className="text-muted-foreground">
-                  Belum ada <strong>Periode Kepengurusan</strong> untuk cabang
-                  Anda. Buat periode terlebih dahulu sebelum menambahkan
-                  pengurus ke struktur.
+                  Belum ada{" "}
+                  <strong className="font-medium text-foreground">
+                    Periode Kepengurusan
+                  </strong>{" "}
+                  untuk cabang Anda. Buat periode terlebih dahulu sebelum
+                  menambahkan pengurus ke struktur.
                 </span>
                 <Button
                   size="sm"
-                  variant="outline"
-                  className="shrink-0 cursor-pointer self-start sm:self-center"
+                  variant="ghost"
+                  className={cn(
+                    dashboardGhostButtonClass,
+                    "h-9 shrink-0 self-start sm:self-center",
+                  )}
                   onClick={() => {
                     setActiveTab("periode");
                     setEditingPeriode(null);
@@ -524,9 +452,9 @@ export default function PengurusCMSPage() {
               </div>
             )}
 
-          {/* Elevated Filter Surface */}
-          <div className="space-y-3 rounded-xl border border-border/80 bg-card/75 p-3.5 sm:p-4">
-            <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
+          {/* Filter Surface */}
+          <div className="rounded-2xl border border-black/[0.04] bg-card px-4 py-3.5 dark:border-border/60 sm:px-5">
+            <div className="flex flex-col justify-between gap-3 xl:flex-row xl:items-center">
               <div
                 role="group"
                 aria-label="Filter kategori kepengurusan"
@@ -558,17 +486,17 @@ export default function PengurusCMSPage() {
                       aria-pressed={isActive}
                       onClick={() => setSelectedKategori(cat.id)}
                       className={cn(
-                        "inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+                        "inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary",
                         isActive
-                          ? "border-primary bg-primary text-primary-foreground"
-                          : "border-border/70 bg-background/60 text-muted-foreground hover:border-border hover:text-foreground",
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-dashboard-surface text-muted-foreground hover:bg-muted hover:text-foreground dark:bg-muted/60",
                       )}
                     >
                       <span>{cat.label}</span>
                       <span
                         className={cn(
                           "font-mono text-[11px] tabular-nums",
-                          isActive ? "opacity-90" : "opacity-70",
+                          isActive ? "opacity-90" : "opacity-75",
                         )}
                       >
                         {cat.count}
@@ -579,24 +507,38 @@ export default function PengurusCMSPage() {
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <div className="w-full sm:w-60">
+                <div className="w-full sm:w-56">
                   <SearchableSelect
                     value={selectedPeriodeUuid}
                     onValueChange={setSelectedPeriodeUuid}
                     options={periodeFilterOptions}
                     placeholder="Semua Periode"
                     searchPlaceholder="Cari periode..."
-                    triggerClassName="h-9 rounded-sm px-3 dark:bg-input/30 dark:hover:bg-input/50"
+                    triggerClassName={cn(dashboardSelectTriggerClass, "w-full")}
                   />
                 </div>
 
-                <div className="min-w-0 flex-1 sm:w-56 sm:flex-initial">
-                  <SearchInput
+                <div className="relative min-w-0 flex-1 sm:w-60 sm:flex-initial">
+                  <Search
+                    className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground/75"
+                    aria-hidden="true"
+                  />
+                  <Input
                     placeholder="Cari nama, jabatan, bidang..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    onClear={() => setSearchQuery("")}
+                    className={cn(dashboardInputClass, "pl-10 pr-9")}
                   />
+                  {searchQuery ? (
+                    <button
+                      type="button"
+                      aria-label="Hapus pencarian"
+                      onClick={() => setSearchQuery("")}
+                      className="absolute top-1/2 right-2.5 flex size-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    >
+                      <X className="size-3.5" />
+                    </button>
+                  ) : null}
                 </div>
 
                 {hasActiveStrukturFilters && (
@@ -605,7 +547,7 @@ export default function PengurusCMSPage() {
                     variant="ghost"
                     size="sm"
                     onClick={handleResetStrukturFilters}
-                    className="cursor-pointer text-xs text-muted-foreground hover:text-foreground"
+                    className="h-10 cursor-pointer rounded-full px-3.5 text-[13px] text-muted-foreground hover:bg-dashboard-surface hover:text-foreground"
                   >
                     <RotateCcw className="mr-1.5 size-3.5" />
                     Reset
@@ -615,7 +557,7 @@ export default function PengurusCMSPage() {
                 <div
                   role="group"
                   aria-label="Mode tampilan struktur"
-                  className="inline-flex items-center rounded-md border border-border bg-muted/60 p-0.5"
+                  className="inline-flex h-10 items-center rounded-full bg-dashboard-surface p-1 dark:bg-muted/60"
                 >
                   <button
                     type="button"
@@ -624,9 +566,9 @@ export default function PengurusCMSPage() {
                     aria-label="Tampilan tabel"
                     title="Tampilan tabel"
                     className={cn(
-                      "cursor-pointer rounded-sm p-1.5 transition-colors",
+                      "flex size-8 cursor-pointer items-center justify-center rounded-full transition-colors",
                       viewMode === "table"
-                        ? "bg-background text-foreground shadow-2xs"
+                        ? "bg-card text-foreground"
                         : "text-muted-foreground hover:text-foreground",
                     )}
                   >
@@ -639,9 +581,9 @@ export default function PengurusCMSPage() {
                     aria-label="Tampilan grid"
                     title="Tampilan grid"
                     className={cn(
-                      "cursor-pointer rounded-sm p-1.5 transition-colors",
+                      "flex size-8 cursor-pointer items-center justify-center rounded-full transition-colors",
                       viewMode === "grid"
-                        ? "bg-background text-foreground shadow-2xs"
+                        ? "bg-card text-foreground"
                         : "text-muted-foreground hover:text-foreground",
                     )}
                   >
@@ -669,44 +611,43 @@ export default function PengurusCMSPage() {
               }}
             />
           ) : (
-            <div className="overflow-hidden rounded-xl border border-border/80 bg-card">
+            <div className="overflow-hidden rounded-2xl border border-black/[0.04] bg-card dark:border-border/60">
               <Table>
-                <TableHeader className="bg-muted/40">
-                  <TableRow>
-                    <TableHead className="py-3.5 pl-4 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <TableHeader className="bg-dashboard-surface/60 dark:bg-muted/30">
+                  <TableRow className="border-b border-border/50 hover:bg-transparent">
+                    <TableHead className="py-3.5 pl-5 text-[13px] font-medium text-muted-foreground">
                       Nama &amp; Jabatan
                     </TableHead>
-                    <TableHead className="py-3.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    <TableHead className="py-3.5 text-[13px] font-medium text-muted-foreground">
                       Bidang
                     </TableHead>
-                    <TableHead className="py-3.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    <TableHead className="py-3.5 text-[13px] font-medium text-muted-foreground">
                       Periode &amp; Wilayah
                     </TableHead>
-                    <TableHead className="py-3.5 text-center text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    <TableHead className="py-3.5 text-center text-[13px] font-medium text-muted-foreground">
                       Urutan
                     </TableHead>
-                    <TableHead className="py-3.5 pr-6 text-right text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    <TableHead className="py-3.5 pr-5 text-right text-[13px] font-medium text-muted-foreground">
                       Aksi
                     </TableHead>
                   </TableRow>
                 </TableHeader>
-                <TableBody>
+                <TableBody className="divide-y divide-border/40">
                   {isStrukturLoading ? (
                     <SkeletonTableRows rows={6} columns={5} />
                   ) : filteredItems.length === 0 ? (
                     <TableRow className="hover:bg-transparent">
-                      <TableCell colSpan={5} className="py-14 text-center">
+                      <TableCell colSpan={5} className="py-16 text-center">
                         <div className="flex flex-col items-center justify-center gap-2 text-muted-foreground">
-                          <Users
-                            className="size-8 text-muted-foreground/40"
-                            aria-hidden="true"
-                          />
-                          <p className="text-sm font-semibold text-foreground">
+                          <div className="flex size-12 items-center justify-center rounded-2xl bg-dashboard-surface text-muted-foreground/70 dark:bg-muted/60">
+                            <Users className="size-5" aria-hidden="true" />
+                          </div>
+                          <p className="mt-1 text-sm font-semibold text-foreground">
                             {hasActiveStrukturFilters
                               ? "Tidak ada pengurus yang cocok"
                               : "Belum ada data struktur pengurus"}
                           </p>
-                          <p className="max-w-sm text-xs">
+                          <p className="max-w-sm text-[13px]">
                             {hasActiveStrukturFilters
                               ? "Coba ubah kategori, periode, atau kata kunci pencarian."
                               : "Klik tombol Tambah Pengurus untuk mulai menyusun struktur."}
@@ -714,10 +655,10 @@ export default function PengurusCMSPage() {
                           {hasActiveStrukturFilters && (
                             <Button
                               type="button"
-                              variant="outline"
+                              variant="ghost"
                               size="sm"
                               onClick={handleResetStrukturFilters}
-                              className="mt-1 cursor-pointer"
+                              className="mt-2 h-9 cursor-pointer rounded-full bg-dashboard-surface px-4 text-[13px] hover:bg-muted"
                             >
                               Reset Filter
                             </Button>
@@ -732,11 +673,11 @@ export default function PengurusCMSPage() {
                         <TableRow
                           key={item.id}
                           onClick={() => setInspectorItem(item)}
-                          className="cursor-pointer transition-colors hover:bg-muted/40"
+                          className="cursor-pointer border-0 transition-colors hover:bg-dashboard-surface/55"
                         >
-                          <TableCell className="py-3.5 pl-4">
+                          <TableCell className="py-3.5 pl-5">
                             <div className="flex items-center gap-3">
-                              <div className="relative size-9 shrink-0 overflow-hidden rounded-full bg-muted ring-1 ring-border/70">
+                              <div className="relative size-9 shrink-0 overflow-hidden rounded-full bg-dashboard-surface dark:bg-muted/60">
                                 <Image
                                   src={item.foto}
                                   alt={item.nama}
@@ -746,7 +687,7 @@ export default function PengurusCMSPage() {
                                 />
                               </div>
                               <div className="min-w-0">
-                                <p className="truncate text-sm font-medium text-foreground">
+                                <p className="truncate text-[14px] font-semibold text-foreground">
                                   {item.nama}
                                 </p>
                                 <p className="truncate text-xs text-muted-foreground">
@@ -755,23 +696,14 @@ export default function PengurusCMSPage() {
                               </div>
                             </div>
                           </TableCell>
-                          <TableCell className="text-xs text-muted-foreground">
-                            <Badge
-                              variant="outline"
-                              className="h-5 rounded-md border-border/60 bg-muted/40 px-2 text-[11px] font-normal text-muted-foreground"
-                            >
-                              {item.bidang || "Pimpinan Inti"}
-                            </Badge>
+                          <TableCell className="text-[13px] text-muted-foreground">
+                            {item.bidang || "Pimpinan Inti"}
                           </TableCell>
-                          <TableCell className="text-xs">
+                          <TableCell className="text-[13px]">
                             <p className="font-medium text-foreground">
                               {item.periode}
                             </p>
-                            <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-muted-foreground">
-                              <MapPin
-                                className="size-3 opacity-70"
-                                aria-hidden="true"
-                              />
+                            <p className="mt-0.5 text-xs text-muted-foreground">
                               {item.cabangNama || "Pusat (DPP)"}
                             </p>
                           </TableCell>
@@ -779,7 +711,7 @@ export default function PengurusCMSPage() {
                             #{item.urutan}
                           </TableCell>
                           <TableCell
-                            className="pr-6 text-right"
+                            className="pr-5 text-right"
                             onClick={(e) => e.stopPropagation()}
                           >
                             <div className="inline-flex items-center justify-end">
@@ -791,7 +723,7 @@ export default function PengurusCMSPage() {
                                       variant="ghost"
                                       size="icon-sm"
                                       aria-label={`Menu aksi pengurus: ${item.nama}`}
-                                      className="size-7 shrink-0 cursor-pointer text-muted-foreground hover:text-foreground"
+                                      className="size-8 shrink-0 cursor-pointer rounded-full text-muted-foreground hover:bg-dashboard-surface hover:text-foreground"
                                     />
                                   }
                                 >
@@ -803,10 +735,10 @@ export default function PengurusCMSPage() {
                                 <DropdownMenuContent
                                   align="end"
                                   sideOffset={6}
-                                  className="min-w-44"
+                                  className="min-w-44 rounded-xl"
                                 >
                                   <DropdownMenuItem
-                                    className="cursor-pointer"
+                                    className="cursor-pointer rounded-lg"
                                     onClick={() => setInspectorItem(item)}
                                   >
                                     <Eye className="size-4 shrink-0" />
@@ -814,7 +746,7 @@ export default function PengurusCMSPage() {
                                   </DropdownMenuItem>
                                   {itemCanManage && (
                                     <DropdownMenuItem
-                                      className="cursor-pointer"
+                                      className="cursor-pointer rounded-lg"
                                       onClick={(e) =>
                                         handleOpenEditStruktur(item, e)
                                       }
@@ -828,7 +760,7 @@ export default function PengurusCMSPage() {
                                       <DropdownMenuSeparator />
                                       <DropdownMenuItem
                                         variant="destructive"
-                                        className="cursor-pointer"
+                                        className="cursor-pointer rounded-lg"
                                         onClick={() =>
                                           setDeletingStrukturId(item.id)
                                         }
@@ -857,45 +789,44 @@ export default function PengurusCMSPage() {
       {activeTab === "periode" && (
         <div
           role="tabpanel"
-          aria-labelledby="tab-periode"
+          aria-label="Periode Kepengurusan"
           className="space-y-4"
         >
-          <div className="overflow-hidden rounded-xl border border-border/80 bg-card">
+          <div className="overflow-hidden rounded-2xl border border-black/[0.04] bg-card dark:border-border/60">
             <Table>
-              <TableHeader className="bg-muted/40">
-                <TableRow>
-                  <TableHead className="py-3.5 pl-4 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <TableHeader className="bg-dashboard-surface/60 dark:bg-muted/30">
+                <TableRow className="border-b border-border/50 hover:bg-transparent">
+                  <TableHead className="py-3.5 pl-5 text-[13px] font-medium text-muted-foreground">
                     Nama Periode
                   </TableHead>
-                  <TableHead className="py-3.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  <TableHead className="py-3.5 text-[13px] font-medium text-muted-foreground">
                     Masa Bakti
                   </TableHead>
-                  <TableHead className="py-3.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  <TableHead className="py-3.5 text-[13px] font-medium text-muted-foreground">
                     Wilayah / Cabang
                   </TableHead>
-                  <TableHead className="py-3.5 text-center text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  <TableHead className="py-3.5 text-center text-[13px] font-medium text-muted-foreground">
                     Status
                   </TableHead>
-                  <TableHead className="py-3.5 pr-6 text-right text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  <TableHead className="py-3.5 pr-5 text-right text-[13px] font-medium text-muted-foreground">
                     Aksi
                   </TableHead>
                 </TableRow>
               </TableHeader>
-              <TableBody>
+              <TableBody className="divide-y divide-border/40">
                 {isPeriodeLoading ? (
                   <SkeletonTableRows rows={5} columns={5} />
                 ) : periodeList.length === 0 ? (
                   <TableRow className="hover:bg-transparent">
-                    <TableCell colSpan={5} className="py-14 text-center">
+                    <TableCell colSpan={5} className="py-16 text-center">
                       <div className="flex flex-col items-center justify-center gap-2 text-muted-foreground">
-                        <Calendar
-                          className="size-8 text-muted-foreground/40"
-                          aria-hidden="true"
-                        />
-                        <p className="text-sm font-semibold text-foreground">
+                        <div className="flex size-12 items-center justify-center rounded-2xl bg-dashboard-surface text-muted-foreground/70 dark:bg-muted/60">
+                          <Calendar className="size-5" aria-hidden="true" />
+                        </div>
+                        <p className="mt-1 text-sm font-semibold text-foreground">
                           Belum ada periode kepengurusan
                         </p>
-                        <p className="max-w-sm text-xs">
+                        <p className="max-w-sm text-[13px]">
                           Tambahkan periode kepengurusan terlebih dahulu untuk
                           mengelola susunan pengurus.
                         </p>
@@ -908,46 +839,26 @@ export default function PengurusCMSPage() {
                     return (
                       <TableRow
                         key={p.uuid}
-                        className="transition-colors hover:bg-muted/30"
+                        className="border-0 transition-colors hover:bg-dashboard-surface/55"
                       >
-                        <TableCell className="py-3.5 pl-4 text-sm font-medium text-foreground">
+                        <TableCell className="py-4 pl-5 text-[14px] font-semibold text-foreground">
                           {p.namaPeriode}
                         </TableCell>
-                        <TableCell className="font-mono text-xs tabular-nums text-muted-foreground">
+                        <TableCell className="font-mono text-[13px] tabular-nums text-muted-foreground">
                           {p.tahunMulai} – {p.tahunSelesai}
                         </TableCell>
-                        <TableCell className="text-xs text-muted-foreground">
-                          <span className="inline-flex items-center gap-1.5">
-                            <MapPin
-                              className="size-3 opacity-70"
-                              aria-hidden="true"
-                            />
-                            {p.cabang?.namaCabang || "Pusat / Nasional (DPP)"}
-                          </span>
+                        <TableCell className="text-[13px] text-muted-foreground">
+                          {p.cabang?.namaCabang || "Pusat / Nasional (DPP)"}
                         </TableCell>
                         <TableCell className="text-center">
-                          <Badge
-                            variant="outline"
-                            className={cn(
-                              "h-5 gap-1.5 rounded-md px-2 text-[11px] font-medium",
-                              p.isAktif
-                                ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                                : "border-border bg-muted/60 text-muted-foreground",
-                            )}
-                          >
-                            <span
-                              className={cn(
-                                "size-1.5 rounded-full",
-                                p.isAktif
-                                  ? "bg-emerald-500"
-                                  : "bg-muted-foreground",
-                              )}
-                              aria-hidden="true"
+                          <div className="flex justify-center">
+                            <StatusDotPill
+                              label={p.isAktif ? "Aktif" : "Nonaktif"}
+                              tone={p.isAktif ? "positive" : "neutral"}
                             />
-                            {p.isAktif ? "Aktif" : "Nonaktif"}
-                          </Badge>
+                          </div>
                         </TableCell>
-                        <TableCell className="pr-6 text-right">
+                        <TableCell className="pr-5 text-right">
                           {periodeCanManage && (
                             <div className="inline-flex items-center justify-end">
                               <DropdownMenu>
@@ -958,7 +869,7 @@ export default function PengurusCMSPage() {
                                       variant="ghost"
                                       size="icon-sm"
                                       aria-label={`Menu aksi periode: ${p.namaPeriode}`}
-                                      className="size-7 shrink-0 cursor-pointer text-muted-foreground hover:text-foreground"
+                                      className="size-8 shrink-0 cursor-pointer rounded-full text-muted-foreground hover:bg-dashboard-surface hover:text-foreground"
                                     />
                                   }
                                 >
@@ -970,11 +881,11 @@ export default function PengurusCMSPage() {
                                 <DropdownMenuContent
                                   align="end"
                                   sideOffset={6}
-                                  className="min-w-44"
+                                  className="min-w-44 rounded-xl"
                                 >
                                   {!p.isAktif && (
                                     <DropdownMenuItem
-                                      className="cursor-pointer text-emerald-700 focus:text-emerald-700 dark:text-emerald-400 dark:focus:text-emerald-400"
+                                      className="cursor-pointer rounded-lg text-emerald-700 focus:text-emerald-700 dark:text-emerald-400 dark:focus:text-emerald-400"
                                       onClick={() =>
                                         updatePeriode.mutate({
                                           uuid: p.uuid,
@@ -987,7 +898,7 @@ export default function PengurusCMSPage() {
                                     </DropdownMenuItem>
                                   )}
                                   <DropdownMenuItem
-                                    className="cursor-pointer"
+                                    className="cursor-pointer rounded-lg"
                                     onClick={() => {
                                       setEditingPeriode(p);
                                       setIsPeriodeDialogOpen(true);
@@ -1001,7 +912,7 @@ export default function PengurusCMSPage() {
                                       <DropdownMenuSeparator />
                                       <DropdownMenuItem
                                         variant="destructive"
-                                        className="cursor-pointer"
+                                        className="cursor-pointer rounded-lg"
                                         onClick={() =>
                                           setDeletingPeriodeTarget(p)
                                         }
@@ -1038,7 +949,7 @@ export default function PengurusCMSPage() {
         onNavigate={(nextItem) => setInspectorItem(nextItem)}
       />
 
-      {/* Editor Dialog Struktur */}
+      {/* Editor Slide-Over Struktur */}
       {access.canManage && (
         <PengurusEditorDialog
           open={isEditorOpen}
@@ -1057,7 +968,7 @@ export default function PengurusCMSPage() {
         />
       )}
 
-      {/* Editor Dialog Periode */}
+      {/* Editor Modal Periode */}
       {access.canManage && (
         <PeriodeEditorDialog
           open={isPeriodeDialogOpen}
@@ -1071,92 +982,34 @@ export default function PengurusCMSPage() {
       )}
 
       {/* Delete Struktur Confirmation */}
-      <Dialog
+      <ConfirmDialog
         open={Boolean(deletingStrukturId)}
         onOpenChange={(open) => !open && setDeletingStrukturId(null)}
-      >
-        <DialogContent className="rounded-xl sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2.5 text-base font-bold text-foreground">
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-destructive/10 text-destructive">
-                <Trash2 className="size-4" aria-hidden="true" />
-              </span>
-              <span>Hapus Pengurus dari Struktur</span>
-            </DialogTitle>
-            <DialogDescription className="pt-1 text-xs leading-relaxed text-muted-foreground">
-              Pengurus akan dikeluarkan dari susunan periode ini. Data
-              keanggotaan anggota tetap tersimpan.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="gap-2 pt-3">
-            <Button
-              variant="outline"
-              size="sm"
-              className="cursor-pointer"
-              onClick={() => setDeletingStrukturId(null)}
-              disabled={deleteStruktur.isPending}
-            >
-              Batal
-            </Button>
-            <Button
-              variant="destructive"
-              size="sm"
-              className="cursor-pointer"
-              onClick={handleConfirmDeleteStruktur}
-              disabled={deleteStruktur.isPending}
-            >
-              {deleteStruktur.isPending && (
-                <Loader2 className="mr-1.5 size-3.5 animate-spin" />
-              )}
-              Ya, Hapus
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        title="Hapus pengurus dari struktur?"
+        description="Pengurus akan dikeluarkan dari susunan periode ini. Data keanggotaan anggota tetap tersimpan."
+        confirmText={deleteStruktur.isPending ? "Menghapus..." : "Ya, Hapus"}
+        cancelText="Batal"
+        variant="destructive"
+        onConfirm={() => {
+          void handleConfirmDeleteStruktur();
+        }}
+      />
 
       {/* Delete Periode Confirmation */}
-      <Dialog
+      <ConfirmDialog
         open={Boolean(deletingPeriodeTarget)}
         onOpenChange={(open) => !open && setDeletingPeriodeTarget(null)}
-      >
-        <DialogContent className="rounded-xl sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2.5 text-base font-bold text-foreground">
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-destructive/10 text-destructive">
-                <Trash2 className="size-4" aria-hidden="true" />
-              </span>
-              <span>Hapus Periode Kepengurusan</span>
-            </DialogTitle>
-            <DialogDescription className="pt-1 text-xs leading-relaxed text-muted-foreground">
-              Apakah Anda yakin ingin menghapus periode &ldquo;
-              {deletingPeriodeTarget?.namaPeriode}&rdquo;?
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="gap-2 pt-3">
-            <Button
-              variant="outline"
-              size="sm"
-              className="cursor-pointer"
-              onClick={() => setDeletingPeriodeTarget(null)}
-              disabled={deletePeriode.isPending}
-            >
-              Batal
-            </Button>
-            <Button
-              variant="destructive"
-              size="sm"
-              className="cursor-pointer"
-              onClick={handleConfirmDeletePeriode}
-              disabled={deletePeriode.isPending}
-            >
-              {deletePeriode.isPending && (
-                <Loader2 className="mr-1.5 size-3.5 animate-spin" />
-              )}
-              Ya, Hapus Periode
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </div>
+        title="Hapus periode kepengurusan?"
+        description={`Apakah Anda yakin ingin menghapus periode "${deletingPeriodeTarget?.namaPeriode ?? ""}"?`}
+        confirmText={
+          deletePeriode.isPending ? "Menghapus..." : "Ya, Hapus Periode"
+        }
+        cancelText="Batal"
+        variant="destructive"
+        onConfirm={() => {
+          void handleConfirmDeletePeriode();
+        }}
+      />
+    </DashboardPageShell>
   );
 }

@@ -8,18 +8,18 @@ import {
   AlertCircle,
   Archive,
   Building2,
-  Calendar,
   ExternalLink,
-  Eye,
   MapPin,
   MoreVertical,
   Newspaper,
   Pencil,
   Plus,
   RotateCcw,
+  Search,
+  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { SearchInput } from "@/components/ui/search-input";
+import { Input } from "@/components/ui/input";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import {
   DropdownMenu,
@@ -39,9 +39,19 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
+import { Tabs } from "@/components/ui/tabs";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { AccessDeniedState } from "@/components/dashboard/AccessDeniedState";
+import {
+  DashboardPageHeader,
+  DashboardPageShell,
+  DashboardTabsList,
+  DashboardTabsTrigger,
+  dashboardInputClass,
+  dashboardPrimaryButtonClass,
+  dashboardSelectTriggerClass,
+} from "@/components/dashboard/ui/dashboard-primitives";
+import { StatusDotPill } from "@/components/dashboard/ui/dashboard-sheet";
 import { useDebounce } from "@/hooks/useDebounce";
 import {
   useAdminNews,
@@ -62,27 +72,12 @@ import { cn } from "@/lib/utils";
 
 const STATUS = ["", "PUBLISHED", "DRAFT", "ARCHIVED"] as const;
 
-const STATUS_BADGE_MAP: Record<
-  string,
-  { label: string; dot: string; className: string }
-> = {
-  PUBLISHED: {
-    label: "Terbit",
-    dot: "bg-emerald-500",
-    className:
-      "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
-  },
-  DRAFT: {
-    label: "Draf",
-    dot: "bg-amber-500",
-    className:
-      "border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-300",
-  },
-  ARCHIVED: {
-    label: "Arsip",
-    dot: "bg-muted-foreground",
-    className: "border-border bg-muted/60 text-muted-foreground",
-  },
+type StatusTone = "positive" | "warning" | "neutral";
+
+const STATUS_META: Record<string, { label: string; tone: StatusTone }> = {
+  PUBLISHED: { label: "Terbit", tone: "positive" },
+  DRAFT: { label: "Draf", tone: "warning" },
+  ARCHIVED: { label: "Arsip", tone: "neutral" },
 };
 
 export function NewsAdminList() {
@@ -100,7 +95,7 @@ export function NewsAdminList() {
     scope && scope.canRead && scope.hasCabangBinding,
   );
 
-  // Muat daftar berita sesuai cakupan wilayah & cabang agar mini stats konsisten
+  // Muat daftar berita sesuai cakupan wilayah & cabang agar ringkasan konsisten
   const query = useAdminNews(
     {
       search: debouncedSearch || undefined,
@@ -164,10 +159,10 @@ export function NewsAdminList() {
 
   if (!scope) {
     return (
-      <section className="mx-auto flex max-w-7xl flex-col gap-6 py-4 sm:py-6">
+      <DashboardPageShell>
         <SkeletonPageHeader showTabs tabCount={4} />
         <SkeletonArticleList count={5} label="Memuat ruang redaksi berita…" />
-      </section>
+      </DashboardPageShell>
     );
   }
 
@@ -191,75 +186,78 @@ export function NewsAdminList() {
     );
   }
 
+  const statItems = [
+    { value: "", label: "Total", count: stats.total, dot: "bg-primary" },
+    {
+      value: "PUBLISHED",
+      label: "Terbit",
+      count: stats.published,
+      dot: "bg-emerald-500",
+    },
+    { value: "DRAFT", label: "Draf", count: stats.draft, dot: "bg-amber-500" },
+    {
+      value: "ARCHIVED",
+      label: "Arsip",
+      count: stats.archived,
+      dot: "bg-muted-foreground/60",
+    },
+  ];
+
   return (
-    <section className="py-4 sm:py-6 lg:py-8 max-w-7xl mx-auto space-y-4">
-      {/* 1. Editorial Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-lg font-bold tracking-tight text-foreground sm:text-2xl">
-              CMS Berita
-            </h1>
-            <Badge
-              variant="outline"
-              className="h-5 rounded-md border-primary/25 bg-primary/10 px-2 text-[11px] font-medium text-primary"
+    <DashboardPageShell>
+      {/* 1. Header */}
+      <DashboardPageHeader
+        title="CMS Berita"
+        description={
+          scope.isManageAll
+            ? `Kelola publikasi berita pusat (DPP), DPD provinsi, dan DPC kabupaten/kota dalam satu ruang redaksi · Redaksi ${tingkatLabel(scope.tingkat)}.`
+            : `Kelola publikasi berita untuk cakupan ${scope.cabangName || tingkatLabel(scope.tingkat)}.`
+        }
+        actions={
+          scope.canCreate ? (
+            <Button
+              size="sm"
+              className={dashboardPrimaryButtonClass}
+              nativeButton={false}
+              render={<Link href="/dashboard/berita/baru" />}
             >
-              Redaksi {tingkatLabel(scope.tingkat)}
-            </Badge>
-          </div>
-          <p className="mt-0.5 max-w-2xl text-sm text-muted-foreground">
-            {scope.isManageAll
-              ? "Kelola publikasi berita pusat (DPP), DPD provinsi, dan DPC kabupaten/kota dalam satu ruang redaksi."
-              : `Kelola publikasi berita untuk cakupan ${scope.cabangName || tingkatLabel(scope.tingkat)}.`}
-          </p>
-        </div>
+              <Plus className="size-4" />
+              <span>Tulis Berita</span>
+            </Button>
+          ) : undefined
+        }
+      />
 
-        {scope.canCreate && (
-          <Button
-            size="sm"
-            className="shrink-0 cursor-pointer py-5 self-start sm:self-auto"
-            nativeButton={false}
-            render={<Link href="/dashboard/berita/baru" />}
+      {/* 2. Tab Tingkatan (Sliding Pill) + Ringkasan Status Terpadu */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {scope.isManageAll ? (
+          <Tabs
+            value={tingkat}
+            onValueChange={(value) =>
+              setTingkat(value as "SEMUA" | TingkatOrganisasi)
+            }
           >
-            <Plus className="mr-1.5 size-4" />
-            <span>Tulis Berita</span>
-          </Button>
-        )}
-      </div>
+            <DashboardTabsList aria-label="Filter tingkatan organisasi">
+              <DashboardTabsTrigger value="SEMUA">
+                Semua Tingkatan
+              </DashboardTabsTrigger>
+              <DashboardTabsTrigger value="DPP">DPP Pusat</DashboardTabsTrigger>
+              <DashboardTabsTrigger value="DPD">
+                DPD Provinsi
+              </DashboardTabsTrigger>
+              <DashboardTabsTrigger value="DPC">
+                DPC Kab/Kota
+              </DashboardTabsTrigger>
+            </DashboardTabsList>
+          </Tabs>
+        ) : null}
 
-      {/* 2. Mini Stats Strip (Interactive Status Quick Filter) */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-2 sm:pt-3">
         <div
           role="group"
           aria-label="Ringkasan status berita"
-          className="flex flex-wrap items-center gap-2"
+          className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-full border border-black/[0.04] bg-card p-1.5 text-xs dark:border-border/60"
         >
-          {[
-            {
-              value: "",
-              label: "Total",
-              count: stats.total,
-              dot: "bg-primary",
-            },
-            {
-              value: "PUBLISHED",
-              label: "Terbit",
-              count: stats.published,
-              dot: "bg-emerald-500",
-            },
-            {
-              value: "DRAFT",
-              label: "Draf",
-              count: stats.draft,
-              dot: "bg-amber-500",
-            },
-            {
-              value: "ARCHIVED",
-              label: "Arsip",
-              count: stats.archived,
-              dot: "bg-muted-foreground",
-            },
-          ].map((stat) => {
+          {statItems.map((stat) => {
             const isActive = status === stat.value;
             return (
               <button
@@ -270,79 +268,66 @@ export function NewsAdminList() {
                   setStatus(isActive && stat.value !== "" ? "" : stat.value)
                 }
                 className={cn(
-                  "inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-1.5 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+                  "inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary",
                   isActive
-                    ? "border-primary/60 bg-primary/10 text-foreground"
-                    : "border-border/70 bg-card/80 text-muted-foreground hover:border-border hover:bg-card hover:text-foreground",
+                    ? "bg-dashboard-surface font-medium text-foreground dark:bg-muted"
+                    : "text-muted-foreground hover:text-foreground",
                 )}
               >
                 <span
                   className={cn("size-1.5 shrink-0 rounded-full", stat.dot)}
                   aria-hidden="true"
                 />
-                <span className="font-medium">{stat.label}</span>
-                <span className="font-mono text-xs font-semibold tabular-nums text-foreground">
+                <span>{stat.label}</span>
+                <span className="font-mono font-semibold tabular-nums text-foreground">
                   {stat.count}
                 </span>
               </button>
             );
           })}
-        </div>
 
-        <div className="inline-flex items-center gap-1.5 rounded-lg border border-border/60 bg-muted/30 px-3 py-1.5 text-xs text-muted-foreground">
-          <Eye className="size-3.5 text-primary" aria-hidden="true" />
-          <span>Total pembaca:</span>
-          <strong className="font-mono tabular-nums text-foreground">
-            {formatViewers(stats.totalViews)}
-          </strong>
+          <span
+            aria-hidden="true"
+            className="mx-1 hidden h-4 w-px bg-border/60 sm:inline-block"
+          />
+
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-muted-foreground">
+            <span>Pembaca</span>
+            <strong className="font-mono font-semibold tabular-nums text-foreground">
+              {formatViewers(stats.totalViews)}
+            </strong>
+          </span>
         </div>
       </div>
 
-      {/* 3. Segmented Tingkatan Tabs + Filter Surface */}
-      <div className="space-y-3 rounded-xl border border-border/80 bg-card/70 p-3.5 sm:p-4">
-        {scope.isManageAll && (
-          <div className="flex max-w-full items-center overflow-x-auto pb-0.5">
-            <div
-              role="tablist"
-              aria-label="Filter tingkatan organisasi"
-              className="inline-flex items-center gap-1 rounded-md border border-border bg-muted/60 p-1 dark:bg-muted/40"
-            >
-              {(["SEMUA", "DPP", "DPD", "DPC"] as const).map((item) => {
-                const isSelected = tingkat === item;
-                return (
-                  <button
-                    key={item}
-                    type="button"
-                    role="tab"
-                    aria-selected={isSelected}
-                    onClick={() => setTingkat(item)}
-                    className={cn(
-                      "cursor-pointer select-none whitespace-nowrap rounded-sm px-3 py-1.5 text-xs transition-all",
-                      "focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-primary",
-                      isSelected
-                        ? "bg-background font-medium text-foreground shadow-2xs"
-                        : "font-normal text-muted-foreground hover:bg-background/40 hover:text-foreground",
-                    )}
-                  >
-                    {item === "SEMUA" ? "Semua Tingkatan" : tingkatLabel(item)}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
-          <div className="min-w-0 flex-1">
-            <SearchInput
+      {/* 3. Unified Editorial Card (Toolbar + List) */}
+      <div className="overflow-hidden rounded-2xl border border-black/[0.04] bg-card dark:border-border/60">
+        {/* Toolbar */}
+        <div className="flex flex-col gap-2.5 border-b border-border/50 px-4 py-3.5 sm:px-5 lg:flex-row lg:items-center">
+          <div className="relative min-w-0 flex-1">
+            <Search
+              className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground/75"
+              aria-hidden="true"
+            />
+            <Input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              onClear={() => setSearch("")}
               placeholder="Cari judul, slug, atau ringkasan berita..."
+              className={cn(dashboardInputClass, "pl-10 pr-9")}
             />
+            {search ? (
+              <button
+                type="button"
+                aria-label="Hapus pencarian"
+                onClick={() => setSearch("")}
+                className="absolute top-1/2 right-2.5 flex size-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              >
+                <X className="size-3.5" />
+              </button>
+            ) : null}
           </div>
 
-          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+          <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center">
             <div className="sm:w-40">
               <Select
                 value={status || "__all__"}
@@ -352,7 +337,7 @@ export function NewsAdminList() {
               >
                 <SelectTrigger
                   aria-label="Filter status berita"
-                  className="w-full"
+                  className={cn(dashboardSelectTriggerClass, "w-full")}
                 >
                   <SelectValue placeholder="Semua Status" />
                 </SelectTrigger>
@@ -367,7 +352,7 @@ export function NewsAdminList() {
             </div>
 
             {scope.isManageAll ? (
-              <div className="sm:w-56">
+              <div className="sm:w-60">
                 <SearchableSelect
                   value={cabangUuid || "__all__"}
                   onValueChange={(value) =>
@@ -380,11 +365,11 @@ export function NewsAdminList() {
                   icon={
                     <Building2 className="size-3.5 text-muted-foreground" />
                   }
-                  triggerClassName="h-9 rounded-sm px-3 dark:bg-input/30 dark:hover:bg-input/50"
+                  triggerClassName={cn(dashboardSelectTriggerClass, "w-full")}
                 />
               </div>
             ) : (
-              <div className="inline-flex h-9 items-center gap-1.5 rounded-sm border border-border/70 bg-muted/40 px-3 text-xs font-medium text-muted-foreground">
+              <div className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-dashboard-surface px-3.5 text-[13px] font-medium text-muted-foreground dark:bg-muted/50">
                 <MapPin
                   className="size-3.5 shrink-0 text-primary"
                   aria-hidden="true"
@@ -401,7 +386,7 @@ export function NewsAdminList() {
                 variant="ghost"
                 size="sm"
                 onClick={handleResetFilters}
-                className="col-span-2 cursor-pointer text-xs text-muted-foreground hover:text-foreground sm:col-span-1"
+                className="h-10 cursor-pointer rounded-full px-3.5 text-[13px] text-muted-foreground hover:bg-dashboard-surface hover:text-foreground"
               >
                 <RotateCcw className="mr-1.5 size-3.5" />
                 Reset
@@ -409,225 +394,220 @@ export function NewsAdminList() {
             )}
           </div>
         </div>
-      </div>
 
-      {/* 4. Elevated Article List */}
-      {query.isLoading ? (
-        <SkeletonArticleList count={5} label="Memuat daftar berita…" />
-      ) : query.isError ? (
-        <div
-          role="alert"
-          className="flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/10 p-5 text-sm text-destructive"
-        >
-          <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-          <div>
-            <p className="font-semibold">Gagal memuat daftar berita</p>
-            <p className="mt-0.5 text-xs opacity-90">
-              {(query.error as Error).message}
-            </p>
+        {/* List Body */}
+        {query.isLoading ? (
+          <div className="p-4 sm:p-5">
+            <SkeletonArticleList count={5} label="Memuat daftar berita…" />
           </div>
-        </div>
-      ) : items.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-card/50 px-6 py-14 text-center">
-          <Newspaper
-            className="size-9 text-muted-foreground/40"
-            aria-hidden="true"
-          />
-          <p className="text-sm font-semibold text-foreground">
-            {hasActiveFilters
-              ? "Tidak ada berita yang cocok"
-              : "Belum ada artikel berita"}
-          </p>
-          <p className="max-w-sm text-xs text-muted-foreground">
-            {hasActiveFilters
-              ? "Coba ubah kata kunci pencarian, status, atau pilihan wilayah cabang."
-              : "Mulai publikasikan kabar organisasi pertama melalui tombol Tulis Berita."}
-          </p>
-          {hasActiveFilters && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleResetFilters}
-              className="mt-2 cursor-pointer"
+        ) : query.isError ? (
+          <div className="p-5">
+            <div
+              role="alert"
+              className="flex items-start gap-3 rounded-xl bg-destructive/10 p-4 text-sm text-destructive"
             >
-              Reset Filter
-            </Button>
-          )}
-        </div>
-      ) : (
-        <div className="space-y-2.5">
-          {items.map((item) => {
-            const badge =
-              STATUS_BADGE_MAP[item.statusNewsUtama] ?? STATUS_BADGE_MAP.DRAFT;
-            const thumb = item.url_thumbnail_img
-              ? getSafeImageSrc(item.url_thumbnail_img, "")
-              : "";
-            const canEdit = scope.canUpdate && canManageNewsItem(scope, item);
-            const canArchive =
-              scope.canArchive &&
-              canManageNewsItem(scope, item) &&
-              item.statusNewsUtama !== "ARCHIVED";
-
-            return (
-              <article
-                key={item.uuid}
-                className="group flex flex-col gap-4 rounded-xl border border-border/75 bg-card/85 p-3.5 transition-colors hover:border-border hover:bg-card sm:flex-row sm:items-center sm:p-4"
+              <AlertCircle
+                className="mt-0.5 size-4 shrink-0"
+                aria-hidden="true"
+              />
+              <div>
+                <p className="font-semibold">Gagal memuat daftar berita</p>
+                <p className="mt-0.5 text-xs opacity-90">
+                  {(query.error as Error).message}
+                </p>
+              </div>
+            </div>
+          </div>
+        ) : items.length === 0 ? (
+          <div className="flex flex-col items-center justify-center gap-2 px-6 py-16 text-center">
+            <div className="flex size-12 items-center justify-center rounded-2xl bg-dashboard-surface text-muted-foreground/70 dark:bg-muted/60">
+              <Newspaper className="size-5" aria-hidden="true" />
+            </div>
+            <p className="mt-1 text-sm font-semibold text-foreground">
+              {hasActiveFilters
+                ? "Tidak ada berita yang cocok"
+                : "Belum ada artikel berita"}
+            </p>
+            <p className="max-w-sm text-[13px] text-muted-foreground">
+              {hasActiveFilters
+                ? "Coba ubah kata kunci pencarian, status, atau pilihan wilayah cabang."
+                : "Mulai publikasikan kabar organisasi pertama melalui tombol Tulis Berita."}
+            </p>
+            {hasActiveFilters && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={handleResetFilters}
+                className="mt-2 h-9 cursor-pointer rounded-full bg-dashboard-surface px-4 text-[13px] hover:bg-muted"
               >
-                {/* Thumbnail 16:10 */}
-                <div className="relative aspect-[16/10] w-full shrink-0 overflow-hidden rounded-lg border border-border/60 bg-muted sm:w-36 md:w-40">
-                  {thumb ? (
-                    <Image
-                      src={thumb}
-                      alt={item.judul}
-                      fill
-                      sizes="(max-width: 640px) 100vw, 160px"
-                      unoptimized
-                      className="object-cover transition-transform duration-300 group-hover:scale-105"
-                    />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center text-muted-foreground/40">
-                      <Newspaper className="size-6" aria-hidden="true" />
-                    </div>
-                  )}
-                </div>
+                Reset Filter
+              </Button>
+            )}
+          </div>
+        ) : (
+          <div className="divide-y divide-border/40">
+            {items.map((item) => {
+              const statusMeta =
+                STATUS_META[item.statusNewsUtama] ?? STATUS_META.DRAFT;
+              const thumb = item.url_thumbnail_img
+                ? getSafeImageSrc(item.url_thumbnail_img, "")
+                : "";
+              const canEdit = scope.canUpdate && canManageNewsItem(scope, item);
+              const canArchive =
+                scope.canArchive &&
+                canManageNewsItem(scope, item) &&
+                item.statusNewsUtama !== "ARCHIVED";
 
-                {/* Konten Artikel */}
-                <div className="min-w-0 flex-1 space-y-1.5">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <Badge
-                      variant="outline"
-                      className={cn(
-                        "h-5 gap-1.5 rounded-md px-2 text-[11px] font-medium",
-                        badge.className,
-                      )}
-                    >
-                      <span
-                        className={cn("size-1.5 rounded-full", badge.dot)}
-                        aria-hidden="true"
+              return (
+                <article
+                  key={item.uuid}
+                  className="group flex flex-col gap-4 px-4 py-4 transition-colors hover:bg-dashboard-surface/55 sm:flex-row sm:items-center sm:px-5"
+                >
+                  {/* Thumbnail 16:10 */}
+                  <div className="relative aspect-[16/10] w-full shrink-0 overflow-hidden rounded-xl bg-dashboard-surface dark:bg-muted/60 sm:w-36 md:w-40">
+                    {thumb ? (
+                      <Image
+                        src={thumb}
+                        alt={item.judul}
+                        fill
+                        sizes="(max-width: 640px) 100vw, 160px"
+                        unoptimized
+                        className="object-cover transition-transform duration-300 group-hover:scale-105"
                       />
-                      {badge.label}
-                    </Badge>
-                    <Badge
-                      variant="outline"
-                      className="h-5 rounded-md border-border/60 bg-muted/40 px-2 text-[11px] font-medium text-muted-foreground"
-                    >
-                      {tingkatLabel(tingkatOf(item))}
-                    </Badge>
-                    <span className="inline-flex h-5 items-center gap-1 rounded-md border border-border/60 bg-muted/40 px-2 text-[11px] text-muted-foreground">
-                      <MapPin
-                        className="size-3 shrink-0 opacity-75"
-                        aria-hidden="true"
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center text-muted-foreground/40">
+                        <Newspaper className="size-6" aria-hidden="true" />
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Konten Artikel */}
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                      <StatusDotPill
+                        label={statusMeta.label}
+                        tone={statusMeta.tone}
                       />
-                      <span className="max-w-[160px] truncate">
+                      <span className="font-medium text-foreground/80">
+                        {tingkatLabel(tingkatOf(item))}
+                      </span>
+                      <span aria-hidden="true" className="text-border">
+                        ·
+                      </span>
+                      <span className="max-w-[220px] truncate">
                         {item.cabang?.namaCabang || "Pusat (DPP)"}
                       </span>
-                    </span>
-                  </div>
+                    </div>
 
-                  <h2 className="line-clamp-1 text-sm font-semibold leading-snug text-foreground sm:text-base">
-                    {item.judul}
-                  </h2>
+                    <h2 className="line-clamp-1 text-[15px] font-semibold leading-snug text-foreground">
+                      {item.judul}
+                    </h2>
 
-                  {item.ringkasan && (
-                    <p className="line-clamp-1 text-xs leading-relaxed text-muted-foreground">
-                      {item.ringkasan}
-                    </p>
-                  )}
+                    {item.ringkasan && (
+                      <p className="line-clamp-1 text-[13px] leading-relaxed text-muted-foreground">
+                        {item.ringkasan}
+                      </p>
+                    )}
 
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-[11px] text-muted-foreground">
-                    <span className="inline-flex items-center gap-1">
-                      <Calendar
-                        className="size-3 opacity-70"
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-0.5 text-xs text-muted-foreground">
+                      <span>
+                        {formatNewsDate(item.published_at || item.insert_at)}
+                      </span>
+                      <span aria-hidden="true" className="text-border">
+                        ·
+                      </span>
+                      <span className="font-mono tabular-nums">
+                        {formatViewers(item.jumlah_dibaca)} pembaca
+                      </span>
+                      <span
                         aria-hidden="true"
-                      />
-                      {formatNewsDate(item.published_at || item.insert_at)}
-                    </span>
-                    <span className="inline-flex items-center gap-1 font-mono tabular-nums">
-                      <Eye className="size-3 opacity-70" aria-hidden="true" />
-                      {formatViewers(item.jumlah_dibaca)} pembaca
-                    </span>
-                    <span className="hidden truncate font-mono text-[11px] opacity-70 md:inline">
-                      /{item.slug}
-                    </span>
+                        className="hidden text-border md:inline"
+                      >
+                        ·
+                      </span>
+                      <span className="hidden truncate font-mono text-[11.5px] opacity-75 md:inline">
+                        /{item.slug}
+                      </span>
+                    </div>
                   </div>
-                </div>
 
-                {/* Menu Aksi ⋮ */}
-                <div className="flex shrink-0 items-center justify-end sm:self-center">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger
-                      render={
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label={`Menu aksi berita: ${item.judul}`}
-                          className="size-7 shrink-0 cursor-pointer text-muted-foreground hover:text-foreground"
-                        />
-                      }
-                    >
-                      <MoreVertical className="size-4" aria-hidden="true" />
-                    </DropdownMenuTrigger>
+                  {/* Menu Aksi ⋮ */}
+                  <div className="flex shrink-0 items-center justify-end sm:self-center">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger
+                        render={
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={`Menu aksi berita: ${item.judul}`}
+                            className="size-8 shrink-0 cursor-pointer rounded-full text-muted-foreground hover:bg-dashboard-surface hover:text-foreground"
+                          />
+                        }
+                      >
+                        <MoreVertical className="size-4" aria-hidden="true" />
+                      </DropdownMenuTrigger>
 
-                    <DropdownMenuContent
-                      align="end"
-                      sideOffset={6}
-                      className="min-w-44"
-                    >
-                      {item.statusNewsUtama === "PUBLISHED" && (
-                        <DropdownMenuItem
-                          className="cursor-pointer"
-                          nativeButton={false}
-                          render={
-                            <Link
-                              href={`/berita/${item.slug}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                            />
-                          }
-                        >
-                          <ExternalLink className="size-4 shrink-0" />
-                          <span>Lihat di Publik</span>
-                        </DropdownMenuItem>
-                      )}
-
-                      {canEdit && (
-                        <DropdownMenuItem
-                          className="cursor-pointer"
-                          nativeButton={false}
-                          render={
-                            <Link
-                              href={`/dashboard/berita/${item.uuid}/edit`}
-                            />
-                          }
-                        >
-                          <Pencil className="size-4 shrink-0" />
-                          <span>Sunting Berita</span>
-                        </DropdownMenuItem>
-                      )}
-
-                      {canArchive && (
-                        <>
-                          <DropdownMenuSeparator />
+                      <DropdownMenuContent
+                        align="end"
+                        sideOffset={6}
+                        className="min-w-44 rounded-xl"
+                      >
+                        {item.statusNewsUtama === "PUBLISHED" && (
                           <DropdownMenuItem
-                            variant="destructive"
-                            className="cursor-pointer"
-                            onClick={() => setArchiveId(item.uuid)}
+                            className="cursor-pointer rounded-lg"
+                            nativeButton={false}
+                            render={
+                              <Link
+                                href={`/berita/${item.slug}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                              />
+                            }
                           >
-                            <Archive className="size-4 shrink-0" />
-                            <span>Arsipkan</span>
+                            <ExternalLink className="size-4 shrink-0" />
+                            <span>Lihat di Publik</span>
                           </DropdownMenuItem>
-                        </>
-                      )}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      )}
+                        )}
+
+                        {canEdit && (
+                          <DropdownMenuItem
+                            className="cursor-pointer rounded-lg"
+                            nativeButton={false}
+                            render={
+                              <Link
+                                href={`/dashboard/berita/${item.uuid}/edit`}
+                              />
+                            }
+                          >
+                            <Pencil className="size-4 shrink-0" />
+                            <span>Sunting Berita</span>
+                          </DropdownMenuItem>
+                        )}
+
+                        {canArchive && (
+                          <>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              variant="destructive"
+                              className="cursor-pointer rounded-lg"
+                              onClick={() => setArchiveId(item.uuid)}
+                            >
+                              <Archive className="size-4 shrink-0" />
+                              <span>Arsipkan</span>
+                            </DropdownMenuItem>
+                          </>
+                        )}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </div>
 
       <ConfirmDialog
         open={Boolean(archiveId)}
@@ -648,7 +628,7 @@ export function NewsAdminList() {
           });
         }}
       />
-    </section>
+    </DashboardPageShell>
   );
 }
 

@@ -4,6 +4,7 @@ import * as React from "react";
 import { Moon, Sun, Monitor } from "lucide-react";
 import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,9 +14,13 @@ import {
 
 interface ThemeToggleProps {
   variant?: "default" | "dropdown";
+  triggerClassName?: string;
 }
 
-export function ThemeToggle({ variant = "default" }: ThemeToggleProps) {
+export function ThemeToggle({
+  variant = "default",
+  triggerClassName,
+}: ThemeToggleProps) {
   const { theme, setTheme } = useTheme();
 
   const [mounted, setMounted] = React.useState(false);
@@ -25,7 +30,16 @@ export function ThemeToggle({ variant = "default" }: ThemeToggleProps) {
     return () => clearTimeout(timer);
   }, []);
 
-  if (!mounted) return <div className="h-10 w-10" />;
+  if (!mounted) {
+    return (
+      <div
+        className={cn(
+          "h-9 w-9 rounded-lg",
+          triggerClassName && "rounded-full",
+        )}
+      />
+    );
+  }
 
   if (variant === "dropdown") {
     return (
@@ -35,7 +49,10 @@ export function ThemeToggle({ variant = "default" }: ThemeToggleProps) {
             <Button
               variant="outline"
               size="icon"
-              className="h-9 w-9 border-border/50 bg-muted/50 rounded-lg"
+              className={cn(
+                "h-9 w-9 border-border/50 bg-muted/50 rounded-lg cursor-pointer",
+                triggerClassName,
+              )}
             />
           }
         >

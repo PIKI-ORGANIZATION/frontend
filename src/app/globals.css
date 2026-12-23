@@ -7,6 +7,7 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-dashboard-surface: var(--dashboard-surface);
   --font-sans: var(--font-sans);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
@@ -73,7 +74,8 @@
   --chart-4: #3b82f6;
   --chart-5: #60a5fa;
   --radius: 0.625rem;
-  --sidebar: #ffffff;
+  --dashboard-surface: #f7f7f7;
+  --sidebar: #f7f7f7;
   --sidebar-foreground: #27272a;
   --sidebar-primary: #0b59a1;
   --sidebar-primary-foreground: #ffffff;
@@ -107,7 +109,8 @@
   --chart-3: #2563eb;
   --chart-4: #1d4ed8;
   --chart-5: #0b59a1;
-  --sidebar: #131414;
+  --dashboard-surface: #151617;
+  --sidebar: #151617;
   --sidebar-foreground: #e4e4e7;
   --sidebar-primary: #0b59a1;
   --sidebar-primary-foreground: #ffffff;
@@ -387,5 +390,65 @@ select optgroup {
 @media (prefers-reduced-motion: reduce) {
   .faq-expand-body {
     transition: none !important;
+  }
+}
+
+/* ============================================================
+   Dashboard Tabs — Modern Floating Pill Bar dengan CSS Anchor
+   Positioning sliding indicator + fallback & forced-colors.
+   ============================================================ */
+.dashboard-tabs-list {
+  position: relative;
+  isolation: isolate;
+  anchor-scope: --dashboard-tab-active;
+}
+
+.dashboard-tabs-list [role="tab"] {
+  position: relative;
+  z-index: 1;
+}
+
+.dashboard-tabs-list [role="tab"][aria-selected="true"],
+.dashboard-tabs-list [role="tab"][data-active] {
+  anchor-name: --dashboard-tab-active;
+  color: var(--primary-foreground);
+}
+
+.dashboard-tabs-list::before {
+  content: "";
+  position: absolute;
+  position-anchor: --dashboard-tab-active;
+  inset-block-start: anchor(self-start);
+  inset-block-end: anchor(self-end);
+  inset-inline-start: anchor(self-start);
+  inset-inline-end: anchor(self-end);
+  border-radius: 9999px;
+  background-color: var(--primary);
+  z-index: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dashboard-tabs-list::before {
+    transition: inset 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+@media (forced-colors: active) {
+  .dashboard-tabs-list::before {
+    background-color: Highlight;
+    border: 2px solid HighlightText;
+  }
+}
+
+@supports not (position-anchor: --dashboard-tab-active) {
+  .dashboard-tabs-list::before {
+    content: none;
+  }
+
+  .dashboard-tabs-list [role="tab"][aria-selected="true"],
+  .dashboard-tabs-list [role="tab"][data-active] {
+    background-color: var(--primary);
+    color: var(--primary-foreground);
   }
 }

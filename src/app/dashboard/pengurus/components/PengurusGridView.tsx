@@ -2,7 +2,6 @@
 
 import React from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -11,8 +10,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { StatusDotPill } from "@/components/dashboard/ui/dashboard-sheet";
+import { Skeleton } from "@/components/ui/skeleton";
 import { PengurusItem } from "@/features/pengurus/types";
-import { Eye, EyeOff, Edit2, Trash2, Users, MoreVertical } from "lucide-react";
+import { Eye, Edit2, Trash2, Users, MoreVertical } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 function getInitials(name: string) {
@@ -47,23 +48,27 @@ export function PengurusGridView({
 }: PengurusGridViewProps) {
   if (!isLoaded) {
     return (
-      <div className="grid grid-cols-1 gap-px overflow-hidden rounded-md border border-border bg-border sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {Array.from({ length: 6 }).map((_, idx) => (
           <div
             key={idx}
-            className="flex flex-col gap-4 bg-card p-6 animate-pulse"
+            className="flex flex-col gap-4 rounded-2xl border border-black/[0.04] bg-card p-5 dark:border-border/60"
           >
-            <div className="flex items-center gap-4">
-              <div className="size-16 rounded-full bg-muted" />
+            <div className="flex items-center gap-3.5">
+              <Skeleton className="size-14 shrink-0 rounded-full" />
               <div className="flex-1 space-y-2">
-                <div className="h-4 w-1/3 rounded-sm bg-muted" />
-                <div className="h-4 w-2/3 rounded-sm bg-muted" />
-                <div className="h-3 w-1/2 rounded-sm bg-muted" />
+                <Skeleton className="h-4 w-2/3" />
+                <Skeleton className="h-3.5 w-1/2" />
+                <Skeleton className="h-3 w-1/3" />
               </div>
             </div>
-            <div className="space-y-1.5 pt-2">
-              <div className="h-3 w-full rounded-sm bg-muted" />
-              <div className="h-3 w-4/5 rounded-sm bg-muted" />
+            <div className="space-y-1.5">
+              <Skeleton className="h-3.5 w-full" />
+              <Skeleton className="h-3.5 w-4/5" />
+            </div>
+            <div className="flex items-center justify-between pt-3 border-t border-border/40">
+              <Skeleton className="h-6 w-24 rounded-full" />
+              <Skeleton className="size-7 rounded-full" />
             </div>
           </div>
         ))}
@@ -73,22 +78,22 @@ export function PengurusGridView({
 
   if (items.length === 0) {
     return (
-      <div className="rounded-md border border-border bg-card p-12 text-center text-muted-foreground">
-        <div className="flex flex-col items-center justify-center gap-2">
-          <Users className="w-8 h-8 opacity-30" />
-          <p className="text-sm font-medium">
-            Tidak ada data pengurus yang sesuai.
-          </p>
-          <p className="text-xs text-muted-foreground max-w-xs">
-            Coba ubah kata kunci pencarian atau ganti filter kategori/status.
-          </p>
+      <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-black/[0.04] bg-card px-6 py-16 text-center dark:border-border/60">
+        <div className="flex size-12 items-center justify-center rounded-2xl bg-dashboard-surface text-muted-foreground/70 dark:bg-muted/60">
+          <Users className="size-5" aria-hidden="true" />
         </div>
+        <p className="mt-1 text-sm font-semibold text-foreground">
+          Tidak ada data pengurus yang sesuai
+        </p>
+        <p className="max-w-xs text-[13px] text-muted-foreground">
+          Coba ubah kata kunci pencarian atau ganti filter kategori dan periode.
+        </p>
       </div>
     );
   }
 
   return (
-    <div className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-border/50 bg-card sm:grid-cols-2 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {items.map((item) => {
         const isInspected = activeId === item.id;
         const itemCanManage =
@@ -98,99 +103,92 @@ export function PengurusGridView({
           `Pengurus resmi Persatuan Inteligensia Kristen Indonesia (PIKI) masa bakti ${item.periode}.`;
 
         return (
-          <div
+          <article
             key={item.id}
             onClick={() => onSelect(item)}
             className={cn(
-              "group relative flex flex-col justify-between gap-5 bg-background rounded-xl p-6 transition-colors duration-200 hover:bg-card cursor-pointer select-none",
-              isInspected && "bg-primary/5 ring-1 ring-primary/40",
+              "@container group relative flex cursor-pointer select-none flex-col justify-between gap-4 rounded-2xl border border-black/[0.04] bg-card p-5 transition-colors hover:border-primary/30 dark:border-border/60",
+              isInspected && "border-primary/45 bg-primary/[0.03]",
             )}
           >
-            {/* Header: Avatar & Member Info */}
-            <div className="flex items-start gap-4">
-              <Avatar className="size-16 shrink-0 border border-border">
+            {/* Header: Avatar & Identitas */}
+            <div className="flex items-start gap-3.5">
+              <Avatar className="size-14 shrink-0 border border-black/[0.05] dark:border-border/60">
                 <AvatarImage
                   src={item.foto}
                   alt={item.nama}
-                  className="grayscale transition-all duration-300 group-hover:grayscale-0 object-cover"
+                  className="object-cover object-top"
                 />
-                <AvatarFallback className="text-sm font-semibold font-mono bg-primary/10 text-primary">
+                <AvatarFallback className="bg-primary/10 font-mono text-sm font-semibold text-primary">
                   {getInitials(item.nama)}
                 </AvatarFallback>
               </Avatar>
 
-              <div className="flex flex-col items-start gap-1 min-w-0 flex-1">
-                {/* Name */}
-                <span className="text-sm leading-snug font-bold text-foreground group-hover:text-primary transition-colors line-clamp-1">
+              <div className="min-w-0 flex-1 space-y-0.5">
+                <h3 className="line-clamp-1 text-[15px] font-semibold leading-snug text-foreground transition-colors group-hover:text-primary">
                   {item.nama}
-                </span>
-
-                {/* Role */}
-                <span className="text-sm text-muted-foreground line-clamp-1">
+                </h3>
+                <p className="line-clamp-1 text-[13px] font-medium text-muted-foreground">
                   {item.jabatan}
-                </span>
-
-                {/* Urutan & Periode */}
-                <span className="text-xs text-muted-foreground/70 font-mono">
-                  {item.periode}
-                </span>
+                </p>
+                <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 pt-0.5 text-xs text-muted-foreground/80">
+                  <span className="font-mono tabular-nums">{item.periode}</span>
+                  {item.bidang ? (
+                    <>
+                      <span aria-hidden="true" className="text-border">
+                        ·
+                      </span>
+                      <span className="max-w-[160px] truncate">
+                        {item.bidang}
+                      </span>
+                    </>
+                  ) : null}
+                </div>
               </div>
             </div>
 
-            {/* Narrative / Bio */}
-            <p className="text-sm leading-relaxed text-muted-foreground line-clamp-3 min-h-[3rem]">
+            {/* Narasi Singkat */}
+            <p className="line-clamp-2 min-h-[2.625rem] text-[13px] leading-relaxed text-muted-foreground">
               {fallbackText}
             </p>
 
-            {/* Footer: Quick Status Toggle & Action Buttons */}
-            <div className="pt-3 border-t border-border/60 flex items-center justify-between gap-2">
-              <button
-                type="button"
-                disabled={!itemCanManage || !onToggleStatus}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (itemCanManage && onToggleStatus) onToggleStatus(item.id, e);
-                }}
-                title={
-                  item.status === "PUBLISHED"
-                    ? "Periode aktif (Tayang)"
-                    : "Periode nonaktif (Draf)"
-                }
-                className="inline-flex items-center gap-1.5 text-left group/status"
-              >
-                <Badge
-                  variant="outline"
-                  className={cn(
-                    "text-[10px] py-0.5 transition-colors",
-                    itemCanManage && onToggleStatus
-                      ? "cursor-pointer"
-                      : "cursor-default",
-                    item.status === "PUBLISHED"
-                      ? "text-emerald-600 bg-emerald-500/10 border-emerald-500/20"
-                      : "text-amber-600 bg-amber-500/10 border-amber-500/20",
-                  )}
-                >
-                  {item.status === "PUBLISHED" ? (
-                    <>
-                      <Eye className="w-3 h-3 mr-1" />
-                      Periode Aktif
-                    </>
-                  ) : (
-                    <>
-                      <EyeOff className="w-3 h-3 mr-1" />
-                      Nonaktif
-                    </>
-                  )}
-                </Badge>
-                {item.cabangNama && (
-                  <Badge variant="secondary" className="text-[10px] font-normal max-w-[130px] truncate">
-                    {item.cabangNama}
-                  </Badge>
+            {/* Footer: Status + Wilayah + Menu Aksi */}
+            <div className="flex items-center justify-between gap-2 border-t border-border/40 pt-3.5">
+              <div className="flex min-w-0 items-center gap-2">
+                {itemCanManage && onToggleStatus ? (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onToggleStatus(item.id, e);
+                    }}
+                    className="cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
+                  >
+                    <StatusDotPill
+                      label={
+                        item.status === "PUBLISHED" ? "Periode Aktif" : "Nonaktif"
+                      }
+                      tone={item.status === "PUBLISHED" ? "positive" : "warning"}
+                    />
+                  </button>
+                ) : (
+                  <StatusDotPill
+                    label={
+                      item.status === "PUBLISHED" ? "Periode Aktif" : "Nonaktif"
+                    }
+                    tone={item.status === "PUBLISHED" ? "positive" : "warning"}
+                  />
                 )}
-              </button>
+
+                {item.cabangNama && (
+                  <span className="truncate text-xs text-muted-foreground">
+                    {item.cabangNama}
+                  </span>
+                )}
+              </div>
 
               <div
-                className="flex items-center"
+                className="flex shrink-0 items-center"
                 onClick={(e) => e.stopPropagation()}
               >
                 <DropdownMenu>
@@ -201,7 +199,7 @@ export function PengurusGridView({
                         variant="ghost"
                         size="icon-sm"
                         aria-label={`Menu aksi pengurus: ${item.nama}`}
-                        className="size-7 shrink-0 cursor-pointer text-muted-foreground hover:text-foreground"
+                        className="size-8 shrink-0 cursor-pointer rounded-full text-muted-foreground hover:bg-dashboard-surface hover:text-foreground"
                       />
                     }
                   >
@@ -210,10 +208,10 @@ export function PengurusGridView({
                   <DropdownMenuContent
                     align="end"
                     sideOffset={6}
-                    className="min-w-44"
+                    className="min-w-44 rounded-xl"
                   >
                     <DropdownMenuItem
-                      className="cursor-pointer"
+                      className="cursor-pointer rounded-lg"
                       onClick={() => onSelect(item)}
                     >
                       <Eye className="size-4 shrink-0" />
@@ -222,7 +220,7 @@ export function PengurusGridView({
                     {itemCanManage && (
                       <>
                         <DropdownMenuItem
-                          className="cursor-pointer"
+                          className="cursor-pointer rounded-lg"
                           onClick={(e) => onEdit(item, e)}
                         >
                           <Edit2 className="size-4 shrink-0" />
@@ -231,7 +229,7 @@ export function PengurusGridView({
                         <DropdownMenuSeparator />
                         <DropdownMenuItem
                           variant="destructive"
-                          className="cursor-pointer"
+                          className="cursor-pointer rounded-lg"
                           onClick={(e) => onDelete(item.id, e)}
                         >
                           <Trash2 className="size-4 shrink-0" />
@@ -243,7 +241,7 @@ export function PengurusGridView({
                 </DropdownMenu>
               </div>
             </div>
-          </div>
+          </article>
         );
       })}
     </div>

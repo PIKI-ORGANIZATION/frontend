@@ -3,14 +3,8 @@
 import React, { useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Cookies from "js-cookie";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { Image as ImageIcon, ImagePlus, Trash2, Loader2 } from "lucide-react";
+import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -23,20 +17,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { HistoryEvent, HistoryStatus } from "../types";
-import { toast } from "sonner";
 import {
-  Calendar,
-  Image as ImageIcon,
-  MapPin,
-  User,
-  Hash,
-  ImagePlus,
-  Trash2,
-  Loader2,
-  History,
-  Save,
-} from "lucide-react";
+  DashboardDetailSheet,
+  useSheetSession,
+} from "@/components/dashboard/ui/dashboard-sheet";
+import {
+  dashboardGhostButtonClass,
+  dashboardInputClass,
+  dashboardPrimaryButtonClass,
+  dashboardSelectTriggerClass,
+} from "@/components/dashboard/ui/dashboard-primitives";
+import { HistoryEvent, HistoryStatus } from "../types";
 import { cn } from "@/lib/utils";
 
 interface HistoryEditorDialogProps {
@@ -55,21 +46,17 @@ const FOOTAGE_PRESETS = [
   { label: "Aksi", value: "/footage/image3.jpg" },
 ];
 
-function HistoryForm({
+const HISTORY_FORM_ID = "history-editor-form";
+
+function HistoryEditorSheet({
+  open,
+  onOpenChange,
   event,
   canSelectCabang = false,
   cabangOptions = [],
-  onOpenChange,
   onSave,
   onUploadPhoto,
-}: {
-  event?: HistoryEvent | null;
-  canSelectCabang?: boolean;
-  cabangOptions?: { uuid: string; namaCabang: string }[];
-  onOpenChange: (open: boolean) => void;
-  onSave: (data: HistoryEvent) => void | Promise<void>;
-  onUploadPhoto?: (file: File) => Promise<string>;
-}) {
+}: HistoryEditorDialogProps) {
   const isEditing = Boolean(event);
 
   const [year, setYear] = useState(event?.year || "");
@@ -173,15 +160,15 @@ function HistoryForm({
     e.preventDefault();
 
     if (!year.trim()) {
-      toast.error("Tahun tonggak sejarah wajib diisi");
+      toast.error("Tahun tonggak sejarah wajib diisi.");
       return;
     }
     if (!title.trim()) {
-      toast.error("Judul tonggak sejarah wajib diisi");
+      toast.error("Judul tonggak sejarah wajib diisi.");
       return;
     }
     if (!desc.trim()) {
-      toast.error("Ringkasan peristiwa wajib diisi");
+      toast.error("Ringkasan peristiwa wajib diisi.");
       return;
     }
 
@@ -210,165 +197,219 @@ function HistoryForm({
     }
   };
 
+  const footerActions = (
+    <div className="flex items-center justify-end gap-2">
+      <Button
+        type="button"
+        variant="ghost"
+        onClick={() => onOpenChange(false)}
+        disabled={isSubmitting}
+        className={dashboardGhostButtonClass}
+      >
+        Batal
+      </Button>
+      <Button
+        type="submit"
+        form={HISTORY_FORM_ID}
+        disabled={isSubmitting || isUploading}
+        aria-busy={isSubmitting}
+        className={dashboardPrimaryButtonClass}
+      >
+        {isSubmitting && (
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+        )}
+        <span>
+          {isSubmitting
+            ? "Menyimpan..."
+            : isEditing
+              ? "Simpan Perubahan"
+              : "Simpan Sejarah"}
+        </span>
+      </Button>
+    </div>
+  );
+
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col">
-      <div className="max-h-[70vh] overflow-y-auto px-6 py-5">
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          {/* Kolom Kiri (7 col): Informasi Utama & Narasi */}
-          <div className="space-y-4 lg:col-span-7">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <div className="space-y-1.5">
-                <Label
-                  htmlFor="hist-year"
-                  className="flex items-center gap-1.5 text-xs font-medium"
-                >
-                  <Calendar className="size-3.5 text-muted-foreground" aria-hidden="true" />
-                  <span>
-                    Tahun <span className="text-destructive">*</span>
-                  </span>
-                </Label>
-                <Input
-                  id="hist-year"
-                  placeholder="Contoh: 1963"
-                  value={year}
-                  onChange={(e) => setYear(e.target.value)}
-                  maxLength={9}
-                  className="font-mono"
-                  required
-                />
-              </div>
+    <DashboardDetailSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      size="lg"
+      title={isEditing ? "Edit Tonggak Sejarah" : "Tambah Sejarah Baru"}
+      description="Peristiwa sejarah akan tampil pada linimasa interaktif beranda publik PIKI."
+      footer={footerActions}
+    >
+      <form
+        id={HISTORY_FORM_ID}
+        noValidate
+        onSubmit={handleSubmit}
+        className="space-y-6"
+      >
+        {/* 1. Informasi Utama */}
+        <section className="space-y-4">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Informasi Utama
+          </h3>
 
-              <div className="space-y-1.5">
-                <Label
-                  htmlFor="hist-order"
-                  className="flex items-center gap-1.5 text-xs font-medium"
-                >
-                  <Hash className="size-3.5 text-muted-foreground" aria-hidden="true" />
-                  <span>Urutan Tampil</span>
-                </Label>
-                <Input
-                  id="hist-order"
-                  type="number"
-                  min={1}
-                  value={order}
-                  onChange={(e) => setOrder(Number(e.target.value))}
-                  className="font-mono"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="hist-status" className="block text-xs font-medium">
-                  Status Publikasi
-                </Label>
-                <Select
-                  value={status}
-                  onValueChange={(val) => {
-                    if (val) setStatus(val as HistoryStatus);
-                  }}
-                >
-                  <SelectTrigger id="hist-status">
-                    <SelectValue placeholder="Pilih status" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem
-                      value="DRAFT"
-                      disabled={event?.status === "ARCHIVED"}
-                    >
-                      Draf (Draft)
-                    </SelectItem>
-                    <SelectItem value="PUBLISHED">Tayang (Published)</SelectItem>
-                    {isEditing && (
-                      <SelectItem value="ARCHIVED">Arsip (Archived)</SelectItem>
-                    )}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="hist-title" className="block text-xs font-medium">
-                Judul Peristiwa <span className="text-destructive">*</span>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div className="space-y-2">
+              <Label
+                htmlFor="hist-year"
+                className="text-[13px] font-medium text-foreground"
+              >
+                Tahun <span className="text-destructive">*</span>
               </Label>
               <Input
-                id="hist-title"
-                placeholder="Contoh: Lahirnya PIKI di Jakarta"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                required
+                id="hist-year"
+                placeholder="Contoh: 1963"
+                value={year}
+                onChange={(e) => setYear(e.target.value)}
+                maxLength={9}
+                className={cn(dashboardInputClass, "font-mono tabular-nums")}
               />
             </div>
 
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="hist-desc" className="block text-xs font-medium">
-                  Ringkasan Kartu Linimasa <span className="text-destructive">*</span>
-                </Label>
-                <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
-                  {desc.length} karakter
-                </span>
-              </div>
-              <Textarea
-                id="hist-desc"
-                rows={3}
-                placeholder="Deskripsi singkat yang tampil langsung pada kartu linimasa..."
-                value={desc}
-                onChange={(e) => setDesc(e.target.value)}
-                className="leading-relaxed"
-                required
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="hist-narrative" className="block text-xs font-medium">
-                Narasi Sejarah Mendalam (Opsional)
+            <div className="space-y-2">
+              <Label
+                htmlFor="hist-order"
+                className="text-[13px] font-medium text-foreground"
+              >
+                Urutan Tampil
               </Label>
-              <Textarea
-                id="hist-narrative"
-                rows={4}
-                placeholder="Teks uraian detail peristiwa untuk arsip sejarah organisasi..."
-                value={fullNarrative}
-                onChange={(e) => setFullNarrative(e.target.value)}
-                className="leading-relaxed"
+              <Input
+                id="hist-order"
+                type="number"
+                min={1}
+                value={order}
+                onChange={(e) => setOrder(Number(e.target.value))}
+                className={cn(dashboardInputClass, "font-mono tabular-nums")}
               />
+            </div>
+
+            <div className="space-y-2">
+              <Label
+                htmlFor="hist-status"
+                className="text-[13px] font-medium text-foreground"
+              >
+                Status Publikasi
+              </Label>
+              <Select
+                value={status}
+                onValueChange={(val) => {
+                  if (val) setStatus(val as HistoryStatus);
+                }}
+              >
+                <SelectTrigger
+                  id="hist-status"
+                  className={cn(dashboardSelectTriggerClass, "w-full")}
+                >
+                  <SelectValue placeholder="Pilih status" />
+                </SelectTrigger>
+                <SelectContent className="rounded-xl">
+                  <SelectItem
+                    value="DRAFT"
+                    disabled={event?.status === "ARCHIVED"}
+                  >
+                    Draf
+                  </SelectItem>
+                  <SelectItem value="PUBLISHED">Tayang</SelectItem>
+                  {isEditing && <SelectItem value="ARCHIVED">Arsip</SelectItem>}
+                </SelectContent>
+              </Select>
             </div>
           </div>
 
-          {/* Kolom Kanan (5 col): Media, Preset, & Metadata Wilayah */}
-          <div className="space-y-4 rounded-xl border border-border/70 bg-muted/25 p-4 lg:col-span-5">
-            <div className="space-y-2.5">
-              <Label className="flex items-center gap-1.5 text-xs font-medium">
-                <ImageIcon className="size-3.5 text-primary" aria-hidden="true" />
-                <span>Foto Dokumentasi / Footage</span>
+          <div className="space-y-2">
+            <Label
+              htmlFor="hist-title"
+              className="text-[13px] font-medium text-foreground"
+            >
+              Judul Peristiwa <span className="text-destructive">*</span>
+            </Label>
+            <Input
+              id="hist-title"
+              placeholder="Contoh: Lahirnya PIKI di Jakarta"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              className={dashboardInputClass}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <Label
+                htmlFor="hist-desc"
+                className="text-[13px] font-medium text-foreground"
+              >
+                Ringkasan Kartu Linimasa{" "}
+                <span className="text-destructive">*</span>
               </Label>
+              <span className="font-mono text-xs tabular-nums text-muted-foreground">
+                {desc.length} karakter
+              </span>
+            </div>
+            <Textarea
+              id="hist-desc"
+              rows={3}
+              placeholder="Deskripsi singkat yang tampil langsung pada kartu linimasa..."
+              value={desc}
+              onChange={(e) => setDesc(e.target.value)}
+              className="rounded-xl border-transparent bg-dashboard-surface px-3.5 py-2.5 text-[13.5px] leading-relaxed focus-visible:border-primary/40 focus-visible:bg-card focus-visible:ring-0 dark:border-border/50 dark:bg-muted/50"
+            />
+          </div>
 
-              <div className="group relative aspect-[16/10] w-full overflow-hidden rounded-lg border border-border/70 bg-muted">
-                {image ? (
-                  <Image
-                    src={image}
-                    alt="Pratinjau footage sejarah"
-                    fill
-                    sizes="360px"
-                    unoptimized={
-                      image.startsWith("data:") || image.startsWith("blob:")
-                    }
-                    className="object-cover transition-transform duration-300 group-hover:scale-105"
-                  />
-                ) : (
-                  <div className="flex h-full flex-col items-center justify-center gap-1.5 p-3 text-center text-muted-foreground/60">
-                    <ImageIcon className="size-8 opacity-40" aria-hidden="true" />
-                    <span className="text-xs">Belum ada foto</span>
-                  </div>
-                )}
+          <div className="space-y-2">
+            <Label
+              htmlFor="hist-narrative"
+              className="text-[13px] font-medium text-foreground"
+            >
+              Narasi Sejarah Mendalam (Opsional)
+            </Label>
+            <Textarea
+              id="hist-narrative"
+              rows={4}
+              placeholder="Teks uraian detail peristiwa untuk arsip sejarah organisasi..."
+              value={fullNarrative}
+              onChange={(e) => setFullNarrative(e.target.value)}
+              className="rounded-xl border-transparent bg-dashboard-surface px-3.5 py-2.5 text-[13.5px] leading-relaxed focus-visible:border-primary/40 focus-visible:bg-card focus-visible:ring-0 dark:border-border/50 dark:bg-muted/50"
+            />
+          </div>
+        </section>
 
-                {isUploading && (
-                  <div className="absolute inset-0 flex items-center justify-center gap-2 bg-background/75 text-xs font-medium text-foreground backdrop-blur-xs">
-                    <Loader2 className="size-4 animate-spin text-primary" />
-                    <span>Memproses foto...</span>
-                  </div>
-                )}
-              </div>
+        {/* 2. Foto Dokumentasi */}
+        <section className="space-y-3 border-t border-border/50 pt-6">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Foto Dokumentasi
+          </h3>
 
-              {/* Preset Cepat + Upload */}
+          <div className="space-y-3 rounded-2xl bg-dashboard-surface/75 p-4 dark:bg-muted/35">
+            <div className="relative aspect-[16/9] w-full overflow-hidden rounded-xl bg-muted">
+              {image ? (
+                <Image
+                  src={image}
+                  alt="Pratinjau foto dokumentasi sejarah"
+                  fill
+                  sizes="640px"
+                  unoptimized={
+                    image.startsWith("data:") || image.startsWith("blob:")
+                  }
+                  className="object-cover"
+                />
+              ) : (
+                <div className="flex h-full flex-col items-center justify-center gap-1.5 text-muted-foreground/60">
+                  <ImageIcon className="h-8 w-8 opacity-40" aria-hidden="true" />
+                  <span className="text-xs">Belum ada foto</span>
+                </div>
+              )}
+
+              {isUploading && (
+                <div className="absolute inset-0 flex items-center justify-center gap-2 bg-background/75 text-xs font-medium text-foreground backdrop-blur-xs">
+                  <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                  <span>Memproses foto...</span>
+                </div>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-1.5">
                 {FOOTAGE_PRESETS.map((preset) => {
                   const isActive = image === preset.value;
@@ -378,27 +419,29 @@ function HistoryForm({
                       type="button"
                       onClick={() => setImage(preset.value)}
                       className={cn(
-                        "cursor-pointer rounded-md border px-2 py-1 text-[11px] font-medium transition-colors",
+                        "cursor-pointer rounded-full px-3 py-1.5 text-xs font-medium transition-colors",
                         isActive
-                          ? "border-primary/60 bg-primary/10 text-primary"
-                          : "border-border bg-background text-muted-foreground hover:text-foreground",
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-card text-muted-foreground hover:text-foreground",
                       )}
                     >
                       {preset.label}
                     </button>
                   );
                 })}
+              </div>
 
+              <div className="flex items-center gap-1.5">
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="ghost"
                   size="sm"
                   disabled={isUploading}
                   onClick={() => fileInputRef.current?.click()}
-                  className="ml-auto h-7 cursor-pointer px-2.5 text-xs"
+                  className="h-8 cursor-pointer gap-1.5 rounded-full bg-card px-3 text-xs font-medium text-foreground hover:bg-muted"
                 >
-                  <ImagePlus className="mr-1.5 size-3.5" />
-                  Unggah
+                  <ImagePlus className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Unggah</span>
                 </Button>
 
                 {image && (
@@ -410,172 +453,116 @@ function HistoryForm({
                     onClick={() => setImage("")}
                     aria-label="Hapus gambar"
                     title="Hapus gambar"
-                    className="size-7 cursor-pointer text-destructive hover:bg-destructive/10"
+                    className="h-8 w-8 cursor-pointer rounded-full bg-card text-destructive hover:bg-destructive/10"
                   >
-                    <Trash2 className="size-3.5" />
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                   </Button>
                 )}
-
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp,image/gif"
-                  className="hidden"
-                  onChange={handleFileUpload}
-                />
               </div>
 
-              <div className="space-y-1">
-                <Label
-                  htmlFor="footage-url"
-                  className="text-[11px] font-medium text-muted-foreground"
-                >
-                  Tautan Gambar Eksternal (opsional)
-                </Label>
-                <Input
-                  id="footage-url"
-                  value={image}
-                  onChange={(e) => setImage(e.target.value)}
-                  placeholder="https://... atau tempel URL gambar"
-                  disabled={isUploading}
-                  className="h-8 text-xs"
-                />
-              </div>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                className="hidden"
+                onChange={handleFileUpload}
+              />
             </div>
 
-            <div className="space-y-3 border-t border-border/60 pt-3">
-              <div className="space-y-1.5">
-                <Label
-                  htmlFor="hist-loc"
-                  className="flex items-center gap-1.5 text-xs font-medium"
-                >
-                  <MapPin className="size-3.5 text-muted-foreground" aria-hidden="true" />
-                  <span>Lokasi Peristiwa</span>
-                </Label>
-                <Input
-                  id="hist-loc"
-                  placeholder="Gedung Perintis Kemerdekaan, Jakarta"
-                  value={location}
-                  onChange={(e) => setLocation(e.target.value)}
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label
-                  htmlFor="hist-fig"
-                  className="flex items-center gap-1.5 text-xs font-medium"
-                >
-                  <User className="size-3.5 text-muted-foreground" aria-hidden="true" />
-                  <span>Tokoh / Fungsionaris</span>
-                </Label>
-                <Input
-                  id="hist-fig"
-                  placeholder="Presidium DPP PIKI 1963"
-                  value={keyFigure}
-                  onChange={(e) => setKeyFigure(e.target.value)}
-                />
-              </div>
-
-              {canSelectCabang && (
-                <div className="space-y-1.5">
-                  <Label htmlFor="hist-cabang" className="block text-xs font-medium">
-                    Wilayah / Cabang Pemilik
-                  </Label>
-                  <SearchableSelect
-                    id="hist-cabang"
-                    value={cabangUuid ?? "__PUSAT__"}
-                    onValueChange={(val) =>
-                      setCabangUuid(val === "__PUSAT__" ? null : val)
-                    }
-                    options={cabangSelectOptions}
-                    placeholder="Pilih wilayah pemilik..."
-                    searchPlaceholder="Cari wilayah / cabang..."
-                    emptyMessage="Wilayah tidak ditemukan."
-                    triggerClassName="h-9 rounded-sm px-3 dark:bg-input/30 dark:hover:bg-input/50"
-                  />
-                </div>
-              )}
+            <div className="space-y-1.5">
+              <Label
+                htmlFor="footage-url"
+                className="text-xs font-medium text-muted-foreground"
+              >
+                Tautan Gambar Eksternal (opsional)
+              </Label>
+              <Input
+                id="footage-url"
+                value={image}
+                onChange={(e) => setImage(e.target.value)}
+                placeholder="https://... atau tempel URL gambar"
+                disabled={isUploading}
+                className="h-9 rounded-xl border-transparent bg-card px-3 text-xs focus-visible:border-primary/40 focus-visible:ring-0 dark:border-border/50"
+              />
             </div>
           </div>
-        </div>
-      </div>
+        </section>
 
-      <DialogFooter className="gap-2 border-t border-border/70 bg-muted/20 px-6 py-4">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => onOpenChange(false)}
-          disabled={isSubmitting}
-          className="cursor-pointer"
-        >
-          Batal
-        </Button>
-        <Button
-          type="submit"
-          size="sm"
-          disabled={isSubmitting || isUploading}
-          className="cursor-pointer"
-        >
-          {isSubmitting ? (
-            <Loader2 className="mr-1.5 size-3.5 animate-spin" />
-          ) : (
-            <Save className="mr-1.5 size-3.5" />
+        {/* 3. Metadata & Wilayah */}
+        <section className="space-y-4 border-t border-border/50 pt-6">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Metadata &amp; Wilayah
+          </h3>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label
+                htmlFor="hist-loc"
+                className="text-[13px] font-medium text-foreground"
+              >
+                Lokasi Peristiwa
+              </Label>
+              <Input
+                id="hist-loc"
+                placeholder="Gedung Perintis Kemerdekaan, Jakarta"
+                value={location}
+                onChange={(e) => setLocation(e.target.value)}
+                className={dashboardInputClass}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label
+                htmlFor="hist-fig"
+                className="text-[13px] font-medium text-foreground"
+              >
+                Tokoh / Fungsionaris
+              </Label>
+              <Input
+                id="hist-fig"
+                placeholder="Presidium DPP PIKI 1963"
+                value={keyFigure}
+                onChange={(e) => setKeyFigure(e.target.value)}
+                className={dashboardInputClass}
+              />
+            </div>
+          </div>
+
+          {canSelectCabang && (
+            <div className="space-y-2">
+              <Label
+                htmlFor="hist-cabang"
+                className="text-[13px] font-medium text-foreground"
+              >
+                Wilayah / Cabang Pemilik
+              </Label>
+              <SearchableSelect
+                id="hist-cabang"
+                value={cabangUuid ?? "__PUSAT__"}
+                onValueChange={(val) =>
+                  setCabangUuid(val === "__PUSAT__" ? null : val)
+                }
+                options={cabangSelectOptions}
+                placeholder="Pilih wilayah pemilik..."
+                searchPlaceholder="Cari wilayah / cabang..."
+                emptyMessage="Wilayah tidak ditemukan."
+                triggerClassName={dashboardSelectTriggerClass}
+              />
+            </div>
           )}
-          {isSubmitting
-            ? "Menyimpan..."
-            : isEditing
-              ? "Simpan Perubahan"
-              : "Simpan Sejarah"}
-        </Button>
-      </DialogFooter>
-    </form>
+        </section>
+      </form>
+    </DashboardDetailSheet>
   );
 }
 
-export function HistoryEditorDialog({
-  open,
-  onOpenChange,
-  event,
-  canSelectCabang = false,
-  cabangOptions = [],
-  onSave,
-  onUploadPhoto,
-}: HistoryEditorDialogProps) {
-  const isEditing = Boolean(event);
+export function HistoryEditorDialog(props: HistoryEditorDialogProps) {
+  const session = useSheetSession(props.open);
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="overflow-hidden rounded-xl p-0 sm:max-w-4xl">
-        <DialogHeader className="border-b border-border/70 bg-muted/20 px-6 py-4">
-          <div className="flex items-center gap-3">
-            <div className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
-              <History className="size-4" aria-hidden="true" />
-            </div>
-            <div>
-              <DialogTitle className="text-lg font-bold tracking-tight">
-                {isEditing ? "Edit Tonggak Sejarah" : "Tambah Sejarah Baru"}
-              </DialogTitle>
-              <DialogDescription className="mt-0.5 text-xs text-muted-foreground">
-                Peristiwa sejarah akan tampil pada linimasa interaktif beranda
-                publik PIKI.
-              </DialogDescription>
-            </div>
-          </div>
-        </DialogHeader>
-
-        {open && (
-          <HistoryForm
-            key={event ? event.id : "new-event"}
-            event={event}
-            canSelectCabang={canSelectCabang}
-            cabangOptions={cabangOptions}
-            onOpenChange={onOpenChange}
-            onSave={onSave}
-            onUploadPhoto={onUploadPhoto}
-          />
-        )}
-      </DialogContent>
-    </Dialog>
+    <HistoryEditorSheet
+      key={`${session}-${props.event?.id || "new-event"}`}
+      {...props}
+    />
   );
 }

@@ -21,6 +21,10 @@ import {
 } from "@/components/ui/popover";
 import { Textarea } from "@/components/ui/textarea";
 import {
+  dashboardInputClass,
+  dashboardSelectTriggerClass,
+} from "@/components/dashboard/ui/dashboard-primitives";
+import {
   KATEGORI_GALERI_OPTIONS,
   formatTanggalIndo,
 } from "@/features/galeri/types";
@@ -37,6 +41,9 @@ interface StepDetailInfoProps {
   ) => void;
 }
 
+const textareaClass =
+  "min-h-24 rounded-xl border-transparent bg-dashboard-surface px-3.5 py-2.5 text-[13.5px] leading-relaxed placeholder:text-muted-foreground/75 focus-visible:border-primary/40 focus-visible:bg-card focus-visible:ring-0 dark:border-border/50 dark:bg-muted/50";
+
 /** Langkah 2: Judul, Kategori Kegiatan, Tanggal Pelaksanaan, Lokasi, & Deskripsi. */
 export function StepDetailInfo({
   state,
@@ -50,7 +57,7 @@ export function StepDetailInfo({
   return (
     <div className="space-y-4">
       <div className="space-y-1.5">
-        <Label htmlFor="media-title" className="text-sm font-medium">
+        <Label htmlFor="media-title" className="text-[13px] font-medium">
           Judul Dokumentasi / Acara <span className="text-destructive">*</span>
         </Label>
         <Input
@@ -61,11 +68,14 @@ export function StepDetailInfo({
           onChange={(e) => onFieldChange("title", e.target.value)}
           aria-invalid={Boolean(errors.title)}
           aria-describedby={errors.title ? "media-title-error" : undefined}
-          required
-          className="h-10 text-sm"
+          className={dashboardInputClass}
         />
         {errors.title && (
-          <p id="media-title-error" role="alert" className="text-xs text-destructive">
+          <p
+            id="media-title-error"
+            role="alert"
+            className="text-xs text-destructive"
+          >
             {errors.title}
           </p>
         )}
@@ -73,7 +83,7 @@ export function StepDetailInfo({
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label className="text-sm font-medium">
+          <Label className="text-[13px] font-medium">
             Kategori Kegiatan <span className="text-destructive">*</span>
           </Label>
           <Popover
@@ -84,10 +94,13 @@ export function StepDetailInfo({
               render={
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="ghost"
                   role="combobox"
                   aria-expanded={openCategoryPopover}
-                  className="h-10 w-full cursor-pointer justify-between font-normal"
+                  className={cn(
+                    dashboardSelectTriggerClass,
+                    "w-full cursor-pointer justify-between font-normal",
+                  )}
                 >
                   <span className="truncate">
                     {state.isCustomCategory
@@ -103,7 +116,7 @@ export function StepDetailInfo({
                 </Button>
               }
             />
-            <PopoverContent className="w-72 p-0" align="start">
+            <PopoverContent className="w-72 rounded-xl p-0" align="start">
               <Command>
                 <CommandInput placeholder="Cari kategori kegiatan..." />
                 <CommandList>
@@ -166,7 +179,7 @@ export function StepDetailInfo({
                 onChange={(e) => onFieldChange("customKategori", e.target.value)}
                 maxLength={100}
                 aria-invalid={Boolean(errors.customKategori)}
-                className="h-9 text-sm"
+                className={dashboardInputClass}
               />
               {errors.customKategori && (
                 <p role="alert" className="text-xs text-destructive">
@@ -178,7 +191,7 @@ export function StepDetailInfo({
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="media-tanggal" className="text-sm font-medium">
+          <Label htmlFor="media-tanggal" className="text-[13px] font-medium">
             Tanggal Pelaksanaan <span className="text-destructive">*</span>
           </Label>
           <Popover
@@ -191,9 +204,10 @@ export function StepDetailInfo({
                 <Button
                   id="media-tanggal"
                   type="button"
-                  variant="outline"
+                  variant="ghost"
                   className={cn(
-                    "h-10 w-full cursor-pointer justify-between text-left font-normal",
+                    dashboardSelectTriggerClass,
+                    "w-full cursor-pointer justify-between text-left font-normal",
                     !state.tanggal && "text-muted-foreground",
                   )}
                 >
@@ -209,7 +223,7 @@ export function StepDetailInfo({
                 </Button>
               }
             />
-            <PopoverContent className="w-auto p-0" align="start">
+            <PopoverContent className="w-auto rounded-xl p-0" align="start">
               <CalendarPicker
                 mode="single"
                 selected={parsedDate}
@@ -238,7 +252,7 @@ export function StepDetailInfo({
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="media-location" className="text-sm font-medium">
+        <Label htmlFor="media-location" className="text-[13px] font-medium">
           Lokasi Pelaksanaan{" "}
           <span className="text-xs font-normal text-muted-foreground">
             (Opsional)
@@ -250,17 +264,17 @@ export function StepDetailInfo({
             placeholder="Contoh: Grand Sahid Jaya, Jakarta Pusat"
             value={state.lokasi}
             onChange={(e) => onFieldChange("lokasi", e.target.value)}
-            className="h-10 pr-9 text-sm"
+            className={cn(dashboardInputClass, "pr-9")}
           />
           <MapPin
-            className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+            className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground"
             aria-hidden="true"
           />
         </div>
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="media-desc" className="text-sm font-medium">
+        <Label htmlFor="media-desc" className="text-[13px] font-medium">
           Deskripsi Dokumentasi{" "}
           <span className="text-xs font-normal text-muted-foreground">
             (Opsional)
@@ -272,7 +286,7 @@ export function StepDetailInfo({
           rows={3}
           value={state.deskripsi}
           onChange={(e) => onFieldChange("deskripsi", e.target.value)}
-          className="text-sm leading-relaxed"
+          className={textareaClass}
         />
       </div>
     </div>
