@@ -182,7 +182,7 @@ export function PengurusDetailDrawer({
         <div className="space-y-6">
           {/* 1. Ringkasan Identitas & Foto Proporsional */}
           <div className="flex flex-col gap-4 rounded-2xl bg-dashboard-surface/75 p-4 dark:bg-muted/35 sm:flex-row sm:items-center sm:p-5">
-            <div className="relative size-20 shrink-0 overflow-hidden rounded-2xl border border-black/[0.05] bg-card dark:border-border/60 sm:size-24">
+            <div className="relative size-20 shrink-0 overflow-hidden rounded-2xl border border-black/[0.05] bg-card dark:border-transparent sm:size-24">
               {item.foto ? (
                 <Image
                   src={item.foto}

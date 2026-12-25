@@ -1,5 +1,6 @@
 import { AppSidebar } from "@/components/dashboard/AppSidebar";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
+import { AuthSessionGuard } from "@/components/providers/AuthSessionGuard";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { cookies } from "next/headers";
 import { decodeToken } from "@/lib/utils";
@@ -16,10 +17,11 @@ export default async function DashboardLayout({
   return (
     <SidebarProvider
       style={{ "--sidebar-width": "18.5rem" } as React.CSSProperties}
-      className="bg-white dark:bg-[#0c0d0e]"
+      className="bg-white dark:bg-[#090a0b]"
     >
+      <AuthSessionGuard />
       <AppSidebar user={user} />
-      <div className="flex min-h-svh w-full min-w-0 flex-1 flex-col gap-3 bg-white p-3 dark:bg-[#0c0d0e] md:h-svh md:overflow-hidden md:pl-0">
+      <div className="flex min-h-svh w-full min-w-0 flex-1 flex-col gap-3 bg-white p-3 dark:bg-[#090a0b] md:h-svh md:overflow-hidden md:pl-0">
         <DashboardHeader user={user} />
         <main
           data-lenis-prevent

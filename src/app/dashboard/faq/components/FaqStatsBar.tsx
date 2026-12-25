@@ -61,7 +61,7 @@ export function FaqStatsBar({
     <div
       role="group"
       aria-label="Ringkasan status FAQ"
-      className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-full border border-black/[0.04] bg-card p-1.5 text-xs dark:border-border/60"
+      className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-full border border-black/[0.04] bg-card p-1.5 text-xs dark:border-transparent"
     >
       {items.map((item) => {
         const isActive = activeStatus === item.status;

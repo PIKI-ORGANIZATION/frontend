@@ -24,6 +24,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  dashboardGhostButtonClass,
+  dashboardInputClass,
+  dashboardSelectTriggerClass,
+} from "@/components/dashboard/ui/dashboard-primitives";
 import { StatusDotPill } from "@/components/dashboard/ui/dashboard-sheet";
 import {
   STATUS_PROGRAM_META,
@@ -112,20 +117,15 @@ export function ProgramKerjaPublicView() {
 
   return (
     <main className="min-h-screen bg-background">
-      <section className="mx-auto w-full max-w-7xl px-5 pb-24 pt-32 md:px-0 md:pb-32 md:pt-40">
+      <section className="mx-auto w-full max-w-7xl px-5 pb-24 pt-32 md:px-10 md:pb-32 md:pt-40">
         <PageHeader
-          eyebrow={
-            <>
-              <FolderKanban className="size-4" aria-hidden="true" />
-              <span>Agenda Strategis</span>
-            </>
-          }
+          eyebrow="Agenda Strategis"
           title="Program Kerja PIKI"
           description="Langkah nyata dan agenda strategis Persatuan Intelegensia Kristen Indonesia lintas bidang untuk melayani gereja, masyarakat, bangsa, dan negara."
         />
 
         {/* Filter Toolbar */}
-        <div className="mb-10 rounded-2xl border border-border/60 bg-card p-4 sm:p-5">
+        <div className="mb-10 rounded-2xl border border-black/[0.04] bg-card p-4 sm:p-5 dark:border-transparent">
           <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
             {/* Search */}
             <div className="relative md:col-span-4">
@@ -141,7 +141,7 @@ export function ProgramKerjaPublicView() {
                 }}
                 placeholder="Cari program kerja…"
                 aria-label="Cari program kerja"
-                className="h-10 rounded-xl border-border/70 bg-background pl-9.5 pr-9 text-sm"
+                className={cn(dashboardInputClass, "pl-9.5 pr-9")}
               />
               {search ? (
                 <button
@@ -151,7 +151,7 @@ export function ProgramKerjaPublicView() {
                     setCurrentPage(1);
                   }}
                   aria-label="Hapus pencarian"
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
                 >
                   <X className="size-3.5" />
                 </button>
@@ -170,7 +170,7 @@ export function ProgramKerjaPublicView() {
                   }
                 }}
               >
-                <SelectTrigger className="h-10 w-full rounded-xl border-border/70 bg-background text-sm">
+                <SelectTrigger className={cn(dashboardSelectTriggerClass, "w-full")}>
                   <SelectValue placeholder="Cakupan" />
                 </SelectTrigger>
                 <SelectContent>
@@ -192,7 +192,7 @@ export function ProgramKerjaPublicView() {
                   }
                 }}
               >
-                <SelectTrigger className="h-10 w-full rounded-xl border-border/70 bg-background text-sm">
+                <SelectTrigger className={cn(dashboardSelectTriggerClass, "w-full")}>
                   <SelectValue placeholder="Semua Tahun" />
                 </SelectTrigger>
                 <SelectContent>
@@ -218,7 +218,7 @@ export function ProgramKerjaPublicView() {
                   }
                 }}
               >
-                <SelectTrigger className="h-10 w-full rounded-xl border-border/70 bg-background text-sm">
+                <SelectTrigger className={cn(dashboardSelectTriggerClass, "w-full")}>
                   <SelectValue placeholder="Semua Bidang" />
                 </SelectTrigger>
                 <SelectContent>
@@ -244,7 +244,7 @@ export function ProgramKerjaPublicView() {
                   }
                 }}
               >
-                <SelectTrigger className="h-10 w-full rounded-xl border-border/70 bg-background text-sm">
+                <SelectTrigger className={cn(dashboardSelectTriggerClass, "w-full")}>
                   <SelectValue placeholder="Semua Status" />
                 </SelectTrigger>
                 <SelectContent>
@@ -259,7 +259,7 @@ export function ProgramKerjaPublicView() {
           </div>
 
           {hasActiveFilters ? (
-            <div className="mt-3 flex items-center justify-between border-t border-border/50 pt-3 text-xs text-muted-foreground">
+            <div className="mt-3 flex items-center justify-between border-t border-border/40 pt-3 text-xs text-muted-foreground">
               <span>
                 Menampilkan{" "}
                 <strong className="font-mono tabular-nums text-foreground">
@@ -285,7 +285,7 @@ export function ProgramKerjaPublicView() {
             {Array.from({ length: 6 }).map((_, i) => (
               <div
                 key={i}
-                className="overflow-hidden rounded-2xl border border-border/60 bg-card"
+                className="overflow-hidden rounded-2xl border border-black/[0.04] bg-card dark:border-transparent"
               >
                 <Skeleton className="aspect-[16/10] w-full rounded-none" />
                 <div className="space-y-3 p-6">
@@ -300,7 +300,7 @@ export function ProgramKerjaPublicView() {
         ) : query.isError ? (
           <div
             role="alert"
-            className="rounded-2xl border border-border/60 bg-card px-6 py-14 text-center"
+            className="rounded-2xl border border-black/[0.04] bg-card px-6 py-14 text-center dark:border-transparent"
           >
             <p className="text-base font-semibold text-foreground">
               Gagal memuat daftar program kerja
@@ -310,17 +310,16 @@ export function ProgramKerjaPublicView() {
             </p>
             <Button
               type="button"
-              variant="outline"
-              size="sm"
+              variant="ghost"
               onClick={() => query.refetch()}
-              className="mt-5 rounded-full px-5 cursor-pointer"
+              className={cn(dashboardGhostButtonClass, "mt-5")}
             >
               Coba Lagi
             </Button>
           </div>
         ) : items.length === 0 ? (
-          <div className="rounded-2xl border border-border/60 bg-card px-6 py-16 text-center">
-            <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
+          <div className="rounded-2xl border border-black/[0.04] bg-card px-6 py-16 text-center dark:border-transparent">
+            <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-full bg-dashboard-surface text-muted-foreground">
               <FolderKanban className="size-5" aria-hidden="true" />
             </div>
             <h2 className="text-lg font-semibold text-foreground">
@@ -336,10 +335,9 @@ export function ProgramKerjaPublicView() {
             {hasActiveFilters ? (
               <Button
                 type="button"
-                variant="outline"
-                size="sm"
+                variant="ghost"
                 onClick={handleReset}
-                className="mt-5 rounded-full px-5 cursor-pointer"
+                className={cn(dashboardGhostButtonClass, "mt-5")}
               >
                 Reset Filter
               </Button>
@@ -366,7 +364,7 @@ export function ProgramKerjaPublicView() {
                   <Link
                     key={item.uuid}
                     href={href}
-                    className="group flex flex-col overflow-hidden rounded-2xl border border-border/60 bg-card transition-colors duration-200 hover:border-primary/40"
+                    className="group flex flex-col overflow-hidden rounded-2xl border border-black/[0.04] bg-card transition-colors duration-200 hover:border-primary/35 dark:border-transparent"
                   >
                     {/* Thumbnail */}
                     <div className="relative aspect-[16/10] w-full overflow-hidden bg-muted">
@@ -435,7 +433,7 @@ export function ProgramKerjaPublicView() {
                       </div>
 
                       {/* Footer Meta */}
-                      <div className="mt-auto flex items-center justify-between gap-3 border-t border-border/50 pt-4 text-xs text-muted-foreground mt-5">
+                      <div className="mt-auto flex items-center justify-between gap-3 border-t border-border/40 pt-4 text-xs text-muted-foreground mt-5">
                         <div className="flex min-w-0 items-center gap-3">
                           <span className="inline-flex min-w-0 items-center gap-1 truncate">
                             <MapPin
@@ -474,7 +472,7 @@ export function ProgramKerjaPublicView() {
             </div>
 
             {totalPages > 1 ? (
-              <div className="mt-12 flex justify-center">
+              <div className="mt-10">
                 <PaginationControls
                   currentPage={currentPage}
                   totalPages={totalPages}

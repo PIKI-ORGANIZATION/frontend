@@ -139,230 +139,140 @@ export function DashboardHeader({ user }: DashboardHeaderProps) {
   };
 
   const getBreadcrumbs = () => {
+    const renderGroupCrumb = (
+      groupLabel: string,
+      pageLabel: string,
+      parentHref?: string,
+      subLabel?: string,
+    ) => (
+      <>
+        <BreadcrumbItem className="hidden sm:block">
+          <span className="text-muted-foreground">{groupLabel}</span>
+        </BreadcrumbItem>
+        <BreadcrumbSeparator className="hidden sm:block" />
+        {subLabel && parentHref ? (
+          <>
+            <BreadcrumbItem className="hidden md:block">
+              <BreadcrumbLink
+                href={parentHref}
+                className="text-muted-foreground hover:text-foreground transition-colors"
+              >
+                {pageLabel}
+              </BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator className="hidden md:block" />
+            <BreadcrumbItem>
+              <BreadcrumbPage className="font-semibold text-foreground">
+                {subLabel}
+              </BreadcrumbPage>
+            </BreadcrumbItem>
+          </>
+        ) : (
+          <BreadcrumbItem>
+            <BreadcrumbPage className="font-semibold text-foreground">
+              {pageLabel}
+            </BreadcrumbPage>
+          </BreadcrumbItem>
+        )}
+      </>
+    );
+
     if (pathname === "/dashboard") {
       return (
         <BreadcrumbItem>
           <BreadcrumbPage className="font-semibold text-foreground">
-            Satu Data PIKI
+            Satu Data
           </BreadcrumbPage>
         </BreadcrumbItem>
       );
     }
 
     if (pathname.startsWith("/dashboard/anggota")) {
-      return (
-        <>
-          <BreadcrumbItem className="hidden sm:block">
-            <span className="text-muted-foreground">Manajemen</span>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator className="hidden sm:block" />
-          <BreadcrumbItem>
-            <BreadcrumbPage className="font-semibold text-foreground">
-              Daftar Anggota
-            </BreadcrumbPage>
-          </BreadcrumbItem>
-        </>
-      );
+      return renderGroupCrumb("Keanggotaan", "Anggota");
     }
 
     if (pathname.startsWith("/dashboard/verifikasi")) {
-      return (
-        <>
-          <BreadcrumbItem className="hidden sm:block">
-            <span className="text-muted-foreground">Manajemen</span>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator className="hidden sm:block" />
-          <BreadcrumbItem>
-            <BreadcrumbPage className="font-semibold text-foreground">
-              Verifikasi Pendaftar
-            </BreadcrumbPage>
-          </BreadcrumbItem>
-        </>
-      );
+      return renderGroupCrumb("Keanggotaan", "Verifikasi Pendaftar");
     }
 
-    if (pathname.startsWith("/dashboard/konten/landing")) {
-      return (
-        <>
-          <BreadcrumbItem className="hidden sm:block">
-            <span className="text-muted-foreground">Manajemen Konten</span>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator className="hidden sm:block" />
-          <BreadcrumbItem>
-            <BreadcrumbPage className="font-semibold text-foreground">
-              CMS Landing Page
-            </BreadcrumbPage>
-          </BreadcrumbItem>
-        </>
-      );
+    if (pathname.startsWith("/dashboard/pengurus")) {
+      return renderGroupCrumb("Keanggotaan", "Kepengurusan");
     }
 
     if (pathname.startsWith("/dashboard/berita")) {
       const isNew = pathname.includes("/baru");
       const isEdit = pathname.endsWith("/edit");
-      return (
-        <>
-          <BreadcrumbItem className="hidden sm:block">
-            <span className="text-muted-foreground">Manajemen Konten</span>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator className="hidden sm:block" />
-          <BreadcrumbItem>
-            <BreadcrumbPage className="font-semibold text-foreground">
-              {isNew
-                ? "Tulis Berita Baru"
-                : isEdit
-                  ? "Sunting Berita"
-                  : "CMS Berita"}
-            </BreadcrumbPage>
-          </BreadcrumbItem>
-        </>
-      );
-    }
-
-    if (pathname.startsWith("/dashboard/galeri")) {
-      return (
-        <>
-          <BreadcrumbItem className="hidden sm:block">
-            <span className="text-muted-foreground">Manajemen Konten</span>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator className="hidden sm:block" />
-          <BreadcrumbItem>
-            <BreadcrumbPage className="font-semibold text-foreground">
-              CMS Galeri
-            </BreadcrumbPage>
-          </BreadcrumbItem>
-        </>
-      );
-    }
-
-    if (pathname.startsWith("/dashboard/pengurus")) {
-      return (
-        <>
-          <BreadcrumbItem className="hidden sm:block">
-            <span className="text-muted-foreground">Manajemen Konten</span>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator className="hidden sm:block" />
-          <BreadcrumbItem>
-            <BreadcrumbPage className="font-semibold text-foreground">
-              CMS Data Pengurus
-            </BreadcrumbPage>
-          </BreadcrumbItem>
-        </>
-      );
-    }
-
-    if (pathname.startsWith("/dashboard/faq")) {
-      return (
-        <>
-          <BreadcrumbItem className="hidden sm:block">
-            <span className="text-muted-foreground">Manajemen Konten</span>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator className="hidden sm:block" />
-          <BreadcrumbItem>
-            <BreadcrumbPage className="font-semibold text-foreground">
-              CMS FAQ
-            </BreadcrumbPage>
-          </BreadcrumbItem>
-        </>
+      return renderGroupCrumb(
+        "Publikasi",
+        "Berita",
+        "/dashboard/berita",
+        isNew ? "Tulis Berita Baru" : isEdit ? "Sunting Berita" : undefined,
       );
     }
 
     if (pathname.startsWith("/dashboard/program-kerja")) {
       const isNew = pathname.includes("/baru") || pathname.includes("/create");
       const isEdit = pathname.endsWith("/edit");
-      return (
-        <>
-          <BreadcrumbItem className="hidden sm:block">
-            <span className="text-muted-foreground">Manajemen Konten</span>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator className="hidden sm:block" />
-          <BreadcrumbItem>
-            <BreadcrumbPage className="font-semibold text-foreground">
-              {isNew
-                ? "Tambah Program Kerja"
-                : isEdit
-                  ? "Sunting Program Kerja"
-                  : "CMS Program Kerja"}
-            </BreadcrumbPage>
-          </BreadcrumbItem>
-        </>
+      return renderGroupCrumb(
+        "Publikasi",
+        "Program Kerja",
+        "/dashboard/program-kerja",
+        isNew
+          ? "Tambah Program Kerja"
+          : isEdit
+            ? "Sunting Program Kerja"
+            : undefined,
       );
     }
 
     if (pathname.startsWith("/dashboard/agenda")) {
       const isNew = pathname.includes("/baru") || pathname.includes("/create");
       const isEdit = pathname.endsWith("/edit");
-      return (
-        <>
-          <BreadcrumbItem className="hidden sm:block">
-            <span className="text-muted-foreground">Manajemen Konten</span>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator className="hidden sm:block" />
-          <BreadcrumbItem>
-            <BreadcrumbPage className="font-semibold text-foreground">
-              {isNew
-                ? "Tambah Agenda"
-                : isEdit
-                  ? "Sunting Agenda"
-                  : "CMS Agenda"}
-            </BreadcrumbPage>
-          </BreadcrumbItem>
-        </>
+      return renderGroupCrumb(
+        "Publikasi",
+        "Agenda",
+        "/dashboard/agenda",
+        isNew ? "Tambah Agenda" : isEdit ? "Sunting Agenda" : undefined,
       );
+    }
+
+    if (pathname.startsWith("/dashboard/galeri")) {
+      return renderGroupCrumb("Publikasi", "Galeri");
+    }
+
+    if (pathname.startsWith("/dashboard/konten/landing")) {
+      return renderGroupCrumb("Publikasi", "Halaman Beranda");
+    }
+
+    if (pathname.startsWith("/dashboard/faq")) {
+      return renderGroupCrumb("Publikasi", "FAQ");
+    }
+
+    if (pathname.startsWith("/dashboard/wilayah")) {
+      return renderGroupCrumb("Master & Akses", "Wilayah & Cabang");
     }
 
     if (pathname.startsWith("/dashboard/bidang-profesi")) {
       const isNew = pathname.includes("/baru") || pathname.includes("/create");
       const isEdit = pathname.endsWith("/edit");
-      return (
-        <>
-          <BreadcrumbItem className="hidden sm:block">
-            <span className="text-muted-foreground">Manajemen Konten</span>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator className="hidden sm:block" />
-          <BreadcrumbItem>
-            <BreadcrumbPage className="font-semibold text-foreground">
-              {isNew
-                ? "Tambah Bidang Profesi"
-                : isEdit
-                  ? "Sunting Bidang Profesi"
-                  : "CMS Bidang Profesi"}
-            </BreadcrumbPage>
-          </BreadcrumbItem>
-        </>
-      );
-    }
-
-    if (pathname.startsWith("/dashboard/wilayah")) {
-      return (
-        <>
-          <BreadcrumbItem className="hidden sm:block">
-            <span className="text-muted-foreground">Manajemen</span>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator className="hidden sm:block" />
-          <BreadcrumbItem>
-            <BreadcrumbPage className="font-semibold text-foreground">
-              Wilayah &amp; Cabang
-            </BreadcrumbPage>
-          </BreadcrumbItem>
-        </>
+      return renderGroupCrumb(
+        "Master & Akses",
+        "Bidang Profesi",
+        "/dashboard/bidang-profesi",
+        isNew
+          ? "Tambah Bidang Profesi"
+          : isEdit
+            ? "Sunting Bidang Profesi"
+            : undefined,
       );
     }
 
     if (pathname.startsWith("/dashboard/akun")) {
-      return (
-        <>
-          <BreadcrumbItem className="hidden sm:block">
-            <span className="text-muted-foreground">Manajemen</span>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator className="hidden sm:block" />
-          <BreadcrumbItem>
-            <BreadcrumbPage className="font-semibold text-foreground">
-              Manajemen Akun
-            </BreadcrumbPage>
-          </BreadcrumbItem>
-        </>
-      );
+      return renderGroupCrumb("Master & Akses", "Akun Admin");
+    }
+
+    if (pathname.startsWith("/dashboard/role")) {
+      return renderGroupCrumb("Master & Akses", "Role & Hak Akses");
     }
 
     if (pathname.includes("pengaturan")) {
@@ -378,7 +288,7 @@ export function DashboardHeader({ user }: DashboardHeaderProps) {
     return (
       <BreadcrumbItem>
         <BreadcrumbPage className="font-semibold text-foreground capitalize">
-          {pathname.split("/").filter(Boolean).pop() || "Overview"}
+          {pathname.split("/").filter(Boolean).pop() || "Utama"}
         </BreadcrumbPage>
       </BreadcrumbItem>
     );
@@ -402,7 +312,7 @@ export function DashboardHeader({ user }: DashboardHeaderProps) {
       <header className="sticky top-3 md:static z-30 flex h-[72px] shrink-0 items-center justify-between gap-3 rounded-2xl bg-dashboard-surface px-4 sm:px-6 transition-colors">
         {/* Left: Sidebar trigger & Dynamic Breadcrumb */}
         <div className="flex items-center gap-3.5 min-w-0">
-          <SidebarTrigger className="h-10 w-10 shrink-0 rounded-full border-0 bg-card text-muted-foreground hover:bg-card/80 hover:text-foreground dark:border dark:border-border/50 cursor-pointer [&_svg]:size-[18px]" />
+          <SidebarTrigger className="h-10 w-10 shrink-0 rounded-full border-0 bg-card text-muted-foreground hover:bg-card/80 hover:text-foreground cursor-pointer [&_svg]:size-[18px]" />
           <div className="h-4 w-px bg-border/70 hidden sm:block shrink-0" />
           <Breadcrumb className="text-sm sm:text-[15px] min-w-0">
             <BreadcrumbList className="flex-nowrap">
@@ -432,14 +342,14 @@ export function DashboardHeader({ user }: DashboardHeaderProps) {
             }}
             title="Cari fitur / menu (⌘K)"
             aria-label="Cari fitur atau menu (⌘K)"
-            className="h-10 w-10 rounded-full border-0 bg-card text-muted-foreground hover:bg-card/80 hover:text-foreground dark:border dark:border-border/50 cursor-pointer"
+            className="h-10 w-10 rounded-full border-0 bg-card text-muted-foreground hover:bg-card/80 hover:text-foreground cursor-pointer"
           >
             <Search className="h-[18px] w-[18px]" aria-hidden="true" />
           </Button>
 
           <ThemeToggle
             variant="dropdown"
-            triggerClassName="h-10 w-10 rounded-full border-0 bg-card text-muted-foreground hover:bg-card/80 hover:text-foreground dark:border dark:border-border/50"
+            triggerClassName="h-10 w-10 rounded-full border-0 bg-card text-muted-foreground hover:bg-card/80 hover:text-foreground"
           />
 
           <div className="h-5 w-px bg-border/70 hidden sm:block mx-1" />
@@ -471,45 +381,46 @@ export function DashboardHeader({ user }: DashboardHeaderProps) {
 
             <DropdownMenuContent
               align="end"
-              className="w-56 p-1.5 rounded-xl border border-border/80"
+              sideOffset={8}
+              className="w-60 p-1.5"
             >
-              <DropdownMenuLabel className="p-2 font-normal">
+              <DropdownMenuLabel className="px-2.5 py-2 font-normal">
                 <div className="flex flex-col space-y-1">
-                  <p className="text-xs font-semibold leading-none text-foreground">
+                  <p className="text-[13px] font-semibold leading-none text-foreground">
                     {roleDisplay}
                   </p>
-                  <p className="text-[11px] leading-none text-muted-foreground font-mono truncate">
+                  <p className="text-[11.5px] leading-none text-muted-foreground truncate">
                     {accountIdentifier}
                   </p>
                 </div>
               </DropdownMenuLabel>
 
-              <DropdownMenuSeparator />
+              <DropdownMenuSeparator className="my-1 bg-border/50" />
 
               <DropdownMenuItem
                 onClick={() => router.push("/dashboard")}
-                className="cursor-pointer text-xs font-medium py-1.5 rounded-lg"
+                className="text-[13px] font-medium"
               >
-                <LayoutDashboard className="mr-2 h-4 w-4 text-primary" />
-                <span>Dashboard Satu Data</span>
+                <LayoutDashboard className="size-4 text-muted-foreground" />
+                <span>Satu Data</span>
               </DropdownMenuItem>
 
               {canAccessAnggota && (
                 <DropdownMenuItem
                   onClick={() => router.push("/dashboard/anggota")}
-                  className="cursor-pointer text-xs font-medium py-1.5 rounded-lg"
+                  className="text-[13px] font-medium"
                 >
-                  <Users className="mr-2 h-4 w-4 text-blue-500" />
-                  <span>Daftar Anggota</span>
+                  <Users className="size-4 text-muted-foreground" />
+                  <span>Anggota</span>
                 </DropdownMenuItem>
               )}
 
               {canAccessVerifikasi && (
                 <DropdownMenuItem
                   onClick={() => router.push("/dashboard/verifikasi")}
-                  className="cursor-pointer text-xs font-medium py-1.5 rounded-lg"
+                  className="text-[13px] font-medium"
                 >
-                  <CheckCircle2 className="mr-2 h-4 w-4 text-emerald-500" />
+                  <CheckCircle2 className="size-4 text-muted-foreground" />
                   <span>Verifikasi Pendaftar</span>
                 </DropdownMenuItem>
               )}
@@ -517,30 +428,30 @@ export function DashboardHeader({ user }: DashboardHeaderProps) {
               {hasMemberRole && (
                 <DropdownMenuItem
                   onClick={() => router.push("/portal")}
-                  className="cursor-pointer text-xs font-medium py-1.5 rounded-lg"
+                  className="text-[13px] font-medium"
                 >
-                  <CreditCard className="mr-2 h-4 w-4 text-primary" />
-                  <span>Portal Anggota &amp; KTA Saya</span>
+                  <CreditCard className="size-4 text-muted-foreground" />
+                  <span>Portal Anggota &amp; KTA</span>
                 </DropdownMenuItem>
               )}
 
               <DropdownMenuItem
                 onClick={() => router.push("/dashboard/pengaturan")}
-                className="cursor-pointer text-xs font-medium py-1.5 rounded-lg"
+                className="text-[13px] font-medium"
               >
-                <User className="mr-2 h-4 w-4 text-muted-foreground" />
+                <User className="size-4 text-muted-foreground" />
                 <span>Pengaturan Akun</span>
               </DropdownMenuItem>
 
-              <DropdownMenuSeparator />
+              <DropdownMenuSeparator className="my-1 bg-border/50" />
 
               <DropdownMenuItem
                 onClick={() => setShowLogoutDialog(true)}
                 variant="destructive"
-                className="cursor-pointer text-xs font-medium py-1.5 rounded-lg text-destructive focus:bg-destructive/10"
+                className="text-[13px] font-medium"
               >
-                <LogOut className="mr-2 h-4 w-4" />
-                <span>Keluar (Log out)</span>
+                <LogOut className="size-4" />
+                <span>Keluar</span>
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

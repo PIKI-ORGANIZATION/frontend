@@ -10,9 +10,14 @@ import {
   MapPin,
   RotateCcw,
   Search,
-  Star,
   X,
 } from "lucide-react";
+import {
+  dashboardGhostButtonClass,
+  dashboardInputClass,
+  dashboardSelectTriggerClass,
+} from "@/components/dashboard/ui/dashboard-primitives";
+import { StatusDotPill } from "@/components/dashboard/ui/dashboard-sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
@@ -25,7 +30,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { StatusDotPill } from "@/components/dashboard/ui/dashboard-sheet";
 import {
   JENIS_KEGIATAN_META,
   formatAgendaSchedule,
@@ -39,14 +43,15 @@ import { cn } from "@/lib/utils";
 import type { AgendaWaktuFilter, JenisKegiatan } from "@/types/cms";
 
 type WaktuTab = "ALL" | AgendaWaktuFilter;
+type UnggulanFilter = "ALL" | "UNGGULAN";
 
 const PAGE_SIZE = 10;
 
 const WAKTU_TABS: { key: WaktuTab; label: string }[] = [
+  { key: "ALL", label: "Semua Agenda" },
   { key: "mendatang", label: "Mendatang" },
   { key: "berlangsung", label: "Berlangsung" },
   { key: "selesai", label: "Selesai" },
-  { key: "ALL", label: "Semua" },
 ];
 
 const JENIS_ITEMS: Record<string, string> = {
@@ -54,6 +59,11 @@ const JENIS_ITEMS: Record<string, string> = {
   OFFLINE: "Luring (Tatap Muka)",
   ONLINE: "Daring (Online)",
   HYBRID: "Hibrida",
+};
+
+const UNGGULAN_ITEMS: Record<UnggulanFilter, string> = {
+  ALL: "Semua Prioritas",
+  UNGGULAN: "Agenda Unggulan",
 };
 
 const MONTH_SHORT_ID = [
@@ -89,7 +99,7 @@ export function AgendaPublicView() {
   const [jenisKegiatan, setJenisKegiatan] = useState<"ALL" | JenisKegiatan>(
     "ALL",
   );
-  const [onlyUnggulan, setOnlyUnggulan] = useState(false);
+  const [unggulanFilter, setUnggulanFilter] = useState<UnggulanFilter>("ALL");
   const [currentPage, setCurrentPage] = useState(1);
 
   const debouncedSearch = useDebounce(search, 350);
@@ -98,7 +108,7 @@ export function AgendaPublicView() {
     search: debouncedSearch.trim() || undefined,
     waktu: waktuTab === "ALL" ? undefined : waktuTab,
     jenisKegiatan: jenisKegiatan === "ALL" ? undefined : jenisKegiatan,
-    unggulan: onlyUnggulan ? true : undefined,
+    unggulan: unggulanFilter === "UNGGULAN" ? true : undefined,
     currentPage,
     pageSize: PAGE_SIZE,
   });
@@ -111,14 +121,14 @@ export function AgendaPublicView() {
     search.trim() ||
     waktuTab !== "ALL" ||
     jenisKegiatan !== "ALL" ||
-    onlyUnggulan,
+    unggulanFilter !== "ALL",
   );
 
   const handleReset = () => {
     setWaktuTab("ALL");
     setSearch("");
     setJenisKegiatan("ALL");
-    setOnlyUnggulan(false);
+    setUnggulanFilter("ALL");
     setCurrentPage(1);
   };
 
@@ -127,44 +137,47 @@ export function AgendaPublicView() {
       <section className="mx-auto w-full max-w-7xl px-5 pb-24 pt-32 md:px-10 md:pb-32 md:pt-40">
         <PageHeader
           align="center"
-          eyebrow={
-            <>
-              <CalendarDays className="size-4" aria-hidden="true" />
-              <span>Jadwal Kegiatan</span>
-            </>
-          }
+          eyebrow="Jadwal Kegiatan"
           title="Agenda PIKI"
           description="Ikuti dan berpartisipasi dalam berbagai kegiatan, seminar, diskusi publik, dan aksi sosial yang diselenggarakan oleh PIKI."
         />
 
-        {/* Tabs Waktu + Filter Toolbar */}
+        {/* Floating Pill Tabs Waktu + Tonal Filter Toolbar */}
         <div className="mb-10 space-y-4">
-          <div className="flex flex-wrap items-center justify-center gap-1.5">
-            {WAKTU_TABS.map((tab) => {
-              const active = waktuTab === tab.key;
-              return (
-                <button
-                  key={tab.key}
-                  type="button"
-                  onClick={() => {
-                    setWaktuTab(tab.key);
-                    setCurrentPage(1);
-                  }}
-                  aria-pressed={active}
-                  className={cn(
-                    "inline-flex h-9 items-center rounded-full px-4 text-sm font-medium transition-colors cursor-pointer",
-                    active
-                      ? "bg-primary text-primary-foreground"
-                      : "border border-border/60 bg-card text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
+          <div className="flex justify-center">
+            <div
+              role="tablist"
+              aria-label="Filter waktu agenda"
+              className="no-scrollbar inline-flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-full border border-black/[0.04] bg-card p-1.5 dark:border-transparent"
+            >
+              {WAKTU_TABS.map((tab) => {
+                const active = waktuTab === tab.key;
+                return (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => {
+                      setWaktuTab(tab.key);
+                      setCurrentPage(1);
+                    }}
+                    className={cn(
+                      "inline-flex shrink-0 cursor-pointer items-center rounded-full px-4 py-2 text-[13.5px] font-medium transition-colors duration-150",
+                      active
+                        ? "bg-primary text-primary-foreground"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          <div className="rounded-2xl border border-border/60 bg-card p-4">
+          {/* Search di Kiri, Dropdown Filter di Kanan */}
+          <div className="rounded-2xl border border-black/[0.04] bg-card p-4 dark:border-transparent">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
               <div className="relative flex-1">
                 <Search
@@ -179,7 +192,7 @@ export function AgendaPublicView() {
                   }}
                   placeholder="Cari nama agenda, lokasi, atau penyelenggara…"
                   aria-label="Cari agenda kegiatan"
-                  className="h-10 rounded-xl border-border/70 bg-background pl-9.5 pr-9 text-sm"
+                  className={cn(dashboardInputClass, "pl-9.5 pr-9")}
                 />
                 {search ? (
                   <button
@@ -189,7 +202,7 @@ export function AgendaPublicView() {
                       setCurrentPage(1);
                     }}
                     aria-label="Hapus pencarian"
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
                   >
                     <X className="size-3.5" />
                   </button>
@@ -207,7 +220,9 @@ export function AgendaPublicView() {
                     }
                   }}
                 >
-                  <SelectTrigger className="h-10 w-full rounded-xl border-border/70 bg-background text-sm">
+                  <SelectTrigger
+                    className={cn(dashboardSelectTriggerClass, "w-full")}
+                  >
                     <SelectValue placeholder="Semua Format" />
                   </SelectTrigger>
                   <SelectContent>
@@ -219,34 +234,38 @@ export function AgendaPublicView() {
                 </Select>
               </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setOnlyUnggulan((prev) => !prev);
-                  setCurrentPage(1);
-                }}
-                aria-pressed={onlyUnggulan}
-                className={cn(
-                  "inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl border px-3.5 text-sm font-medium transition-colors cursor-pointer",
-                  onlyUnggulan
-                    ? "border-amber-500/40 bg-amber-500/12 text-amber-700 dark:text-amber-300"
-                    : "border-border/70 bg-background text-muted-foreground hover:text-foreground",
-                )}
-              >
-                <Star
-                  className={cn("size-4", onlyUnggulan && "fill-current")}
-                  aria-hidden="true"
-                />
-                <span>Unggulan</span>
-              </button>
+              <div className="w-full sm:w-48">
+                <Select
+                  value={unggulanFilter}
+                  items={UNGGULAN_ITEMS}
+                  onValueChange={(v) => {
+                    if (v) {
+                      setUnggulanFilter(v as UnggulanFilter);
+                      setCurrentPage(1);
+                    }
+                  }}
+                >
+                  <SelectTrigger
+                    className={cn(dashboardSelectTriggerClass, "w-full")}
+                  >
+                    <SelectValue placeholder="Semua Prioritas" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="ALL">Semua Prioritas</SelectItem>
+                    <SelectItem value="UNGGULAN">Agenda Unggulan</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
 
               {hasActiveFilters ? (
                 <Button
                   type="button"
-                  size="sm"
                   variant="ghost"
                   onClick={handleReset}
-                  className="h-10 shrink-0 rounded-xl px-3 text-xs text-muted-foreground hover:text-foreground cursor-pointer"
+                  className={cn(
+                    dashboardGhostButtonClass,
+                    "shrink-0 gap-1.5 px-3.5",
+                  )}
                 >
                   <RotateCcw className="size-3.5" aria-hidden="true" />
                   <span>Reset</span>
@@ -260,13 +279,25 @@ export function AgendaPublicView() {
         {query.isLoading ? (
           <div className="space-y-5">
             {Array.from({ length: 4 }).map((_, i) => (
-              <Skeleton key={i} className="h-44 w-full rounded-2xl" />
+              <div
+                key={i}
+                className="overflow-hidden rounded-2xl border border-black/[0.04] bg-card p-6 dark:border-transparent"
+              >
+                <div className="flex flex-col gap-4 md:flex-row md:items-center">
+                  <Skeleton className="h-24 w-24 shrink-0 rounded-xl" />
+                  <div className="flex-1 space-y-2.5">
+                    <Skeleton className="h-4 w-36" />
+                    <Skeleton className="h-6 w-3/4" />
+                    <Skeleton className="h-4 w-1/2" />
+                  </div>
+                </div>
+              </div>
             ))}
           </div>
         ) : query.isError ? (
           <div
             role="alert"
-            className="rounded-2xl border border-border/60 bg-card px-6 py-14 text-center"
+            className="rounded-2xl border border-black/[0.04] bg-card px-6 py-14 text-center dark:border-transparent"
           >
             <p className="text-base font-semibold text-foreground">
               Gagal memuat agenda kegiatan
@@ -276,17 +307,16 @@ export function AgendaPublicView() {
             </p>
             <Button
               type="button"
-              variant="outline"
-              size="sm"
+              variant="ghost"
               onClick={() => query.refetch()}
-              className="mt-5 rounded-full px-5 cursor-pointer"
+              className={cn(dashboardGhostButtonClass, "mt-5")}
             >
               Coba Lagi
             </Button>
           </div>
         ) : items.length === 0 ? (
-          <div className="rounded-2xl border border-border/60 bg-card px-6 py-16 text-center">
-            <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
+          <div className="rounded-2xl border border-black/[0.04] bg-card px-6 py-16 text-center dark:border-transparent">
+            <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-full bg-dashboard-surface text-muted-foreground">
               <CalendarDays className="size-5" aria-hidden="true" />
             </div>
             <h2 className="text-lg font-semibold text-foreground">
@@ -296,16 +326,15 @@ export function AgendaPublicView() {
             </h2>
             <p className="mx-auto mt-1.5 max-w-md text-sm text-muted-foreground">
               {hasActiveFilters
-                ? "Coba pilih tab waktu lain atau hapus kata kunci pencarian."
+                ? "Coba pilih tab waktu lain atau ubah filter pencarian."
                 : "Jadwal kegiatan resmi PIKI akan tampil di halaman ini setelah dipublikasikan."}
             </p>
             {hasActiveFilters ? (
               <Button
                 type="button"
-                variant="outline"
-                size="sm"
+                variant="ghost"
                 onClick={handleReset}
-                className="mt-5 rounded-full px-5 cursor-pointer"
+                className={cn(dashboardGhostButtonClass, "mt-5")}
               >
                 Reset Filter
               </Button>
@@ -339,10 +368,10 @@ export function AgendaPublicView() {
                   <Link
                     key={agenda.uuid}
                     href={href}
-                    className="group flex flex-col overflow-hidden rounded-2xl border border-border/60 bg-card transition-colors duration-200 hover:border-primary/40 md:flex-row"
+                    className="group flex flex-col overflow-hidden rounded-2xl border border-black/[0.04] bg-card transition-colors duration-200 hover:border-primary/35 dark:border-transparent md:flex-row"
                   >
                     {/* Date Box */}
-                    <div className="flex flex-row items-center justify-between gap-3 border-b border-border/50 bg-muted/35 px-6 py-4 transition-colors group-hover:bg-primary group-hover:text-primary-foreground md:w-44 md:shrink-0 md:flex-col md:justify-center md:border-b-0 md:border-r md:py-7">
+                    <div className="flex flex-row items-center justify-between gap-3 border-b border-border/40 bg-dashboard-surface px-6 py-4 transition-colors duration-200 group-hover:bg-primary group-hover:text-primary-foreground md:w-44 md:shrink-0 md:flex-col md:justify-center md:border-b-0 md:border-r md:py-7">
                       <span className="text-xs font-bold uppercase tracking-widest opacity-80">
                         {month}
                       </span>
@@ -354,28 +383,27 @@ export function AgendaPublicView() {
                       </span>
                     </div>
 
-                    {/* Details */}
+                    {/* Details (maksimal 1 StatusDotPill + pemisah titik tengah sesuai StyleGuide) */}
                     <div className="flex flex-1 flex-col justify-center p-6 md:p-7">
-                      <div className="mb-3 flex flex-wrap items-center gap-2">
+                      <div className="mb-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                         <StatusDotPill
                           label={effStatus.label}
                           tone={effStatus.tone}
                         />
-                        <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-foreground/85">
+                        <span>·</span>
+                        <span className="font-medium text-foreground/85">
                           {jenisMeta.shortLabel}
                         </span>
                         {agenda.isUnggulan ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/12 px-2.5 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-300">
-                            <Star
-                              className="size-3 fill-current"
-                              aria-hidden="true"
-                            />
-                            <span>Unggulan</span>
-                          </span>
+                          <>
+                            <span>·</span>
+                            <span className="font-medium text-amber-700 dark:text-amber-400">
+                              Unggulan
+                            </span>
+                          </>
                         ) : null}
-                        <span className="text-xs text-muted-foreground">
-                          · {agenda.cabang?.namaCabang || "Pusat (DPP)"}
-                        </span>
+                        <span>·</span>
+                        <span>{agenda.cabang?.namaCabang || "Pusat (DPP)"}</span>
                       </div>
 
                       <h2 className="text-xl font-bold leading-snug tracking-tight text-foreground transition-colors group-hover:text-primary md:text-2xl">
@@ -436,7 +464,7 @@ export function AgendaPublicView() {
             </div>
 
             {totalPages > 1 ? (
-              <div className="mt-12 flex justify-center">
+              <div className="mt-10">
                 <PaginationControls
                   currentPage={currentPage}
                   totalPages={totalPages}

@@ -60,8 +60,8 @@ export function GaleriGridView({
 }: GaleriGridViewProps) {
   if (items.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-black/[0.04] bg-card px-6 py-16 text-center dark:border-border/60">
-        <div className="flex size-12 items-center justify-center rounded-2xl bg-dashboard-surface text-muted-foreground/70 dark:bg-muted/60">
+      <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-black/[0.04] bg-card px-6 py-16 text-center dark:border-transparent">
+        <div className="flex size-12 items-center justify-center rounded-2xl bg-dashboard-surface text-muted-foreground/70">
           <Camera className="size-5" aria-hidden="true" />
         </div>
         <h4 className="mt-1 text-sm font-semibold text-foreground">
@@ -99,11 +99,11 @@ export function GaleriGridView({
         return (
           <article
             key={item.id}
-            className="@container group relative flex h-full flex-col overflow-hidden rounded-2xl border border-black/[0.04] bg-card transition-colors hover:border-primary/30 dark:border-border/60"
+            className="@container group relative flex h-full flex-col overflow-hidden rounded-2xl border border-black/[0.04] bg-card transition-colors hover:border-primary/30 dark:border-transparent"
           >
             {/* 1. Media Thumbnail Container */}
             <div
-              className="relative aspect-16/9 w-full cursor-pointer overflow-hidden bg-dashboard-surface dark:bg-muted/60"
+              className="relative aspect-16/9 w-full cursor-pointer overflow-hidden bg-dashboard-surface"
               onClick={() => onInspect(item)}
             >
               <Image

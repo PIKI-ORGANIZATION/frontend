@@ -7,11 +7,10 @@ import { motion, useReducedMotion } from "motion/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import Cookies from "js-cookie";
 import Link from "next/link";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { setSessionCookies } from "@/lib/api";
 import { cn, decodeToken } from "@/lib/utils";
-import { notifyAuthChange } from "@/hooks/useCurrentUser";
 import { hasRole, ROLE_GROUPS } from "@/lib/rbac";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -168,20 +167,19 @@ export default function LoginPage() {
     setAuthError(null);
 
     try {
-      const requestLogin = (isFromAdmin: boolean) =>
-        fetch(`${API_BASE}/auth/login`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            identifier: values.identifier.trim(),
-            password: values.password,
-            ...(isFromAdmin ? { isFromAdmin: true } : {}),
-          }),
-        });
+      const res = await fetch(`${API_BASE}/auth/login`, {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          identifier: values.identifier.trim(),
+          password: values.password,
+          remember: Boolean(values.remember),
+        }),
+      });
 
-      let res = await requestLogin(false);
       let data: { message?: string; accessToken?: string } = {};
       try {
         data = await res.json();
@@ -194,35 +192,13 @@ export default function LoginPage() {
         return;
       }
 
-      const preview = data.accessToken ? decodeToken(data.accessToken) : null;
-      if (preview && hasRole(preview, ROLE_GROUPS.ADMINS)) {
-        res = await requestLogin(true);
-        try {
-          data = await res.json();
-        } catch {
-          data = {};
-        }
-        if (!res.ok) {
-          setAuthError(humanizeLoginError(data.message, res.status));
-          return;
-        }
-      }
-
       if (data.accessToken) {
-        // Sesuaikan dengan batas backend JWT_EXPIRES_IN=1d (maksimal 1 hari)
-        const expiresIn = values.remember ? 1 : undefined;
-        Cookies.set("token", data.accessToken, {
-          expires: expiresIn,
-          sameSite: "lax",
-          secure: process.env.NODE_ENV === "production",
-        });
+        setSessionCookies(data.accessToken, Boolean(values.remember));
         await queryClient.cancelQueries();
         queryClient.clear();
-        notifyAuthChange();
 
         toast.success("Login berhasil!");
 
-        // Decode token untuk mendapatkan role
         const user = decodeToken(data.accessToken);
         const isAdmin = hasRole(user, ROLE_GROUPS.ADMINS);
 

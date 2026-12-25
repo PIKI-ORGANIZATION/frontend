@@ -22,7 +22,7 @@ interface AboutVisionTabProps {
 }
 
 const TEXTAREA_CLASS =
-  "rounded-xl border-transparent bg-dashboard-surface px-3.5 py-2.5 text-[13.5px] leading-relaxed focus-visible:border-primary/40 focus-visible:bg-card focus-visible:ring-0 dark:border-border/50 dark:bg-muted/50";
+  "rounded-xl border-transparent bg-dashboard-surface dark:border-transparent dark:bg-dashboard-surface px-3.5 py-2.5 text-[13.5px] leading-relaxed focus-visible:border-primary/40 focus-visible:bg-card dark:focus-visible:bg-card focus-visible:ring-0";
 
 export function AboutVisionTab({
   data,

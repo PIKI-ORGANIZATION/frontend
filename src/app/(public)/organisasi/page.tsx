@@ -11,9 +11,9 @@ export default function OrganisasiPage() {
   const { aboutVision } = usePublicLandingSettings();
 
   return (
-    <main className="w-full bg-background flex flex-col">
+    <main className="flex w-full flex-col bg-background">
       {/* Header Section */}
-      <section className="flex-1 w-full pt-32 pb-24 md:pt-40 md:pb-32 px-5 md:px-10 lg:px-30 mx-auto">
+      <section className="mx-auto w-full max-w-7xl flex-1 px-5 pb-16 pt-32 md:px-10 md:pb-24 md:pt-40">
         <PageHeader
           eyebrow={aboutVision.aboutTagline}
           title={`${aboutVision.aboutTitle} ${aboutVision.aboutHighlight}`.trim()}

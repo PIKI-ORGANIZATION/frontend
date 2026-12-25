@@ -126,7 +126,7 @@ function BidangEditorModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="rounded-2xl border border-black/[0.04] bg-card p-6 dark:border-border/60 sm:max-w-md">
+      <DialogContent className="rounded-2xl border border-black/[0.04] bg-card p-6 dark:border-transparent sm:max-w-md">
         <DialogHeader className="space-y-1">
           <DialogTitle className="text-lg font-semibold tracking-tight text-foreground">
             {editing ? "Edit Bidang Kepengurusan" : "Tambah Bidang Baru"}
@@ -280,7 +280,7 @@ function JabatanEditorModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="rounded-2xl border border-black/[0.04] bg-card p-6 dark:border-border/60 sm:max-w-md">
+      <DialogContent className="rounded-2xl border border-black/[0.04] bg-card p-6 dark:border-transparent sm:max-w-md">
         <DialogHeader className="space-y-1">
           <DialogTitle className="text-lg font-semibold tracking-tight text-foreground">
             {editing ? "Edit Master Jabatan" : "Tambah Jabatan Baru"}
@@ -515,7 +515,7 @@ export function MasterBidangJabatanTab({
               : "Belum ada master bidang kepengurusan."}
           </p>
         ) : (
-          <div className="divide-y divide-border/40 rounded-xl border border-black/[0.04] dark:border-border/50">
+          <div className="divide-y divide-border/40 rounded-xl border border-black/[0.04] dark:border-transparent">
             {filteredBidang.map((bidang) => (
               <div
                 key={bidang.uuid}
@@ -639,7 +639,7 @@ export function MasterBidangJabatanTab({
               : "Belum ada master jabatan."}
           </p>
         ) : (
-          <div className="divide-y divide-border/40 rounded-xl border border-black/[0.04] dark:border-border/50">
+          <div className="divide-y divide-border/40 rounded-xl border border-black/[0.04] dark:border-transparent">
             {filteredJabatan.map((jabatan) => (
               <div
                 key={jabatan.uuid}

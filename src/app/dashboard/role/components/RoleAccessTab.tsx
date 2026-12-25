@@ -1,17 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Lock, Plus, Search, ShieldCheck, Users, X } from "lucide-react";
+import { Lock, Plus, Search, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  dashboardInputClass,
-  dashboardPrimaryButtonClass,
-} from "@/components/dashboard/ui/dashboard-primitives";
-import { StatusDotPill } from "@/components/dashboard/ui/dashboard-sheet";
+import { dashboardPrimaryButtonClass } from "@/components/dashboard/ui/dashboard-primitives";
 import {
   useCreateRole,
   useDeleteRole,
@@ -68,13 +64,20 @@ export function RoleAccessTab({
   } | null>(null);
 
   const [editingRole, setEditingRole] = useState<RoleDetailItem | null>(null);
+  const [duplicateTemplateUuid, setDuplicateTemplateUuid] = useState<
+    string | undefined
+  >(undefined);
   const [deactivateTarget, setDeactivateTarget] =
     useState<RoleDetailItem | null>(null);
   const [pendingSwitchRoleUuid, setPendingSwitchRoleUuid] = useState<
     string | null
   >(null);
 
-  // Order roles cleanly: SUPER_ADMIN first, then active roles by account count desc, then inactive
+  const hasInactiveRoles = useMemo(
+    () => roles.some((r) => r.statusRole === "INACTIVE"),
+    [roles],
+  );
+
   const sortedRoles = useMemo(() => {
     return [...roles].sort((a, b) => {
       if (isSystemLockedRole(a.namaRole)) return -1;
@@ -103,7 +106,6 @@ export function RoleAccessTab({
     });
   }, [sortedRoles, roleSearch, statusFilter]);
 
-  // Active selected role (defaults to first available role)
   const activeRole = useMemo(() => {
     if (selectedRoleUuid) {
       const found = sortedRoles.find((r) => r.uuid === selectedRoleUuid);
@@ -118,7 +120,11 @@ export function RoleAccessTab({
   );
 
   const selectedIds = useMemo(() => {
-    if (draftSelection && activeRole && draftSelection.roleUuid === activeRole.uuid) {
+    if (
+      draftSelection &&
+      activeRole &&
+      draftSelection.roleUuid === activeRole.uuid
+    ) {
       return draftSelection.ids;
     }
     return initialIds;
@@ -164,7 +170,7 @@ export function RoleAccessTab({
     });
   };
 
-  const handleToggleModule = (
+  const handleToggleBatch = (
     permissionUuids: string[],
     shouldSelect: boolean,
   ) => {
@@ -216,20 +222,31 @@ export function RoleAccessTab({
   const handleCreateRole = async (payload: CreateRolePayload) => {
     const created = await createRole.mutateAsync(payload);
     setDraftSelection(null);
+    setDuplicateTemplateUuid(undefined);
     setSelectedRoleUuid(created.uuid);
-    toast.success(`Role "${created.namaRole}" berhasil dibuat.`);
+    toast.success(`Role "${formatRoleDisplayName(created.namaRole)}" berhasil dibuat.`);
   };
 
   const handleUpdateRoleInfo = async (payload: UpdateRolePayload) => {
     const updated = await updateRole.mutateAsync(payload);
-    toast.success(`Informasi role "${updated.namaRole}" berhasil diperbarui.`);
+    toast.success(
+      `Informasi role "${formatRoleDisplayName(updated.namaRole)}" berhasil diperbarui.`,
+    );
+  };
+
+  const handleDuplicateRole = (role: RoleDetailItem) => {
+    setEditingRole(null);
+    setDuplicateTemplateUuid(role.uuid);
+    onCreateModalOpenChange(true);
   };
 
   const handleDeactivateRole = async () => {
     if (!deactivateTarget) return;
     try {
       await deleteRole.mutateAsync(deactivateTarget.uuid);
-      toast.success(`Role "${deactivateTarget.namaRole}" berhasil dinonaktifkan.`);
+      toast.success(
+        `Role "${formatRoleDisplayName(deactivateTarget.namaRole)}" berhasil dinonaktifkan.`,
+      );
       setDeactivateTarget(null);
       setDraftSelection(null);
     } catch (err: unknown) {
@@ -242,7 +259,9 @@ export function RoleAccessTab({
   const handleReactivateRole = async (role: RoleDetailItem) => {
     try {
       await updateRole.mutateAsync({ uuid: role.uuid, status: "ACTIVE" });
-      toast.success(`Role "${role.namaRole}" kembali diaktifkan.`);
+      toast.success(
+        `Role "${formatRoleDisplayName(role.namaRole)}" kembali diaktifkan.`,
+      );
     } catch (err: unknown) {
       toast.error(
         err instanceof Error ? err.message : "Gagal mengaktifkan role.",
@@ -255,29 +274,34 @@ export function RoleAccessTab({
     if (!open) {
       onCreateModalOpenChange(false);
       setEditingRole(null);
+      setDuplicateTemplateUuid(undefined);
     }
   };
 
+  const totalPermissionsCount = permissions.length || 1;
+
   return (
     <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
-      {/* Left Master Column: Daftar Role */}
-      <aside className="overflow-hidden rounded-2xl border border-black/[0.04] bg-card dark:border-border/60 lg:sticky lg:top-6 lg:col-span-4">
-        <div className="space-y-3 border-b border-border/50 p-4 sm:p-5">
+      {/* Left Rail: Sleek Role Directory (3 cols) */}
+      <aside className="overflow-hidden rounded-2xl border border-black/[0.04] bg-card dark:border-transparent lg:sticky lg:top-6 lg:col-span-3">
+        <div className="space-y-2.5 border-b border-border/50 px-4 py-4">
           <div className="flex items-center justify-between gap-2">
-            <div>
-              <h2 className="text-[15px] font-semibold text-foreground">
-                Daftar Role
+            <div className="flex items-baseline gap-2">
+              <h2 className="text-[14.5px] font-semibold tracking-tight text-foreground">
+                Peran
               </h2>
-              <p className="text-xs text-muted-foreground">
-                <span className="font-mono tabular-nums">{roles.length}</span>{" "}
-                role terdaftar
-              </p>
+              <span className="font-mono text-xs tabular-nums text-muted-foreground">
+                {roles.length}
+              </span>
             </div>
             {canCreate ? (
               <Button
                 type="button"
                 size="sm"
-                onClick={() => onCreateModalOpenChange(true)}
+                onClick={() => {
+                  setDuplicateTemplateUuid(undefined);
+                  onCreateModalOpenChange(true);
+                }}
                 className={cn(
                   dashboardPrimaryButtonClass,
                   "h-8 gap-1 px-3 text-xs lg:hidden",
@@ -289,88 +313,98 @@ export function RoleAccessTab({
             ) : null}
           </div>
 
-          <div className="relative">
-            <Search
-              className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-              aria-hidden="true"
-            />
-            <Input
-              type="search"
-              value={roleSearch}
-              onChange={(e) => setRoleSearch(e.target.value)}
-              placeholder="Cari role..."
-              aria-label="Cari daftar role"
-              className={cn(dashboardInputClass, "h-9 pl-10 pr-8 text-[13px]")}
-            />
-            {roleSearch ? (
-              <button
-                type="button"
-                onClick={() => setRoleSearch("")}
-                aria-label="Hapus pencarian role"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-muted-foreground hover:text-foreground cursor-pointer"
-              >
-                <X className="size-3.5" aria-hidden="true" />
-              </button>
-            ) : null}
-          </div>
-
-          <div
-            role="group"
-            aria-label="Filter status role"
-            className="inline-flex w-full items-center rounded-full bg-dashboard-surface p-1 text-xs dark:bg-muted/50"
-          >
-            {(
-              [
-                { id: "ALL", label: "Semua" },
-                { id: "ACTIVE", label: "Aktif" },
-                { id: "INACTIVE", label: "Nonaktif" },
-              ] as const
-            ).map((opt) => {
-              const active = statusFilter === opt.id;
-              return (
+          {roles.length > 4 || roleSearch.length > 0 ? (
+            <div className="relative">
+              <Search
+                className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <Input
+                type="search"
+                value={roleSearch}
+                onChange={(e) => setRoleSearch(e.target.value)}
+                placeholder="Cari role..."
+                aria-label="Cari daftar role"
+                className="h-9 rounded-xl border-transparent bg-dashboard-surface dark:border-transparent dark:bg-dashboard-surface pl-9 pr-8 text-[13px] placeholder:text-muted-foreground/80 focus-visible:border-primary/40 focus-visible:bg-card dark:focus-visible:bg-card focus-visible:ring-0"
+              />
+              {roleSearch ? (
                 <button
-                  key={opt.id}
                   type="button"
-                  aria-pressed={active}
-                  onClick={() => setStatusFilter(opt.id)}
-                  className={cn(
-                    "flex-1 rounded-full px-2.5 py-1.5 text-[12px] font-medium transition-colors cursor-pointer",
-                    active
-                      ? "bg-card text-foreground"
-                      : "text-muted-foreground hover:text-foreground",
-                  )}
+                  onClick={() => setRoleSearch("")}
+                  aria-label="Hapus pencarian role"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-muted-foreground hover:text-foreground cursor-pointer"
                 >
-                  {opt.label}
+                  <X className="size-3.5" aria-hidden="true" />
                 </button>
-              );
-            })}
-          </div>
+              ) : null}
+            </div>
+          ) : null}
+
+          {hasInactiveRoles ? (
+            <div
+              role="group"
+              aria-label="Filter status role"
+              className="inline-flex w-full items-center rounded-full bg-dashboard-surface p-0.5 text-xs"
+            >
+              {(
+                [
+                  { id: "ALL", label: "Semua" },
+                  { id: "ACTIVE", label: "Aktif" },
+                  { id: "INACTIVE", label: "Nonaktif" },
+                ] as const
+              ).map((opt) => {
+                const active = statusFilter === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setStatusFilter(opt.id)}
+                    className={cn(
+                      "flex-1 rounded-full px-2 py-1 text-[11.5px] font-medium transition-colors cursor-pointer",
+                      active
+                        ? "bg-card text-foreground"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
         </div>
 
         <div
           role="listbox"
           aria-label="Pilih role"
-          className="max-h-[540px] divide-y divide-border/40 overflow-y-auto overscroll-contain"
+          className="max-h-[560px] space-y-1 overflow-y-auto overscroll-contain p-2"
         >
           {isLoadingRoles ? (
-            <div className="space-y-2 p-4">
+            <div className="space-y-1.5 p-1">
               {Array.from({ length: 4 }).map((_, i) => (
-                <Skeleton key={i} className="h-[74px] w-full rounded-xl" />
+                <Skeleton key={i} className="h-[66px] w-full rounded-xl" />
               ))}
             </div>
           ) : filteredRoles.length === 0 ? (
-            <div className="px-5 py-10 text-center">
+            <div className="px-4 py-8 text-center">
               <p className="text-sm font-medium text-foreground">
                 Role tidak ditemukan
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
-                Ubah kata kunci pencarian atau filter status.
+                Coba kata kunci pencarian lain.
               </p>
             </div>
           ) : (
             filteredRoles.map((role) => {
               const isSelected = activeRole?.uuid === role.uuid;
               const isLocked = isSystemLockedRole(role.namaRole);
+              const coveragePct = Math.min(
+                100,
+                Math.round(
+                  (role.permissions.length / totalPermissionsCount) * 100,
+                ),
+              );
 
               return (
                 <button
@@ -380,62 +414,60 @@ export function RoleAccessTab({
                   aria-selected={isSelected}
                   onClick={() => handleSelectRole(role.uuid)}
                   className={cn(
-                    "relative flex w-full flex-col gap-1.5 px-4 py-3.5 text-left transition-colors cursor-pointer sm:px-5",
+                    "group flex w-full flex-col gap-2 rounded-xl border px-3 py-3 text-left transition-colors cursor-pointer",
                     isSelected
-                      ? "bg-primary/[0.06]"
-                      : "hover:bg-dashboard-surface/65 dark:hover:bg-muted/30",
+                      ? "border-black/[0.06] bg-dashboard-surface text-foreground dark:border-transparent"
+                      : "border-transparent hover:bg-dashboard-surface/55 dark:hover:bg-muted/30",
                   )}
                 >
-                  {isSelected ? (
+                  <div className="flex items-center justify-between gap-2">
                     <span
-                      aria-hidden="true"
-                      className="absolute inset-y-2.5 left-0 w-1 rounded-r-full bg-primary"
-                    />
-                  ) : null}
-
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
+                      className={cn(
+                        "truncate text-[13.5px] font-semibold tracking-tight",
+                        isSelected ? "text-primary" : "text-foreground",
+                      )}
+                    >
+                      {formatRoleDisplayName(role.namaRole)}
+                    </span>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      {isLocked ? (
+                        <Lock
+                          className="size-3.5 text-muted-foreground/80"
+                          aria-label="Role sistem terkunci"
+                        />
+                      ) : null}
+                      {role.statusRole === "INACTIVE" ? (
                         <span
-                          className={cn(
-                            "truncate text-[14px] font-semibold",
-                            isSelected ? "text-primary" : "text-foreground",
-                          )}
-                        >
-                          {formatRoleDisplayName(role.namaRole)}
-                        </span>
-                        {isLocked ? (
-                          <Lock
-                            className="size-3.5 shrink-0 text-muted-foreground"
-                            aria-label="Role sistem terkunci"
-                          />
-                        ) : null}
-                      </div>
-                      <span className="block truncate font-mono text-[11px] text-muted-foreground">
-                        {role.namaRole}
+                          className="size-2 rounded-full bg-muted-foreground/50"
+                          title="Nonaktif"
+                          aria-label="Nonaktif"
+                        />
+                      ) : null}
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between text-[11.5px] text-muted-foreground">
+                      <span className="font-mono tabular-nums">
+                        {role.jumlahAkun} akun
+                      </span>
+                      <span className="font-mono tabular-nums">
+                        {role.permissions.length}/{permissions.length} izin
                       </span>
                     </div>
 
-                    {role.statusRole === "INACTIVE" ? (
-                      <StatusDotPill label="Nonaktif" tone="neutral" />
-                    ) : null}
-                  </div>
-
-                  <div className="flex items-center gap-3 text-[11.5px] text-muted-foreground">
-                    <span className="inline-flex items-center gap-1">
-                      <Users className="size-3" aria-hidden="true" />
-                      <span className="font-mono tabular-nums">
-                        {role.jumlahAkun}
-                      </span>{" "}
-                      akun
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <ShieldCheck className="size-3" aria-hidden="true" />
-                      <span className="font-mono tabular-nums">
-                        {role.permissions.length}
-                      </span>{" "}
-                      izin
-                    </span>
+                    <div
+                      aria-hidden="true"
+                      className="h-[3px] w-full overflow-hidden rounded-full bg-border/60"
+                    >
+                      <div
+                        className={cn(
+                          "h-full rounded-full transition-all duration-200 motion-reduce:transition-none",
+                          isSelected ? "bg-primary" : "bg-foreground/25",
+                        )}
+                        style={{ width: `${coveragePct}%` }}
+                      />
+                    </div>
                   </div>
                 </button>
               );
@@ -444,25 +476,27 @@ export function RoleAccessTab({
         </div>
       </aside>
 
-      {/* Right Detail Column: Permission Matrix */}
-      <div className="lg:col-span-8">
+      {/* Right Main Area: Enterprise Permission Matrix (9 cols) */}
+      <div className="lg:col-span-9">
         <PermissionMatrixPanel
           role={activeRole}
           allPermissions={permissions}
           selectedIds={selectedIds}
           initialIds={initialIds}
           isLoadingPermissions={isLoadingPermissions}
+          canCreateRole={canCreate}
           canUpdateRole={canUpdate}
           canDeleteRole={canDelete}
           isSavingPermissions={updateRole.isPending}
           isTogglingStatus={updateRole.isPending || deleteRole.isPending}
           onTogglePermission={handleTogglePermission}
-          onToggleModule={handleToggleModule}
+          onToggleBatch={handleToggleBatch}
           onSelectAll={handleSelectAll}
           onClearAll={handleClearAll}
           onResetChanges={handleResetChanges}
           onSavePermissions={handleSavePermissions}
           onEditRole={(role) => setEditingRole(role)}
+          onDuplicateRole={handleDuplicateRole}
           onRequestDeactivate={(role) => setDeactivateTarget(role)}
           onReactivateRole={handleReactivateRole}
         />
@@ -471,10 +505,11 @@ export function RoleAccessTab({
       {/* Create / Edit Role Dialog */}
       {editorOpen ? (
         <RoleEditorDialog
-          key={editingRole?.uuid ?? "create-role"}
+          key={`${editingRole?.uuid ?? "create"}-${duplicateTemplateUuid ?? "none"}`}
           open={editorOpen}
           onOpenChange={handleEditorOpenChange}
           role={editingRole}
+          initialTemplateRoleUuid={duplicateTemplateUuid}
           existingRoles={roles}
           onCreate={handleCreateRole}
           onUpdate={handleUpdateRoleInfo}
@@ -489,7 +524,7 @@ export function RoleAccessTab({
         title="Nonaktifkan Role?"
         description={
           deactivateTarget
-            ? `Role "${deactivateTarget.namaRole}" akan dinonaktifkan dan tidak lagi muncul sebagai pilihan saat membuat atau mengubah akun.`
+            ? `Role "${formatRoleDisplayName(deactivateTarget.namaRole)}" akan dinonaktifkan dan tidak lagi muncul sebagai pilihan saat menugaskan akun.`
             : ""
         }
         confirmText="Ya, Nonaktifkan"

@@ -7,11 +7,7 @@ import {
   Search,
   Edit2,
   UserX,
-  CheckCircle2,
-  XCircle,
-  Users,
   ShieldAlert,
-  ShieldCheck,
   Filter,
   MoreVertical,
 } from "lucide-react";
@@ -22,7 +18,6 @@ import {
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Tabs } from "@/components/ui/tabs";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -31,6 +26,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { SearchableSelect } from "@/components/ui/searchable-select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { PaginationControls } from "@/components/ui/pagination-controls";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
@@ -44,8 +46,6 @@ import {
 import {
   DashboardPageHeader,
   DashboardPageShell,
-  DashboardTabsList,
-  DashboardTabsTrigger,
   dashboardSelectTriggerClass,
 } from "@/components/dashboard/ui/dashboard-primitives";
 import { StatusDotPill } from "@/components/dashboard/ui/dashboard-sheet";
@@ -67,10 +67,9 @@ import {
   useCabangList,
   useRolesList,
 } from "@/features/wilayah/hooks/useWilayah";
+import { formatRoleDisplayName } from "@/features/role/role-permissions.config";
 import { AkunEditorDialog } from "./components/AkunEditorDialog";
-import { RoleAccessTab } from "./components/RoleAccessTab";
 
-type MainWorkspaceTab = "akun" | "role";
 type StatusTab = "ALL" | StatusAkun;
 type AccountTypeFilter = "ALL" | "NON_MEMBER" | "MEMBER";
 
@@ -80,14 +79,10 @@ const ACCOUNT_TYPE_OPTIONS = [
   { value: "MEMBER", label: "Akun Anggota" },
 ];
 
-const STATUS_TABS: Array<{
-  id: StatusTab;
-  label: string;
-  icon: React.ElementType;
-}> = [
-  { id: "ALL", label: "Semua Akun", icon: Users },
-  { id: "ACTIVE", label: "Aktif", icon: CheckCircle2 },
-  { id: "INACTIVE", label: "Nonaktif", icon: XCircle },
+const STATUS_FILTER_OPTIONS: Array<{ id: StatusTab; label: string }> = [
+  { id: "ALL", label: "Semua Status" },
+  { id: "ACTIVE", label: "Aktif" },
+  { id: "INACTIVE", label: "Nonaktif" },
 ];
 
 function getRoleChipClass(roleName: string): string {
@@ -95,61 +90,35 @@ function getRoleChipClass(roleName: string): string {
   if (upper === "SUPER_ADMIN" || upper === "ADMIN_DPP") {
     return "bg-primary/10 text-primary";
   }
-  if (upper === "ADMIN_CABANG" || upper === "ADMIN_DPC") {
-    return "bg-blue-500/10 text-blue-700 dark:text-blue-400";
-  }
-  if (upper === "KETUA_CABANG") {
-    return "bg-indigo-500/10 text-indigo-700 dark:text-indigo-400";
-  }
-  return "bg-dashboard-surface text-foreground/75 dark:bg-muted";
+  return "bg-dashboard-surface text-foreground/80 dark:bg-muted";
+}
+
+function getAccountInitials(name: string): string {
+  const parts = name.trim().split(/[\s._-]+/).filter(Boolean);
+  if (parts.length === 0) return "AK";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
 }
 
 export default function ManajemenAkunPage() {
   const { user, isReady } = useCurrentUser();
 
-  const canManageAccounts = hasAnyPermission(user, [
+  const canAccessPage = hasAnyPermission(user, [
+    "AKUN_READ",
     "AKUN_CREATE",
     "AKUN_UPDATE",
-  ]);
-  const canAccessRoles = hasAnyPermission(user, [
-    "ROLE_READ",
     "MANAGE_ALL_CABANG",
   ]);
-  const canAccessPage = canManageAccounts || canAccessRoles;
-
   const canCreate = hasPermission(user, "AKUN_CREATE");
   const canUpdate = hasPermission(user, "AKUN_UPDATE");
   const canDelete = hasPermission(user, "AKUN_DELETE");
-
-  const canCreateRole = hasAnyPermission(user, [
-    "ROLE_CREATE",
-    "MANAGE_ALL_CABANG",
-  ]);
-  const canUpdateRole = hasAnyPermission(user, [
-    "ROLE_UPDATE",
-    "MANAGE_ALL_CABANG",
-  ]);
-  const canDeleteRole = hasAnyPermission(user, [
-    "ROLE_DELETE",
-    "MANAGE_ALL_CABANG",
-  ]);
-
-  const [mainTab, setMainTab] = useState<MainWorkspaceTab>("akun");
-  const [roleCreateOpen, setRoleCreateOpen] = useState(false);
-
-  const effectiveMainTab: MainWorkspaceTab =
-    !canManageAccounts && canAccessRoles
-      ? "role"
-      : mainTab === "role" && !canAccessRoles
-        ? "akun"
-        : mainTab;
 
   const [statusTab, setStatusTab] = useState<StatusTab>("ALL");
   const [accountTypeFilter, setAccountTypeFilter] =
     useState<AccountTypeFilter>("ALL");
   const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
-  const pageSize = 10;
+  const [pageSize, setPageSize] = useState(10);
 
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingAkun, setEditingAkun] = useState<AkunItem | null>(null);
@@ -157,8 +126,7 @@ export default function ManajemenAkunPage() {
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [deletingAkun, setDeletingAkun] = useState<AkunItem | null>(null);
 
-  const shouldFetchAccounts =
-    isReady && canManageAccounts && effectiveMainTab === "akun";
+  const shouldFetchAccounts = isReady && canAccessPage;
 
   const { data: akunResponse, isLoading } = useAkunList({
     search: searchTerm,
@@ -254,7 +222,7 @@ export default function ManajemenAkunPage() {
   if (!canAccessPage) {
     return (
       <DashboardPageShell>
-        <DashboardPageHeader title="Manajemen Akun & Akses" />
+        <DashboardPageHeader title="Akun Admin" />
         <div className="max-w-2xl rounded-2xl border border-amber-500/25 bg-card p-6 sm:p-8">
           <div className="flex items-start gap-4">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-500/12 text-amber-600 dark:text-amber-400">
@@ -287,36 +255,21 @@ export default function ManajemenAkunPage() {
     <DashboardPageShell>
       {/* 1. Header */}
       <DashboardPageHeader
-        title="Manajemen Akun & Akses"
+        title="Akun Admin"
         description={
-          effectiveMainTab === "role" ? (
-            "Kelola peran pengguna (role) dan matriks hak akses setiap modul sistem PIKI secara terpusat."
-          ) : (
-            <>
-              Buat akun admin DPD/DPC (termasuk admin non-anggota), kelola role
-              akses, tautan cabang wilayah, serta status aktif akun
-              <span className="mx-2 text-border" aria-hidden="true">
-                •
-              </span>
-              <span className="font-medium tabular-nums text-foreground/80">
-                {pagination.total.toLocaleString("id-ID")} akun
-              </span>
-            </>
-          )
+          <>
+            Buat akun admin DPD/DPC (termasuk admin non-anggota), kelola role
+            akses, tautan cabang wilayah, serta status aktif akun
+            <span className="mx-2 text-border" aria-hidden="true">
+              •
+            </span>
+            <span className="font-medium tabular-nums text-foreground/80">
+              {pagination.total.toLocaleString("id-ID")} akun
+            </span>
+          </>
         }
         actions={
-          effectiveMainTab === "role" ? (
-            canCreateRole ? (
-              <Button
-                type="button"
-                onClick={() => setRoleCreateOpen(true)}
-                className="h-10 gap-2 rounded-full bg-primary px-4 text-[13.5px] font-medium text-primary-foreground hover:bg-primary/90 cursor-pointer"
-              >
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                <span>Tambah Role</span>
-              </Button>
-            ) : undefined
-          ) : canCreate ? (
+          canCreate ? (
             <Button
               type="button"
               onClick={handleOpenCreate}
@@ -329,58 +282,27 @@ export default function ManajemenAkunPage() {
         }
       />
 
-      {/* 1b. Workspace Tabs: Daftar Akun | Role & Hak Akses */}
-      {canManageAccounts && canAccessRoles ? (
-        <Tabs
-          value={effectiveMainTab}
-          onValueChange={(value) => setMainTab(value as MainWorkspaceTab)}
-        >
-          <div className="flex items-center">
-            <DashboardTabsList aria-label="Menu manajemen akun dan hak akses">
-              <DashboardTabsTrigger value="akun">
-                <Users className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>Daftar Akun</span>
-              </DashboardTabsTrigger>
-              <DashboardTabsTrigger value="role">
-                <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>Role &amp; Hak Akses</span>
-              </DashboardTabsTrigger>
-            </DashboardTabsList>
-          </div>
-        </Tabs>
-      ) : null}
+      {/* 2. Unified Elevated Table Card */}
+      <section className="overflow-hidden rounded-2xl border border-black/[0.04] bg-card dark:border-transparent">
+            <div className="flex flex-col items-stretch justify-between gap-2.5 border-b border-border/50 px-5 py-4 lg:flex-row lg:items-center">
+              <div className="relative min-w-0 flex-1 lg:max-w-sm">
+                <Search
+                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                  aria-hidden="true"
+                />
+                <Input
+                  type="search"
+                  placeholder="Cari email atau username..."
+                  value={searchTerm}
+                  onChange={(e) => {
+                    setSearchTerm(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                  className="h-10 rounded-xl border-transparent bg-dashboard-surface dark:border-transparent dark:bg-dashboard-surface pl-10 text-[13.5px] placeholder:text-muted-foreground/80 focus-visible:border-primary/40 focus-visible:bg-card dark:focus-visible:bg-card focus-visible:ring-0"
+                />
+              </div>
 
-      {effectiveMainTab === "role" ? (
-        <RoleAccessTab
-          canCreate={canCreateRole}
-          canUpdate={canUpdateRole}
-          canDelete={canDeleteRole}
-          createModalOpen={roleCreateOpen}
-          onCreateModalOpenChange={setRoleCreateOpen}
-        />
-      ) : (
-        <>
-          {/* 2. Unified Elevated Table Card */}
-          <section className="overflow-hidden rounded-2xl border border-black/[0.04] bg-card dark:border-border/60">
-            <div className="flex flex-col items-stretch justify-between gap-3 border-b border-border/50 px-5 py-4 lg:flex-row lg:items-center">
-              <div className="flex flex-col items-stretch gap-2.5 sm:flex-row sm:items-center">
-                <div className="relative w-full sm:w-[280px]">
-                  <Search
-                    className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                  <Input
-                    type="search"
-                    placeholder="Cari email atau username..."
-                    value={searchTerm}
-                    onChange={(e) => {
-                      setSearchTerm(e.target.value);
-                      setCurrentPage(1);
-                    }}
-                    className="h-10 rounded-xl border-transparent bg-dashboard-surface pl-10 text-[13.5px] placeholder:text-muted-foreground/80 focus-visible:border-primary/40 focus-visible:bg-card focus-visible:ring-0 dark:border-border/50 dark:bg-muted/50"
-                  />
-                </div>
-
+              <div className="flex flex-wrap items-center gap-2">
                 <div className="w-full sm:w-52">
                   <SearchableSelect
                     value={accountTypeFilter}
@@ -398,6 +320,32 @@ export default function ManajemenAkunPage() {
                   />
                 </div>
 
+                <div className="w-full sm:w-40">
+                  <Select
+                    value={statusTab}
+                    onValueChange={(val) => {
+                      if (val) {
+                        setStatusTab(val as StatusTab);
+                        setCurrentPage(1);
+                      }
+                    }}
+                  >
+                    <SelectTrigger
+                      aria-label="Filter status akun"
+                      className={cn(dashboardSelectTriggerClass, "w-full")}
+                    >
+                      <SelectValue placeholder="Semua Status" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {STATUS_FILTER_OPTIONS.map((opt) => (
+                        <SelectItem key={opt.id} value={opt.id}>
+                          {opt.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
                 {hasActiveFilters && (
                   <Button
                     type="button"
@@ -413,37 +361,6 @@ export default function ManajemenAkunPage() {
                     Reset
                   </Button>
                 )}
-              </div>
-
-              <div
-                role="group"
-                aria-label="Filter status akun"
-                className="inline-flex shrink-0 items-center self-start rounded-full bg-dashboard-surface p-1 text-xs dark:bg-muted/50 lg:self-auto"
-              >
-                {STATUS_TABS.map((tab) => {
-                  const Icon = tab.icon;
-                  const active = statusTab === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => {
-                        setStatusTab(tab.id);
-                        setCurrentPage(1);
-                      }}
-                      className={cn(
-                        "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-medium transition-colors cursor-pointer",
-                        active
-                          ? "bg-card text-foreground"
-                          : "text-muted-foreground hover:text-foreground",
-                      )}
-                    >
-                      <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span>{tab.label}</span>
-                    </button>
-                  );
-                })}
               </div>
             </div>
 
@@ -514,28 +431,37 @@ export default function ManajemenAkunPage() {
                       className="border-b border-border/40 last:border-b-0 hover:bg-dashboard-surface/55 dark:hover:bg-muted/30 transition-colors"
                     >
                       <TableCell className="px-4 py-3.5 first:pl-5">
-                        <div className="space-y-0.5 min-w-0">
-                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                            <span className="text-[14px] font-medium text-foreground">
-                              {item.username}
-                            </span>
-                            {isSelf && (
-                              <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
-                                Anda
-                              </span>
-                            )}
-                            {isMember ? (
-                              <span className="text-xs text-muted-foreground">
-                                {item.anggota?.namaLengkap || "Anggota"}
-                              </span>
-                            ) : (
-                              <span className="rounded-full bg-amber-500/12 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-400">
-                                Non-Anggota
-                              </span>
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div
+                            aria-hidden="true"
+                            className="flex size-9 shrink-0 items-center justify-center rounded-full bg-dashboard-surface text-[12px] font-semibold tracking-tight text-foreground/80 dark:bg-muted"
+                          >
+                            {getAccountInitials(
+                              item.anggota?.namaLengkap || item.username,
                             )}
                           </div>
-                          <div className="text-xs text-muted-foreground truncate">
-                            {item.email}
+                          <div className="space-y-0.5 min-w-0">
+                            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                              <span className="text-[14px] font-medium text-foreground">
+                                {item.username}
+                              </span>
+                              {isSelf ? (
+                                <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
+                                  Anda
+                                </span>
+                              ) : null}
+                            </div>
+                            <div className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
+                              <span className="truncate">{item.email}</span>
+                              <span className="text-border" aria-hidden="true">
+                                ·
+                              </span>
+                              <span className="truncate">
+                                {isMember
+                                  ? item.anggota?.namaLengkap || "Anggota"
+                                  : "Admin non-anggota"}
+                              </span>
+                            </div>
                           </div>
                         </div>
                       </TableCell>
@@ -547,11 +473,11 @@ export default function ManajemenAkunPage() {
                               <span
                                 key={r.uuid}
                                 className={cn(
-                                  "inline-flex items-center rounded-full px-2.5 py-1 font-mono text-[11px] font-medium",
+                                  "inline-flex items-center rounded-full px-2.5 py-1 text-[12px] font-medium",
                                   getRoleChipClass(r.namaRole),
                                 )}
                               >
-                                {r.namaRole}
+                                {formatRoleDisplayName(r.namaRole)}
                               </span>
                             ))}
                           </div>
@@ -664,13 +590,15 @@ export default function ManajemenAkunPage() {
               totalItems={pagination.total}
               pageSize={pageSize}
               onPageChange={setCurrentPage}
+              onPageSizeChange={(size) => {
+                setPageSize(size);
+                setCurrentPage(1);
+              }}
               isFetching={isLoading}
             />
           </div>
         )}
       </section>
-        </>
-      )}
 
       {/* Slide-Over Drawer Buat / Edit Akun */}
       <AkunEditorDialog

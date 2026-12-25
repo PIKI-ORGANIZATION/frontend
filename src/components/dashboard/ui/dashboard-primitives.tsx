@@ -104,7 +104,7 @@ export function DashboardSurfaceCard({
   return (
     <article
       className={cn(
-        "@container flex flex-col rounded-2xl bg-card text-card-foreground border border-black/[0.04] dark:border-border/60 p-5 sm:p-6",
+        "@container flex flex-col rounded-2xl bg-card text-card-foreground border border-black/[0.04] dark:border-transparent p-5 sm:p-6",
         className,
       )}
     >
@@ -177,7 +177,7 @@ export function DashboardMetricCard({
   const cardBody = (
     <article
       className={cn(
-        "@container group relative flex h-full flex-col justify-between rounded-2xl bg-card p-5 sm:p-6 text-card-foreground border border-black/[0.04] dark:border-border/60 transition-colors",
+        "@container group relative flex h-full flex-col justify-between rounded-2xl bg-card p-5 sm:p-6 text-card-foreground border border-black/[0.04] dark:border-transparent transition-colors",
         href &&
           "hover:border-primary/35 focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2",
         className,
@@ -240,7 +240,7 @@ export function DashboardMetricCardSkeleton({ count = 4 }: { count?: number }) {
       {Array.from({ length: count }).map((_, i) => (
         <div
           key={i}
-          className="rounded-2xl bg-card p-5 sm:p-6 border border-black/[0.04] dark:border-border/60 space-y-4"
+          className="rounded-2xl bg-card p-5 sm:p-6 border border-black/[0.04] dark:border-transparent space-y-4"
         >
           <div className="flex items-center justify-between">
             <Skeleton className="h-4 w-32" />
@@ -255,10 +255,9 @@ export function DashboardMetricCardSkeleton({ count = 4 }: { count?: number }) {
 }
 
 /* ============================================================================
- * DashboardTabsList & DashboardTabsTrigger
- * Floating pill tab bar 1 baris dengan CSS Anchor Positioning sliding pill
- * (--primary) + fallback otomatis, horizontal scroll mulus di mobile, dan
- * tanpa perubahan dimensi saat berpindah tab.
+ * DashboardTabsList, DashboardTabsTrigger & DashboardTabCount
+ * Floating pill tab bar 1 baris yang konsisten di seluruh dashboard:
+ * tanpa ikon, cukup label + opsional kdb/angka total, tanpa glitch animasi.
  * ========================================================================== */
 export function DashboardTabsList({
   className,
@@ -267,7 +266,7 @@ export function DashboardTabsList({
   return (
     <TabsList
       className={cn(
-        "dashboard-tabs-list inline-flex h-auto max-w-full flex-nowrap items-center justify-start gap-1 overflow-x-auto rounded-full border border-black/[0.04] bg-card p-1.5 dark:border-border/60 no-scrollbar",
+        "dashboard-tabs-list inline-flex h-auto max-w-full flex-nowrap items-center justify-start gap-1 overflow-x-auto rounded-full border border-black/[0.04] bg-card p-1.5 dark:border-transparent no-scrollbar",
         className,
       )}
       {...props}
@@ -291,9 +290,9 @@ export function DashboardTabsTrigger({
         onClick?.(e);
       }}
       className={cn(
-        "inline-flex shrink-0 items-center gap-2 rounded-full bg-transparent px-4 py-2 text-[13.5px] font-medium text-muted-foreground shadow-none transition-colors duration-200 hover:text-foreground",
-        "data-[active]:bg-transparent data-[active]:text-primary-foreground data-[active]:shadow-none",
-        "aria-[selected=true]:bg-transparent aria-[selected=true]:text-primary-foreground aria-[selected=true]:shadow-none",
+        "group/tab inline-flex shrink-0 items-center gap-2 rounded-full bg-transparent px-4 py-2 text-[13.5px] font-medium text-muted-foreground shadow-none transition-colors duration-150 hover:text-foreground",
+        "data-[active]:bg-primary data-[active]:text-primary-foreground data-[active]:shadow-none",
+        "aria-[selected=true]:bg-primary aria-[selected=true]:text-primary-foreground aria-[selected=true]:shadow-none",
         "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 cursor-pointer",
         className,
       )}
@@ -302,18 +301,39 @@ export function DashboardTabsTrigger({
   );
 }
 
+export function DashboardTabCount({
+  children,
+  className,
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <span
+      className={cn(
+        "inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-dashboard-surface px-1.5 font-mono text-[11px] font-semibold tabular-nums text-muted-foreground transition-colors",
+        "group-data-[active]/tab:bg-primary-foreground/20 group-data-[active]/tab:text-primary-foreground",
+        "group-aria-[selected=true]/tab:bg-primary-foreground/20 group-aria-[selected=true]/tab:text-primary-foreground",
+        className,
+      )}
+    >
+      {children}
+    </span>
+  );
+}
+
 /* ============================================================================
  * Shared field styles untuk form di dalam kartu/drawer/modal dashboard.
- * Surface lembut tanpa border; border halus hanya muncul di dark mode.
+ * Surface recessed tanpa border di light maupun dark mode (tonal layering).
  * ========================================================================== */
 export const dashboardInputClass =
-  "h-10 rounded-xl border-transparent bg-dashboard-surface px-3.5 text-[13.5px] placeholder:text-muted-foreground/75 focus-visible:border-primary/40 focus-visible:bg-card focus-visible:ring-0 aria-invalid:border-destructive/60 dark:border-border/50 dark:bg-muted/50";
+  "h-10 rounded-xl border-transparent bg-dashboard-surface px-3.5 text-[13.5px] placeholder:text-muted-foreground/75 focus-visible:border-primary/40 focus-visible:bg-card focus-visible:ring-0 aria-invalid:border-destructive/60 dark:border-transparent dark:bg-dashboard-surface dark:focus-visible:border-primary/50 dark:focus-visible:bg-card";
 
 export const dashboardSelectTriggerClass =
-  "h-10 rounded-xl border-transparent bg-dashboard-surface px-3.5 text-[13.5px] hover:bg-muted/80 dark:border-border/50 dark:bg-muted/50";
+  "h-10 rounded-xl border-transparent bg-dashboard-surface px-3.5 text-[13.5px] hover:bg-muted/70 dark:border-transparent dark:bg-dashboard-surface dark:hover:bg-muted/70";
 
 export const dashboardGhostButtonClass =
-  "h-10 rounded-full bg-dashboard-surface px-4 text-[13.5px] font-medium text-foreground hover:bg-muted dark:bg-muted/70 cursor-pointer";
+  "h-10 rounded-full bg-dashboard-surface px-4 text-[13.5px] font-medium text-foreground hover:bg-muted dark:bg-dashboard-surface dark:hover:bg-muted cursor-pointer";
 
 export const dashboardPrimaryButtonClass =
   "h-10 gap-1.5 rounded-full bg-primary px-5 text-[13.5px] font-medium text-primary-foreground hover:bg-primary/90 cursor-pointer";

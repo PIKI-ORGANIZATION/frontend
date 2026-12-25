@@ -129,7 +129,7 @@ export function GaleriLightboxModal({
                       href={item.instagramUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border/80 bg-card/85  px-3.5 text-xs font-medium text-foreground backdrop-blur-md transition-all hover:bg-card dark:hover:bg-white/20 active:scale-95 shadow-2xs cursor-pointer"
+                      className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-black/[0.04] bg-card/90 px-4 text-xs font-medium text-foreground backdrop-blur-md transition-colors hover:bg-card dark:border-white/10"
                     >
                       <span>Buka Instagram</span>
                       <ExternalLink className="size-3" />
@@ -140,7 +140,7 @@ export function GaleriLightboxModal({
                     variant="ghost"
                     size="sm"
                     onClick={(e) => onShare(item, e)}
-                    className="h-9 gap-1.5 rounded-full border border-border/80 d bg-card/85  px-3.5 text-xs font-medium text-foreground  backdrop-blur-md transition-all hover:bg-card dark:hover:bg-white/20 active:scale-95 shadow-2xs cursor-pointer"
+                    className="h-9 cursor-pointer gap-1.5 rounded-full border border-black/[0.04] bg-card/90 px-4 text-xs font-medium text-foreground backdrop-blur-md transition-colors hover:bg-card dark:border-white/10"
                   >
                     {hasCopied ? (
                       <>
@@ -160,7 +160,7 @@ export function GaleriLightboxModal({
                     type="button"
                     onClick={onClose}
                     aria-label="Tutup pratinjau (Esc)"
-                    className="group relative flex size-9 sm:size-10 items-center justify-center rounded-full border border-border/80 bg-card/85  text-foreground backdrop-blur-md transition-all hover:bg-card dark:hover:bg-white/25 hover:scale-105 active:scale-95 shadow-2xs cursor-pointer"
+                    className="group relative flex size-9 cursor-pointer items-center justify-center rounded-full border border-black/[0.04] bg-card/90 text-foreground backdrop-blur-md transition-colors hover:bg-card dark:border-white/10 sm:size-10"
                   >
                     <X className="size-5 transition-transform duration-200 group-hover:rotate-90" />
                     <span className="sr-only">Tutup</span>
@@ -186,7 +186,7 @@ export function GaleriLightboxModal({
                       onPrev();
                     }}
                     aria-label="Media sebelumnya (Panah Kiri)"
-                    className="absolute left-3 sm:left-6 md:left-8 top-1/2 -translate-y-1/2 z-30 flex size-11 sm:size-12 items-center justify-center rounded-full border border-border/80 bg-background  text-foreground backdrop-blur-md transition-all hover:bg-card hover:scale-110 active:scale-95 shadow-md cursor-pointer"
+                    className="absolute left-3 top-1/2 z-30 flex size-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-black/[0.04] bg-card/90 text-foreground backdrop-blur-md transition-transform hover:scale-105 hover:bg-card dark:border-white/10 sm:left-6 sm:size-12 md:left-8"
                   >
                     <ChevronLeft className="size-6" />
                   </button>
@@ -201,7 +201,7 @@ export function GaleriLightboxModal({
                       onNext();
                     }}
                     aria-label="Media selanjutnya (Panah Kanan)"
-                    className="absolute right-3 sm:right-6 md:right-8 top-1/2 -translate-y-1/2 z-30 flex size-11 sm:size-12 items-center justify-center rounded-full border border-border/80 bg-background  text-foreground backdrop-blur-md transition-all hover:bg-card hover:scale-110 active:scale-95 shadow-md cursor-pointer"
+                    className="absolute right-3 top-1/2 z-30 flex size-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-black/[0.04] bg-card/90 text-foreground backdrop-blur-md transition-transform hover:scale-105 hover:bg-card dark:border-white/10 sm:right-6 sm:size-12 md:right-8"
                   >
                     <ChevronRight className="size-6" />
                   </button>
@@ -265,9 +265,9 @@ export function GaleriLightboxModal({
                 </div>
               </main>
 
-              {/* 5. Bottom-Aligned Media Metadata (Translucent Glass Card) */}
-              <footer className="relative z-60 p-4 sm:p-6 md:px-12 md:pb-12">
-                <div className="mx-auto max-w-5xl rounded-xl bg-background p-5 sm:p-6 shadow-xl space-y-2.5">
+              {/* 5. Bottom-Aligned Media Metadata Card */}
+              <footer className="relative z-60 p-4 sm:p-6 md:px-12 md:pb-10">
+                <div className="mx-auto max-w-5xl space-y-2.5 rounded-2xl border border-black/[0.04] bg-card/95 p-5 backdrop-blur-xl dark:border-white/10 sm:p-6">
                   {/* Meta details badges */}
                   <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-sm text-muted-foreground ">
                     <span className="flex items-center gap-1.5 font-mono text-muted-foreground ">

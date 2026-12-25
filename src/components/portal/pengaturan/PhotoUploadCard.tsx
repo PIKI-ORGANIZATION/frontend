@@ -1,15 +1,31 @@
 "use client";
 
-import { useState, useRef } from "react";
-import { Camera, Loader2, Upload } from "lucide-react";
-import { useUpdateProfile } from "@/hooks/api/useProfile";
-import Cookies from "js-cookie";
+import { useRef, useState } from "react";
 import Image from "next/image";
+import { Camera, Loader2, Upload } from "lucide-react";
 import { toast } from "sonner";
+import { dashboardPrimaryButtonClass } from "@/components/dashboard/ui/dashboard-primitives";
+import { Button } from "@/components/ui/button";
+import { FormAlert } from "@/components/ui/form-alert";
+import { useUpdateProfile } from "@/hooks/api/useProfile";
+import { apiFetch } from "@/lib/api";
+import { cn } from "@/lib/utils";
 
 interface PhotoUploadCardProps {
   currentImageUrl?: string | null;
   namaLengkap?: string;
+}
+
+const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const MAX_FILE_BYTES = 2 * 1024 * 1024;
+
+function resolveProfileImageUrl(url: string): string {
+  if (url.startsWith("http") || url.startsWith("data:") || url.startsWith("blob:")) {
+    return url;
+  }
+  const baseUrl =
+    process.env.NEXT_PUBLIC_API_URL?.replace("/api/v1", "") || "";
+  return `${baseUrl}${url}`;
 }
 
 export function PhotoUploadCard({
@@ -17,20 +33,35 @@ export function PhotoUploadCard({
   namaLengkap,
 }: PhotoUploadCardProps) {
   const [isUploading, setIsUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { mutateAsync: updateProfile } = useUpdateProfile();
+
+  const handleOpenPicker = () => {
+    if (!isUploading) {
+      fileInputRef.current?.click();
+    }
+  };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (!file.type.startsWith("image/")) {
-      toast.error("Harap unggah file berupa gambar (JPEG, PNG).");
+    setUploadError(null);
+
+    if (!ACCEPTED_TYPES.includes(file.type)) {
+      const msg = "Format file belum didukung. Gunakan gambar JPG, PNG, atau WebP.";
+      setUploadError(msg);
+      toast.error(msg);
+      e.target.value = "";
       return;
     }
 
-    if (file.size > 2 * 1024 * 1024) {
-      toast.error("Maksimal ukuran foto adalah 2MB.");
+    if (file.size > MAX_FILE_BYTES) {
+      const msg = "Ukuran foto melebihi batas maksimal 2 MB.";
+      setUploadError(msg);
+      toast.error(msg);
+      e.target.value = "";
       return;
     }
 
@@ -40,124 +71,138 @@ export function PhotoUploadCard({
       const formData = new FormData();
       formData.append("file", file);
 
-      const token = Cookies.get("token");
-      const API_BASE = process.env.NEXT_PUBLIC_API_URL;
-
-      const res = await fetch(`${API_BASE}/upload`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
+      const data = await apiFetch<{ url?: string; error?: string; message?: string }>(
+        "/upload",
+        {
+          method: "POST",
+          body: formData,
         },
-        body: formData,
-      });
+      );
 
-      const data = await res.json();
-
-      if (!res.ok) {
-        throw new Error(data.error || data.message || "Gagal mengunggah foto.");
+      if (!data?.url) {
+        throw new Error(data?.error || data?.message || "Gagal mengunggah foto.");
       }
 
       const fileUrl = data.url;
-
-      // Update profile
       await updateProfile({ profileImg: fileUrl });
-
-      toast.success("Foto profil Anda berhasil diubah.");
+      toast.success("Foto profil berhasil diperbarui.");
     } catch (error: unknown) {
       const errorMessage =
         error instanceof Error
           ? error.message
           : "Terjadi kesalahan saat mengunggah foto.";
+      setUploadError(errorMessage);
       toast.error(errorMessage);
     } finally {
       setIsUploading(false);
-      // Reset input
       if (fileInputRef.current) {
         fileInputRef.current.value = "";
       }
     }
   };
 
-  const fallbackInitial = namaLengkap
-    ? namaLengkap.charAt(0).toUpperCase()
-    : "U";
-
-  // URL fallback handler
-  const getFullImageUrl = (url: string) => {
-    if (url.startsWith("http")) return url;
-    // Remove /api/v1 from the base url if it's there
-    const baseUrl =
-      process.env.NEXT_PUBLIC_API_URL?.replace("/api/v1", "") || "";
-    return `${baseUrl}${url}`;
-  };
+  const initials = (namaLengkap || "U")
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("");
 
   return (
-    <div className="bg-card border rounded-xl p-6 flex flex-col items-center justify-center text-center w-full">
-      <div className="relative group mb-6">
-        <div className="w-40 h-40 rounded-full overflow-hidden border-4 border-background shadow-lg bg-muted flex items-center justify-center relative">
+    <article
+      aria-busy={isUploading}
+      className="flex w-full flex-col items-center rounded-2xl border border-black/[0.04] bg-card p-6 text-center dark:border-transparent"
+    >
+      <div className="relative mb-5">
+        <button
+          type="button"
+          onClick={handleOpenPicker}
+          disabled={isUploading}
+          aria-label="Ubah foto profil"
+          className="group relative flex size-36 cursor-pointer items-center justify-center overflow-hidden rounded-full bg-dashboard-surface outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-wait sm:size-40"
+        >
           {currentImageUrl ? (
             <Image
-              src={getFullImageUrl(currentImageUrl)}
-              alt="Profile"
+              src={resolveProfileImageUrl(currentImageUrl)}
+              alt={`Foto profil ${namaLengkap || "pengguna"}`}
               fill
+              unoptimized
               className="object-cover"
               sizes="160px"
             />
           ) : (
-            <span className="text-6xl font-bold text-muted-foreground">
-              {fallbackInitial}
+            <span className="text-4xl font-semibold tracking-tight text-primary">
+              {initials || "U"}
             </span>
           )}
 
-          {/* Hover Overlay */}
-          <div
-            className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center cursor-pointer"
-            onClick={() => !isUploading && fileInputRef.current?.click()}
+          <span
+            aria-hidden="true"
+            className={cn(
+              "absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-black/55 text-white transition-opacity duration-200",
+              isUploading ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100",
+            )}
           >
             {isUploading ? (
-              <Loader2 className="w-8 h-8 text-white animate-spin" />
+              <Loader2 className="size-6 animate-spin" />
             ) : (
               <>
-                <Camera className="w-8 h-8 text-white mb-2" />
-                <span className="text-white text-sm font-medium">
-                  Ubah Foto
-                </span>
+                <Camera className="size-5" />
+                <span className="text-xs font-medium">Ubah Foto</span>
               </>
             )}
-          </div>
-        </div>
+          </span>
+        </button>
       </div>
 
-      <h3 className="font-semibold text-lg mb-1">Foto Profil</h3>
-      <p className="text-sm text-muted-foreground mb-6">
-        Gunakan foto formal dengan rasio 1:1. Maksimal 2MB (JPEG, PNG).
+      <h2 className="text-base font-semibold tracking-tight text-foreground">
+        Foto Profil
+      </h2>
+      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+        Gunakan foto formal rasio <span className="font-mono tabular-nums">1:1</span>.
+        Format JPG, PNG, atau WebP (maks. <span className="font-mono tabular-nums">2 MB</span>).
       </p>
 
+      {uploadError ? (
+        <FormAlert
+          variant="error"
+          message={uploadError}
+          onDismiss={() => setUploadError(null)}
+          className="mt-4 w-full text-left"
+        />
+      ) : null}
+
+      <span role="status" aria-live="polite" className="sr-only">
+        {isUploading ? "Sedang mengunggah foto profil..." : ""}
+      </span>
+
       <input
-        type="file"
-        accept="image/*"
-        className="hidden"
         ref={fileInputRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        aria-label="Pilih berkas foto profil"
+        className="sr-only"
         onChange={handleFileChange}
       />
 
-      <button
-        onClick={() => fileInputRef.current?.click()}
+      <Button
+        type="button"
+        onClick={handleOpenPicker}
         disabled={isUploading}
-        className="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-primary text-primary-foreground hover:bg-primary/90 rounded-md text-sm font-medium transition-colors disabled:opacity-50"
+        className={cn(dashboardPrimaryButtonClass, "mt-5 w-full justify-center")}
       >
         {isUploading ? (
           <>
-            <Loader2 className="w-4 h-4 animate-spin" />
-            Mengunggah...
+            <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+            <span>Mengunggah...</span>
           </>
         ) : (
           <>
-            <Upload className="w-4 h-4" />
-            Pilih Foto Baru
+            <Upload className="size-4" aria-hidden="true" />
+            <span>Pilih Foto Baru</span>
           </>
         )}
-      </button>
-    </div>
+      </Button>
+    </article>
   );
 }

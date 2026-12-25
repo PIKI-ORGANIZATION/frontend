@@ -45,20 +45,21 @@ export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
     return (
       <div
         className={cn(
-          "group relative flex items-center w-full rounded-sm border border-input bg-transparent dark:bg-input/30 transition-colors",
-          "focus-within:border-ring focus-within:ring-1 focus-within:ring-ring/50",
-          disabled && "opacity-50 pointer-events-none bg-input/50",
-          isSm && "h-8 px-2.5 text-xs",
+          "group relative flex w-full items-center rounded-xl border border-transparent bg-dashboard-surface transition-colors dark:border-transparent dark:bg-dashboard-surface",
+          "focus-within:border-primary/40 focus-within:bg-card dark:focus-within:border-primary/50 dark:focus-within:bg-card",
+          disabled && "pointer-events-none opacity-50",
+          isSm && "h-9 px-3 text-xs",
           isLg && "h-11 px-4 text-base",
-          !isSm && !isLg && "h-9 px-3 text-sm",
+          !isSm && !isLg && "h-10 px-3.5 text-[13.5px]",
           wrapperClassName,
         )}
       >
         <Search
           className={cn(
-            "shrink-0 text-muted-foreground pointer-events-none select-none",
-            isSm ? "size-3.5 mr-2" : "size-4 mr-2.5",
+            "pointer-events-none shrink-0 select-none text-muted-foreground",
+            isSm ? "mr-2 size-3.5" : "mr-2.5 size-4",
           )}
+          aria-hidden="true"
         />
         <input
           ref={ref}
@@ -68,8 +69,8 @@ export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
           disabled={disabled}
           placeholder={placeholder}
           className={cn(
-            "flex-1 bg-transparent text-foreground placeholder:text-muted-foreground outline-none min-w-0 leading-normal",
-            isSm ? "text-xs" : "text-sm",
+            "min-w-0 flex-1 bg-transparent leading-normal text-foreground outline-none placeholder:text-muted-foreground/75",
+            isSm ? "text-xs" : "text-[13.5px]",
             className,
           )}
           {...props}
@@ -78,9 +79,9 @@ export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
           <button
             type="button"
             onClick={handleClear}
-            tabIndex={-1}
+            aria-label="Hapus pencarian"
             title="Hapus pencarian"
-            className="shrink-0 p-0.5 rounded-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+            className="shrink-0 cursor-pointer rounded-full p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             <X className={cn(isSm ? "size-3" : "size-3.5")} />
           </button>

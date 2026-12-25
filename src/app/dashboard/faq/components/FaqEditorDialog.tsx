@@ -48,7 +48,7 @@ interface FaqEditorDialogProps {
 }
 
 const textareaClass =
-  "min-h-28 rounded-xl border-transparent bg-dashboard-surface px-3.5 py-2.5 text-[13.5px] leading-relaxed placeholder:text-muted-foreground/75 focus-visible:border-primary/40 focus-visible:bg-card focus-visible:ring-0 dark:border-border/50 dark:bg-muted/50";
+  "min-h-28 rounded-xl border-transparent bg-dashboard-surface dark:border-transparent dark:bg-dashboard-surface px-3.5 py-2.5 text-[13.5px] leading-relaxed placeholder:text-muted-foreground/75 focus-visible:border-primary/40 focus-visible:bg-card dark:focus-visible:bg-card focus-visible:ring-0";
 
 function FaqEditorForm({
   editingItem,
@@ -206,7 +206,7 @@ function FaqEditorForm({
 
       <label
         htmlFor="faq-publish"
-        className="flex cursor-pointer items-start gap-3 rounded-xl bg-dashboard-surface p-3.5 transition-colors hover:bg-muted/70 dark:bg-muted/50"
+        className="flex cursor-pointer items-start gap-3 rounded-xl bg-dashboard-surface p-3.5 transition-colors hover:bg-muted/70"
       >
         <input
           id="faq-publish"
@@ -260,7 +260,7 @@ export function FaqEditorDialog({
 }: FaqEditorDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto rounded-2xl border border-black/[0.04] bg-card p-6 dark:border-border/60 sm:max-w-xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto rounded-2xl border border-black/[0.04] bg-card p-6 dark:border-transparent sm:max-w-xl">
         <DialogHeader className="space-y-1">
           <DialogTitle className="text-lg font-semibold tracking-tight text-foreground">
             {editingItem ? "Edit FAQ" : "Tambah FAQ Baru"}

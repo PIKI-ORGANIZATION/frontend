@@ -1,14 +1,14 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { dashboardGhostButtonClass } from "@/components/dashboard/ui/dashboard-primitives";
 import { Button } from "@/components/ui/button";
 import FaqAccordion, {
   FaqItem,
 } from "@/components/ui/cue-split-panel-image-synced-faq-features";
 import { usePublicFaq } from "@/features/faq/hooks/useFaq";
-import { FAQ_KATEGORI_OPTIONS, FaqKategori } from "@/features/faq/types";
 import { cn } from "@/lib/utils";
 
 const FALLBACK_FAQS: FaqItem[] = [
@@ -40,11 +40,8 @@ const FALLBACK_FAQS: FaqItem[] = [
 ];
 
 export function FaqSection() {
-  const [selectedKategori, setSelectedKategori] = useState<FaqKategori | "ALL">(
-    "ALL",
-  );
   const { items } = usePublicFaq({
-    kategori: selectedKategori,
+    kategori: "ALL",
     pageSize: 12,
   });
 
@@ -56,46 +53,48 @@ export function FaqSection() {
         answer: faq.jawaban,
       }));
     }
-    return selectedKategori === "ALL" ? FALLBACK_FAQS : [];
-  }, [items, selectedKategori]);
+    return FALLBACK_FAQS;
+  }, [items]);
 
   return (
     <section
       id="faq"
       aria-labelledby="landing-faq-heading"
-      className="relative w-full py-20 md:py-28 bg-background border-t border-border/60"
+      className="relative w-full border-t border-border/40 bg-background py-20 md:py-28"
     >
-      <div className="max-w-7xl mx-auto px-6 lg:px-12">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+      <div className="mx-auto max-w-7xl px-6 lg:px-12">
+        <div className="mb-10 flex flex-col justify-between gap-6 md:flex-row md:items-end">
           <div className="max-w-2xl">
             <h2
               id="landing-faq-heading"
-              className="text-2xl md:text-4xl font-bold tracking-tight text-foreground"
+              className="text-2xl font-bold tracking-tight text-foreground md:text-4xl"
             >
               Pertanyaan yang Sering Diajukan
             </h2>
-            <p className="text-sm md:text-base text-muted-foreground mt-2">
+            <p className="mt-2 text-sm text-muted-foreground md:text-base">
               Temukan jawaban seputar keanggotaan PIKI, proses pendaftaran KTA
               Digital, dan program organisasi.
             </p>
           </div>
 
           <Button
-            variant="outline"
+            variant="ghost"
             nativeButton={false}
             render={<Link href="/faq" />}
-            className="w-fit shrink-0"
+            className={cn(dashboardGhostButtonClass, "w-fit shrink-0 gap-2 px-5")}
           >
             <span>Lihat Semua FAQ</span>
-            <ArrowRight className="size-4 ml-2" />
+            <ArrowRight className="size-4" />
           </Button>
         </div>
 
         {accordionItems.length > 0 ? (
-          <FaqAccordion eyebrow="" items={accordionItems} defaultOpen={0} />
+          <div className="rounded-2xl border border-black/[0.04] bg-card px-6 py-2 dark:border-transparent sm:px-8 sm:py-4">
+            <FaqAccordion eyebrow="" items={accordionItems} defaultOpen={0} />
+          </div>
         ) : (
-          <div className="rounded-xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
-            Belum ada pertanyaan pada kategori ini.
+          <div className="rounded-2xl border border-black/[0.04] bg-card p-10 text-center text-sm text-muted-foreground dark:border-transparent">
+            Belum ada pertanyaan yang dipublikasikan.
           </div>
         )}
       </div>

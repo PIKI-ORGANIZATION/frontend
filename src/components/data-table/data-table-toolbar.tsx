@@ -53,7 +53,7 @@ export function DataTableToolbar<TData>({
               placeholder={searchPlaceholder}
               value={searchValue ?? ""}
               onChange={(event) => onSearchChange(event.target.value)}
-              className="h-10 rounded-xl border-transparent bg-dashboard-surface pl-9 pr-3 text-[13.5px] placeholder:text-muted-foreground/80 focus-visible:border-primary/40 focus-visible:bg-card focus-visible:ring-0 dark:border-border/50 dark:bg-muted/50"
+              className="h-10 rounded-xl border-transparent bg-dashboard-surface dark:border-transparent dark:bg-dashboard-surface pl-9 pr-3 text-[13.5px] placeholder:text-muted-foreground/80 focus-visible:border-primary/40 focus-visible:bg-card dark:focus-visible:bg-card focus-visible:ring-0"
             />
           </div>
         ) : null}

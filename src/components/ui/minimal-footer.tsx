@@ -64,13 +64,13 @@ export function MinimalFooter() {
 
   return (
     <footer className="relative bg-background">
-      <div className="bg-background dark:bg-[radial-gradient(35%_80%_at_30%_0%,--theme(--color-foreground/.1),transparent)] mx-auto max-w-6xl md:border-x border-border/30">
-        <div className="bg-border/50 absolute inset-x-0 h-px w-full" />
-        <div className="grid max-w-6xl grid-cols-6 gap-6 p-8 md:p-12">
-          <div className="col-span-6 flex flex-col gap-6 md:col-span-4">
+      <div className="mx-auto max-w-7xl px-5 md:px-10">
+        <div className="h-px w-full bg-border/40" />
+        <div className="grid grid-cols-6 gap-8 py-10 md:py-14">
+          <div className="col-span-6 flex flex-col gap-5 md:col-span-4">
             <Link
               href="/"
-              className="w-max opacity-80 hover:opacity-100 transition-opacity"
+              className="w-max opacity-90 transition-opacity hover:opacity-100"
             >
               <Image
                 src="/logo1.png"
@@ -80,15 +80,15 @@ export function MinimalFooter() {
                 style={{ width: "auto", height: "auto" }}
               />
             </Link>
-            <p className="text-muted-foreground max-w-sm text-sm text-balance leading-relaxed">
+            <p className="max-w-sm text-balance text-sm leading-relaxed text-muted-foreground">
               Wadah perhimpunan dan pergerakan kaum intelektual Kristen
               Indonesia untuk melayani gereja, masyarakat, bangsa, dan negara.
             </p>
-            <div className="flex gap-2">
+            <div className="flex items-center gap-2">
               {socialLinks.map((item, i) => (
                 <a
                   key={i}
-                  className="hover:bg-accent hover:text-foreground text-muted-foreground rounded-md border border-border/50 p-2 transition-colors"
+                  className="flex size-9 items-center justify-center rounded-full border border-black/[0.04] bg-card text-muted-foreground transition-colors hover:bg-primary hover:text-primary-foreground dark:border-transparent"
                   target="_blank"
                   rel="noopener noreferrer"
                   href={item.link}
@@ -99,14 +99,14 @@ export function MinimalFooter() {
             </div>
           </div>
           <div className="col-span-3 w-full md:col-span-1">
-            <span className="text-foreground font-medium mb-3 block text-sm">
+            <span className="mb-3 block text-sm font-semibold text-foreground">
               Navigasi
             </span>
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-2.5">
               {resources.map(({ href, title }, i) => (
                 <Link
                   key={i}
-                  className="w-max text-sm text-muted-foreground duration-200 hover:text-primary hover:underline"
+                  className="w-max text-sm text-muted-foreground transition-colors duration-200 hover:text-primary"
                   href={href}
                 >
                   {title}
@@ -115,14 +115,14 @@ export function MinimalFooter() {
             </div>
           </div>
           <div className="col-span-3 w-full md:col-span-1">
-            <span className="text-foreground font-medium mb-3 block text-sm">
+            <span className="mb-3 block text-sm font-semibold text-foreground">
               Organisasi
             </span>
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-2.5">
               {company.map(({ href, title }, i) => (
                 <Link
                   key={i}
-                  className="w-max text-sm text-muted-foreground duration-200 hover:text-primary hover:underline"
+                  className="w-max text-sm text-muted-foreground transition-colors duration-200 hover:text-primary"
                   href={href}
                 >
                   {title}
@@ -131,11 +131,11 @@ export function MinimalFooter() {
             </div>
           </div>
         </div>
-        <div className="bg-border/50 absolute inset-x-0 h-px w-full" />
-        <div className="flex max-w-6xl flex-col justify-between gap-2 pt-6 pb-8 px-8 md:px-12">
-          <p className="text-muted-foreground text-center text-xs">
-            © {year} DPP Persatuan Intelegensia Kristen Indonesia. All rights
-            reserved.
+        <div className="h-px w-full bg-border/40" />
+        <div className="flex flex-col justify-between gap-2 py-6">
+          <p className="text-center text-xs text-muted-foreground">
+            © <span className="font-mono tabular-nums">{year}</span> DPP
+            Persatuan Intelegensia Kristen Indonesia. All rights reserved.
           </p>
         </div>
       </div>

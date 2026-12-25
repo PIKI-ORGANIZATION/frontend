@@ -162,7 +162,7 @@ export function AgendaDetailDrawer({
       {item && jenisMeta ? (
         <div className="space-y-6">
           {thumb ? (
-            <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-black/[0.04] bg-dashboard-surface dark:border-border/60 dark:bg-muted/60">
+            <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-black/[0.04] bg-dashboard-surface dark:border-transparent">
               <Image
                 src={thumb}
                 alt={item.namaAgenda}

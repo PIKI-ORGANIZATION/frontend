@@ -58,7 +58,7 @@ import {
 
 type PublikasiTab = "ALL" | StatusPublikasi;
 
-const PAGE_SIZE = 10;
+const DEFAULT_PAGE_SIZE = 10;
 
 const STATUS_PROGRAM_FILTER_ITEMS: Record<string, string> = {
   ALL: "Semua Status",
@@ -81,6 +81,7 @@ export default function ProgramKerjaCmsPage() {
   const [bidangUuid, setBidangUuid] = useState("ALL");
   const [cabangUuid, setCabangUuid] = useState("ALL");
   const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
 
   const [inspectItem, setInspectItem] = useState<ProgramKerja | null>(null);
   const [archiveTarget, setArchiveTarget] = useState<ProgramKerja | null>(null);
@@ -138,7 +139,7 @@ export default function ProgramKerjaCmsPage() {
       status: tab !== "ALL" ? tab : undefined,
       fixed: tab === "ALL" ? "all" : undefined,
       currentPage,
-      pageSize: PAGE_SIZE,
+      pageSize,
     },
     { enabled: isReady && access.canView },
   );
@@ -150,10 +151,10 @@ export default function ProgramKerjaCmsPage() {
   const items = query.data?.items ?? [];
   const pagination = query.data?.pagination ?? {
     currentPage,
-    pageSize: PAGE_SIZE,
+    pageSize,
     total: 0,
   };
-  const totalPages = Math.max(1, Math.ceil(pagination.total / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(pagination.total / pageSize));
 
   const canWriteItem = (item: ProgramKerja) =>
     access.canManage &&
@@ -302,35 +303,24 @@ export default function ProgramKerjaCmsPage() {
         </div>
       ) : null}
 
-      {/* 2. Tab Status Publikasi (Sliding Pill) */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Tabs
-          value={tab}
-          onValueChange={(value) => {
-            setTab(value as PublikasiTab);
-            setCurrentPage(1);
-          }}
-        >
-          <DashboardTabsList aria-label="Filter status publikasi program kerja">
-            <DashboardTabsTrigger value="ALL">Semua</DashboardTabsTrigger>
-            <DashboardTabsTrigger value="PUBLISHED">
-              Tayang
-            </DashboardTabsTrigger>
-            <DashboardTabsTrigger value="DRAFT">Draf</DashboardTabsTrigger>
-            <DashboardTabsTrigger value="ARCHIVED">Arsip</DashboardTabsTrigger>
-          </DashboardTabsList>
-        </Tabs>
-
-        <span className="inline-flex items-center rounded-full border border-black/[0.04] bg-card px-4 py-2 text-xs text-muted-foreground dark:border-border/60">
-          Total{" "}
-          <strong className="ml-1.5 font-mono font-semibold tabular-nums text-foreground">
-            {pagination.total.toLocaleString("id-ID")}
-          </strong>
-        </span>
-      </div>
+      {/* 2. Tab Status Publikasi */}
+      <Tabs
+        value={tab}
+        onValueChange={(value) => {
+          setTab(value as PublikasiTab);
+          setCurrentPage(1);
+        }}
+      >
+        <DashboardTabsList aria-label="Filter status publikasi program kerja">
+          <DashboardTabsTrigger value="ALL">Semua</DashboardTabsTrigger>
+          <DashboardTabsTrigger value="PUBLISHED">Tayang</DashboardTabsTrigger>
+          <DashboardTabsTrigger value="DRAFT">Draf</DashboardTabsTrigger>
+          <DashboardTabsTrigger value="ARCHIVED">Arsip</DashboardTabsTrigger>
+        </DashboardTabsList>
+      </Tabs>
 
       {/* 3. Unified Surface Card: Filter Toolbar + Table + Pagination */}
-      <div className="overflow-hidden rounded-2xl border border-black/[0.04] bg-card dark:border-border/60">
+      <div className="overflow-hidden rounded-2xl border border-black/[0.04] bg-card dark:border-transparent">
         {/* Toolbar */}
         <div className="flex flex-col gap-2.5 border-b border-border/50 px-4 py-3.5 sm:px-5 xl:flex-row xl:items-center">
           <div className="relative min-w-0 flex-1">
@@ -512,8 +502,12 @@ export default function ProgramKerjaCmsPage() {
               currentPage={currentPage}
               totalPages={totalPages}
               totalItems={pagination.total}
-              pageSize={PAGE_SIZE}
+              pageSize={pageSize}
               onPageChange={setCurrentPage}
+              onPageSizeChange={(size) => {
+                setPageSize(size);
+                setCurrentPage(1);
+              }}
               isFetching={query.isFetching}
             />
           </div>

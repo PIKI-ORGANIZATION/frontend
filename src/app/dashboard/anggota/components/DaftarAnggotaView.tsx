@@ -575,7 +575,7 @@ export function DaftarAnggotaView() {
       />
 
       {/* Unified Elevated Table Card */}
-      <section className="overflow-hidden rounded-2xl border border-black/[0.04] bg-card dark:border-border/60">
+      <section className="overflow-hidden rounded-2xl border border-black/[0.04] bg-card dark:border-transparent">
         {/* Toolbar inside Card Header */}
         <div className="border-b border-border/50 px-5 py-4">
           <DataTableToolbar
@@ -601,7 +601,7 @@ export function DaftarAnggotaView() {
                   searchPlaceholder="Cari wilayah / cabang..."
                   emptyMessage="Wilayah tidak ditemukan."
                   icon={<Building2 className="size-4 text-muted-foreground" />}
-                  triggerClassName="h-10 rounded-xl border-transparent bg-dashboard-surface px-3.5 text-[13.5px] font-medium hover:bg-muted/80 dark:border-border/50 dark:bg-muted/50"
+                  triggerClassName="h-10 rounded-xl border-transparent bg-dashboard-surface dark:border-transparent dark:bg-dashboard-surface px-3.5 text-[13.5px] font-medium hover:bg-muted/80"
                 />
               </div>
             )}

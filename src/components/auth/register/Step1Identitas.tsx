@@ -21,24 +21,8 @@ import {
   formatStructuredAddress,
   useRegistrasiStore,
 } from "@/store/useRegistrasiStore";
-import { ArrowRight, CalendarIcon } from "lucide-react";
-import { format } from "date-fns";
-import { id as localeId } from "date-fns/locale";
-import { cn } from "@/lib/utils";
-import { Calendar } from "@/components/ui/calendar";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { DropdownNavProps, DropdownProps } from "react-day-picker";
+import { ArrowRight } from "lucide-react";
+import { DatePickerField } from "@/components/ui/date-picker-field";
 import {
   type AddressFieldErrors,
   WilayahAddressFields,
@@ -107,8 +91,6 @@ function validateAddress(
 
 export function Step1Identitas({ onNext }: { onNext: () => void }) {
   const { data, updateData } = useRegistrasiStore();
-  const [openCalendar, setOpenCalendar] = React.useState(false);
-
   const [alamatKtp, setAlamatKtp] = React.useState<StructuredAddressData>(
     () =>
       data.alamatKtpDetail ?? {
@@ -258,102 +240,23 @@ export function Step1Identitas({ onNext }: { onNext: () => void }) {
                 <FormLabel>
                   Tanggal Lahir <span className="text-destructive">*</span>
                 </FormLabel>
-                <Popover
-                  open={openCalendar}
-                  onOpenChange={setOpenCalendar}
-                  modal={false}
-                >
-                  <FormControl>
-                    <PopoverTrigger
-                      render={
-                        <Button
-                          type="button"
-                          variant="outline"
-                          aria-invalid={Boolean(fieldState.error)}
-                          className={cn(
-                            "h-12 w-full pl-4 pr-3.5 text-left font-normal cursor-pointer rounded-sm border-input bg-transparent text-base md:text-sm",
-                            !field.value && "text-muted-foreground",
-                            fieldState.error &&
-                              "border-destructive ring-1 ring-destructive/20",
-                          )}
-                        />
-                      }
-                    >
-                      <span>
-                        {field.value
-                          ? format(new Date(field.value), "dd MMMM yyyy", {
-                              locale: localeId,
-                            })
-                          : "Pilih tanggal lahir"}
-                      </span>
-                      <CalendarIcon
-                        className="ml-auto h-4 w-4 opacity-50 shrink-0"
-                        aria-hidden="true"
-                      />
-                    </PopoverTrigger>
-                  </FormControl>
-                  <PopoverContent className="w-auto p-0" align="start">
-                    <Calendar
-                      mode="single"
-                      selected={field.value ? new Date(field.value) : undefined}
-                      onSelect={(date) => {
-                        field.onChange(date ? format(date, "yyyy-MM-dd") : "");
-                        if (date) setOpenCalendar(false);
-                      }}
-                      disabled={(date) =>
-                        date > new Date() || date < new Date("1900-01-01")
-                      }
-                      captionLayout="dropdown-years"
-                      defaultMonth={
-                        field.value ? new Date(field.value) : new Date(2000, 0)
-                      }
-                      startMonth={new Date(1940, 0)}
-                      endMonth={new Date()}
-                      components={{
-                        DropdownNav: (props: DropdownNavProps) => (
-                          <div className="flex w-full items-center justify-center gap-3 [&>span]:text-sm [&>span]:font-medium">
-                            {props.children}
-                          </div>
-                        ),
-                        YearsDropdown: (props: DropdownProps) => (
-                          <Select
-                            modal={false}
-                            value={String(props.value)}
-                            onValueChange={(value) => {
-                              if (props.onChange) {
-                                const _event = {
-                                  target: { value: String(value) },
-                                } as React.ChangeEvent<HTMLSelectElement>;
-                                props.onChange(_event);
-                              }
-                            }}
-                          >
-                            <SelectTrigger size="sm" className="w-fit">
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent
-                              alignItemWithTrigger={false}
-                              align="start"
-                              data-lenis-prevent
-                              className="max-h-[250px] overflow-y-auto overscroll-contain"
-                              onWheel={(e) => e.stopPropagation()}
-                            >
-                              {props.options?.map((option) => (
-                                <SelectItem
-                                  key={option.value}
-                                  value={String(option.value)}
-                                  disabled={option.disabled}
-                                >
-                                  {option.label}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        ),
-                      }}
-                    />
-                  </PopoverContent>
-                </Popover>
+                <FormControl>
+                  <DatePickerField
+                    value={field.value || ""}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    placeholder="Pilih tanggal lahir"
+                    clearable={false}
+                    ariaInvalid={Boolean(fieldState.error)}
+                    minDate={new Date(1900, 0, 1)}
+                    maxDate={new Date()}
+                    defaultMonth={new Date(2000, 0)}
+                    startYear={1940}
+                    endYear={new Date().getFullYear()}
+                    monthStyle="long"
+                    triggerClassName="h-12 rounded-sm border border-input bg-transparent pl-4 pr-3.5 text-base md:text-sm hover:bg-muted/30 dark:border-input dark:bg-input/30 dark:hover:bg-input/50"
+                  />
+                </FormControl>
                 <FormMessage />
               </FormItem>
             )}

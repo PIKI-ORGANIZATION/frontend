@@ -45,8 +45,8 @@ export function AgendaDetailView({ slug }: { slug: string }) {
   if (query.isError || !agenda) {
     return (
       <main className="min-h-screen bg-background px-5 pb-24 pt-36">
-        <div className="mx-auto max-w-xl rounded-3xl border border-border/60 bg-card p-10 text-center">
-          <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
+        <div className="mx-auto max-w-xl rounded-2xl border border-black/[0.04] bg-card p-10 text-center dark:border-transparent">
+          <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-dashboard-surface text-muted-foreground">
             <CalendarDays className="size-5" aria-hidden="true" />
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
@@ -89,22 +89,26 @@ export function AgendaDetailView({ slug }: { slug: string }) {
           {/* Left Column */}
           <div className="space-y-8 lg:col-span-8">
             <header className="space-y-4">
-              <div className="flex flex-wrap items-center gap-2.5">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                 <StatusDotPill
                   label={effStatus.label}
                   tone={effStatus.tone}
                 />
-                <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium text-foreground">
+                <span>·</span>
+                <span className="rounded-full bg-dashboard-surface px-3 py-1 font-medium text-foreground">
                   {jenisMeta.label}
                 </span>
                 {agenda.isUnggulan ? (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/12 px-3 py-1 text-xs font-medium text-amber-700 dark:text-amber-300">
-                    <Star
-                      className="size-3 fill-current"
-                      aria-hidden="true"
-                    />
-                    <span>Agenda Unggulan</span>
-                  </span>
+                  <>
+                    <span>·</span>
+                    <span className="inline-flex items-center gap-1 font-medium text-amber-700 dark:text-amber-400">
+                      <Star
+                        className="size-3 fill-current"
+                        aria-hidden="true"
+                      />
+                      <span>Agenda Unggulan</span>
+                    </span>
+                  </>
                 ) : null}
               </div>
 
@@ -123,7 +127,7 @@ export function AgendaDetailView({ slug }: { slug: string }) {
             </header>
 
             {thumb ? (
-              <div className="relative aspect-[16/9] w-full overflow-hidden rounded-2xl border border-border/60 bg-muted">
+              <div className="relative aspect-[16/9] w-full overflow-hidden rounded-2xl border border-black/[0.04] bg-muted dark:border-transparent">
                 <Image
                   src={thumb}
                   alt={agenda.namaAgenda}
@@ -158,7 +162,7 @@ export function AgendaDetailView({ slug }: { slug: string }) {
 
             {/* Program Kerja Terkait */}
             {agenda.program ? (
-              <section className="rounded-2xl border border-border/60 bg-card p-6">
+              <section className="rounded-2xl border border-black/[0.04] bg-card p-6 dark:border-transparent">
                 <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                   Bagian dari Program Kerja
                 </p>
@@ -179,7 +183,7 @@ export function AgendaDetailView({ slug }: { slug: string }) {
                   {agenda.program.slug ? (
                     <Link
                       href={`/program-kerja/${agenda.program.slug}`}
-                      className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border/70 px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
+                      className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-dashboard-surface px-4 text-xs font-medium text-foreground transition-colors hover:bg-muted hover:text-primary"
                     >
                       <span>Lihat Program</span>
                       <ArrowUpRight className="size-3.5" aria-hidden="true" />
@@ -192,7 +196,7 @@ export function AgendaDetailView({ slug }: { slug: string }) {
 
           {/* Right Column: Sticky Schedule & Action Card */}
           <aside className="lg:col-span-4">
-            <div className="sticky top-28 space-y-5 rounded-2xl border border-border/60 bg-card p-6">
+            <div className="sticky top-28 space-y-5 rounded-2xl border border-black/[0.04] bg-card p-6 dark:border-transparent">
               <h2 className="text-base font-semibold tracking-tight text-foreground">
                 Jadwal &amp; Pelaksanaan
               </h2>
@@ -287,7 +291,7 @@ export function AgendaDetailView({ slug }: { slug: string }) {
                       href={agenda.linkMeeting}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-full border border-border bg-background px-5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+                      className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-full bg-dashboard-surface px-5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
                     >
                       <Video className="size-4" aria-hidden="true" />
                       <span>Gabung Rapat Daring</span>

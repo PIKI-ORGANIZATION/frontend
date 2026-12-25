@@ -43,6 +43,7 @@ interface RoleEditorDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   role: RoleDetailItem | null;
+  initialTemplateRoleUuid?: string;
   existingRoles: RoleDetailItem[];
   onCreate: (payload: CreateRolePayload) => Promise<void>;
   onUpdate: (payload: UpdateRolePayload) => Promise<void>;
@@ -64,6 +65,7 @@ export function RoleEditorDialog({
   open,
   onOpenChange,
   role,
+  initialTemplateRoleUuid,
   existingRoles,
   onCreate,
   onUpdate,
@@ -75,7 +77,7 @@ export function RoleEditorDialog({
   const [values, setValues] = useState<RoleFormValues>(() => ({
     nama: role?.namaRole ?? "",
     deskripsi: role?.deskripsi ?? "",
-    templateRoleUuid: "NONE",
+    templateRoleUuid: initialTemplateRoleUuid ?? "NONE",
   }));
   const [errors, setErrors] = useState<RoleFormErrors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -160,7 +162,7 @@ export function RoleEditorDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[500px] rounded-2xl border border-black/[0.06] bg-card p-0 shadow-none dark:border-border/70">
+      <DialogContent className="sm:max-w-[500px] rounded-2xl border border-black/[0.06] bg-card p-0 shadow-none dark:border-transparent">
         <DialogHeader className="border-b border-border/50 px-6 py-5 text-left">
           <DialogTitle className="text-[17px] font-semibold tracking-tight text-foreground">
             {isEdit ? "Ubah Informasi Role" : "Tambah Role Baru"}
@@ -281,7 +283,7 @@ export function RoleEditorDialog({
                 placeholder="Jelaskan tanggung jawab dan ruang lingkup pengguna dengan role ini..."
                 aria-invalid={Boolean(errors.deskripsi)}
                 className={cn(
-                  "min-h-[84px] resize-none rounded-xl border-transparent bg-dashboard-surface px-3.5 py-2.5 text-[13.5px] placeholder:text-muted-foreground/80 focus-visible:border-primary/40 focus-visible:bg-card focus-visible:ring-0 dark:border-border/50 dark:bg-muted/50",
+                  "min-h-[84px] resize-none rounded-xl border-transparent bg-dashboard-surface dark:border-transparent dark:bg-dashboard-surface px-3.5 py-2.5 text-[13.5px] placeholder:text-muted-foreground/80 focus-visible:border-primary/40 focus-visible:bg-card dark:focus-visible:bg-card focus-visible:ring-0",
                   errors.deskripsi && "border-destructive/60",
                 )}
               />

@@ -60,8 +60,8 @@ export function GaleriTableView({
 }: GaleriTableViewProps) {
   if (items.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-black/[0.04] bg-card px-6 py-16 text-center dark:border-border/60">
-        <div className="flex size-12 items-center justify-center rounded-2xl bg-dashboard-surface text-muted-foreground/70 dark:bg-muted/60">
+      <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-black/[0.04] bg-card px-6 py-16 text-center dark:border-transparent">
+        <div className="flex size-12 items-center justify-center rounded-2xl bg-dashboard-surface text-muted-foreground/70">
           <Camera className="size-5" aria-hidden="true" />
         </div>
         <h4 className="mt-1 text-sm font-semibold text-foreground">
@@ -75,7 +75,7 @@ export function GaleriTableView({
   }
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-black/[0.04] bg-card dark:border-border/60">
+    <div className="overflow-hidden rounded-2xl border border-black/[0.04] bg-card dark:border-transparent">
       <Table>
         <TableHeader className="bg-dashboard-surface/60 dark:bg-muted/30">
           <TableRow className="border-b border-border/50 hover:bg-transparent">
@@ -130,7 +130,7 @@ export function GaleriTableView({
               >
                 {/* Thumbnail */}
                 <TableCell className="py-3.5 pl-5">
-                  <div className="relative aspect-video w-20 overflow-hidden rounded-lg bg-dashboard-surface dark:bg-muted/60">
+                  <div className="relative aspect-video w-20 overflow-hidden rounded-lg bg-dashboard-surface">
                     <Image
                       src={getSafeImageSrc(item.thumbnailUrl)}
                       alt={item.title}

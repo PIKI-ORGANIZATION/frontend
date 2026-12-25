@@ -92,20 +92,21 @@ export function SearchableSelect({
         />
         <PopoverContent
           align="start"
+          sideOffset={6}
           className={cn(
-            "w-[var(--anchor-width,300px)] min-w-[260px] p-0 z-[100] shadow-md border border-border bg-popover rounded-md overflow-hidden",
+            "w-[var(--anchor-width,300px)] min-w-[260px] p-0 z-[100] rounded-2xl overflow-hidden",
             contentClassName
           )}
         >
           <Command className="w-full">
-            <CommandInput placeholder={searchPlaceholder} className="text-sm" />
+            <CommandInput placeholder={searchPlaceholder} />
             <CommandList
               data-lenis-prevent
               data-lenis-prevent-wheel
               data-lenis-prevent-touch
               className="max-h-60 overflow-y-auto overscroll-contain"
             >
-              <CommandEmpty className="py-6 text-center text-sm text-muted-foreground">
+              <CommandEmpty className="py-6 text-center text-[13px] text-muted-foreground">
                 {emptyMessage}
               </CommandEmpty>
               <CommandGroup>
@@ -128,16 +129,14 @@ export function SearchableSelect({
                         onValueChange(opt.value);
                         setOpen(false);
                       }}
-                      className="cursor-pointer text-sm py-2.5 px-3 flex items-start gap-2.5"
+                      className={cn(
+                        "cursor-pointer rounded-xl py-2.5 px-3 flex items-center justify-between gap-2.5",
+                        isSelected &&
+                          "bg-dashboard-surface font-medium text-foreground dark:bg-white/[0.07]",
+                      )}
                     >
-                      <Check
-                        className={cn(
-                          "mt-0.5 h-4 w-4 shrink-0 text-primary transition-opacity",
-                          isSelected ? "opacity-100" : "opacity-0"
-                        )}
-                      />
                       <div className="flex flex-col min-w-0 flex-1">
-                        <span className="truncate font-medium text-foreground">
+                        <span className="truncate text-[13.5px] font-medium text-foreground">
                           {opt.label}
                         </span>
                         {opt.subLabel && (
@@ -146,6 +145,12 @@ export function SearchableSelect({
                           </span>
                         )}
                       </div>
+                      <Check
+                        className={cn(
+                          "h-4 w-4 shrink-0 text-primary transition-opacity",
+                          isSelected ? "opacity-100" : "opacity-0"
+                        )}
+                      />
                     </CommandItem>
                   );
                 })}

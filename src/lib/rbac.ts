@@ -136,9 +136,18 @@ export const DASHBOARD_ROUTE_POLICIES: readonly DashboardRoutePolicy[] = [
   {
     pattern: "/dashboard/akun",
     requiredPermissions: [
+      "AKUN_READ",
       "AKUN_CREATE",
       "AKUN_UPDATE",
+      "MANAGE_ALL_CABANG",
+    ],
+  },
+  {
+    pattern: "/dashboard/role",
+    requiredPermissions: [
       "ROLE_READ",
+      "ROLE_CREATE",
+      "ROLE_UPDATE",
       "MANAGE_ALL_CABANG",
     ],
   },

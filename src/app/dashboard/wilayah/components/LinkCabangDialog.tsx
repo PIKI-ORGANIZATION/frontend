@@ -99,7 +99,7 @@ function LinkCabangFormInner({
           placeholder="Pilih cabang..."
           searchPlaceholder="Cari nama cabang atau kota..."
           emptyMessage="Tidak ada cabang yang tersedia"
-          triggerClassName="h-10 rounded-xl border-transparent bg-dashboard-surface px-3.5 text-[13.5px] dark:border-border/50 dark:bg-muted/50"
+          triggerClassName="h-10 rounded-xl border-transparent bg-dashboard-surface dark:border-transparent dark:bg-dashboard-surface px-3.5 text-[13.5px]"
         />
         <p className="text-xs text-muted-foreground">
           Hanya profil cabang publik yang belum terikat ke wilayah lain yang

@@ -62,7 +62,7 @@ import { AgendaTable } from "./components/AgendaTable";
 
 type WaktuTab = "ALL" | AgendaWaktuFilter;
 
-const PAGE_SIZE = 10;
+const DEFAULT_PAGE_SIZE = 10;
 
 const JENIS_FILTER_ITEMS: Record<string, string> = {
   ALL: "Semua Format",
@@ -102,6 +102,7 @@ export default function AgendaCmsPage() {
   const [tanggalSampai, setTanggalSampai] = useState("");
   const [onlyUnggulan, setOnlyUnggulan] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
 
   const [inspectItem, setInspectItem] = useState<Agenda | null>(null);
   const [archiveTarget, setArchiveTarget] = useState<Agenda | null>(null);
@@ -159,7 +160,7 @@ export default function AgendaCmsPage() {
       tanggalSampai: tanggalSampai || undefined,
       unggulan: onlyUnggulan ? true : undefined,
       currentPage,
-      pageSize: PAGE_SIZE,
+      pageSize,
     },
     { enabled: isReady && access.canView },
   );
@@ -172,10 +173,10 @@ export default function AgendaCmsPage() {
   const items = query.data?.items ?? [];
   const pagination = query.data?.pagination ?? {
     currentPage,
-    pageSize: PAGE_SIZE,
+    pageSize,
     total: 0,
   };
-  const totalPages = Math.max(1, Math.ceil(pagination.total / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(pagination.total / pageSize));
 
   const canWriteItem = (item: Agenda) =>
     access.canManage &&
@@ -364,39 +365,28 @@ export default function AgendaCmsPage() {
         </div>
       ) : null}
 
-      {/* 2. Tab Waktu (Sliding Pill) */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Tabs
-          value={waktuTab}
-          onValueChange={(value) => {
-            setWaktuTab(value as WaktuTab);
-            setCurrentPage(1);
-          }}
-        >
-          <DashboardTabsList aria-label="Filter waktu agenda kegiatan">
-            <DashboardTabsTrigger value="ALL">Semua</DashboardTabsTrigger>
-            <DashboardTabsTrigger value="mendatang">
-              Mendatang
-            </DashboardTabsTrigger>
-            <DashboardTabsTrigger value="berlangsung">
-              Berlangsung
-            </DashboardTabsTrigger>
-            <DashboardTabsTrigger value="selesai">
-              Selesai
-            </DashboardTabsTrigger>
-          </DashboardTabsList>
-        </Tabs>
-
-        <span className="inline-flex items-center rounded-full border border-black/[0.04] bg-card px-4 py-2 text-xs text-muted-foreground dark:border-border/60">
-          Total{" "}
-          <strong className="ml-1.5 font-mono font-semibold tabular-nums text-foreground">
-            {pagination.total.toLocaleString("id-ID")}
-          </strong>
-        </span>
-      </div>
+      {/* 2. Tab Waktu */}
+      <Tabs
+        value={waktuTab}
+        onValueChange={(value) => {
+          setWaktuTab(value as WaktuTab);
+          setCurrentPage(1);
+        }}
+      >
+        <DashboardTabsList aria-label="Filter waktu agenda kegiatan">
+          <DashboardTabsTrigger value="ALL">Semua</DashboardTabsTrigger>
+          <DashboardTabsTrigger value="mendatang">
+            Mendatang
+          </DashboardTabsTrigger>
+          <DashboardTabsTrigger value="berlangsung">
+            Berlangsung
+          </DashboardTabsTrigger>
+          <DashboardTabsTrigger value="selesai">Selesai</DashboardTabsTrigger>
+        </DashboardTabsList>
+      </Tabs>
 
       {/* 3. Unified Surface Card: Filter Toolbar + Table + Pagination */}
-      <div className="overflow-hidden rounded-2xl border border-black/[0.04] bg-card dark:border-border/60">
+      <div className="overflow-hidden rounded-2xl border border-black/[0.04] bg-card dark:border-transparent">
         {/* Toolbar */}
         <div className="space-y-2.5 border-b border-border/50 px-4 py-3.5 sm:px-5">
           {/* Baris 1: Search + Select Filters */}
@@ -556,7 +546,7 @@ export default function AgendaCmsPage() {
                 "inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full px-4 text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary",
                 onlyUnggulan
                   ? "bg-amber-500/15 text-amber-700 dark:text-amber-400"
-                  : "bg-dashboard-surface text-muted-foreground hover:bg-muted hover:text-foreground dark:bg-muted/60",
+                  : "bg-dashboard-surface text-muted-foreground hover:bg-muted hover:text-foreground",
               )}
             >
               <Star
@@ -626,8 +616,12 @@ export default function AgendaCmsPage() {
               currentPage={currentPage}
               totalPages={totalPages}
               totalItems={pagination.total}
-              pageSize={PAGE_SIZE}
+              pageSize={pageSize}
               onPageChange={setCurrentPage}
+              onPageSizeChange={(size) => {
+                setPageSize(size);
+                setCurrentPage(1);
+              }}
               isFetching={query.isFetching}
             />
           </div>

@@ -2,17 +2,10 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import {
-  ArrowUpRight,
-  BarChart3,
-  Briefcase,
-  Calendar,
-  FolderKanban,
-  MapPin,
-  ShieldCheck,
-  Users,
-} from "lucide-react";
+import { ArrowUpRight, ShieldCheck } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Cell, XAxis, YAxis } from "recharts";
+import { dashboardGhostButtonClass } from "@/components/dashboard/ui/dashboard-primitives";
+import { StatistikSection } from "@/components/landing/profil/StatistikSection";
 import { Button } from "@/components/ui/button";
 import {
   ChartConfig,
@@ -22,8 +15,8 @@ import {
 } from "@/components/ui/chart";
 import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
-import { StatistikSection } from "@/components/landing/profil/StatistikSection";
 import { usePublicSatuData } from "@/hooks/api/useSatuData";
+import { cn } from "@/lib/utils";
 
 const profesiChartConfig = {
   jumlah: {
@@ -64,42 +57,36 @@ export function SatuDataPublicView() {
       label: "Anggota Terverifikasi",
       value: ringkasan?.totalAnggota ?? 0,
       helper: "Disetujui DPC & DPP",
-      icon: Users,
       href: undefined,
     },
     {
       label: "DPD Provinsi Aktif",
       value: ringkasan?.totalDpdAktif ?? 0,
       helper: "Kepengurusan tingkat provinsi",
-      icon: MapPin,
       href: undefined,
     },
     {
       label: "DPC Kab / Kota Aktif",
       value: ringkasan?.totalDpcAktif ?? 0,
       helper: "Kepengurusan tingkat daerah",
-      icon: MapPin,
       href: undefined,
     },
     {
       label: "Program Kerja Tayang",
       value: ringkasan?.totalProgram ?? 0,
       helper: "Agenda strategis dipublikasikan",
-      icon: FolderKanban,
       href: "/program-kerja",
     },
     {
       label: "Agenda Mendatang",
       value: ringkasan?.agendaMendatang ?? 0,
       helper: "Jadwal kegiatan akan datang",
-      icon: Calendar,
       href: "/agenda",
     },
     {
       label: "Bidang Profesi",
       value: ringkasan?.totalBidangProfesi ?? 0,
       helper: "Klaster keahlian nasional",
-      icon: Briefcase,
       href: undefined,
     },
   ];
@@ -111,12 +98,7 @@ export function SatuDataPublicView() {
       {/* Top Header + National Summary Cards + Profesi Chart */}
       <section className="mx-auto w-full max-w-7xl px-5 pb-16 pt-32 md:px-10 md:pb-24 md:pt-40">
         <PageHeader
-          eyebrow={
-            <>
-              <BarChart3 className="size-4" aria-hidden="true" />
-              <span>Transparansi Organisasi</span>
-            </>
-          }
+          eyebrow="Transparansi Organisasi"
           title="Satu Data PIKI"
           description="Ringkasan statistik agregat nasional keanggotaan terverifikasi, persebaran wilayah, bidang profesi, program kerja, dan agenda kegiatan PIKI."
         />
@@ -125,72 +107,81 @@ export function SatuDataPublicView() {
         {query.isError ? (
           <div
             role="alert"
-            className="mb-10 rounded-2xl border border-border/60 bg-card px-6 py-10 text-center"
+            className="mb-10 rounded-2xl border border-black/[0.04] bg-card px-6 py-10 text-center dark:border-transparent"
           >
             <p className="text-base font-semibold text-foreground">
               Gagal memuat ringkasan Satu Data publik
             </p>
             <Button
               type="button"
-              variant="outline"
-              size="sm"
+              variant="ghost"
               onClick={() => query.refetch()}
-              className="mt-4 rounded-full px-5 cursor-pointer"
+              className={cn(dashboardGhostButtonClass, "mt-4")}
             >
               Coba Lagi
             </Button>
           </div>
         ) : null}
 
-        {/* 6 National KPI Cards */}
+        {/* 6 National KPI Cards (selaras DashboardMetricCard, tanpa ikon kotak dekoratif) */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {statCards.map((card) => {
-            const Icon = card.icon;
             const inner = (
-              <div className="flex h-full flex-col justify-between rounded-2xl border border-border/60 bg-card p-6 transition-colors duration-200 group-hover:border-primary/40">
+              <article
+                className={cn(
+                  "flex h-full flex-col justify-between rounded-2xl border border-black/[0.04] bg-card p-5 sm:p-6 dark:border-transparent transition-colors duration-200",
+                  card.href && "group-hover:border-primary/35",
+                )}
+              >
                 <div className="flex items-start justify-between gap-3">
-                  <span className="text-sm font-medium text-muted-foreground">
+                  <h2 className="text-[13.5px] font-medium leading-snug text-muted-foreground">
                     {card.label}
-                  </span>
-                  <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-muted/70 text-primary">
-                    <Icon className="size-4" aria-hidden="true" />
-                  </div>
+                  </h2>
+                  {card.href ? (
+                    <span
+                      aria-hidden="true"
+                      className="flex size-8 shrink-0 items-center justify-center rounded-full bg-dashboard-surface text-muted-foreground transition-colors group-hover:bg-primary group-hover:text-primary-foreground"
+                    >
+                      <ArrowUpRight className="size-4" />
+                    </span>
+                  ) : null}
                 </div>
 
-                <div className="mt-5">
+                <div className="mt-4">
                   {query.isLoading ? (
                     <Skeleton className="h-9 w-24" />
                   ) : (
-                    <p className="font-mono text-3xl font-bold tracking-tight tabular-nums text-foreground sm:text-4xl">
+                    <p className="font-mono text-3xl font-semibold tracking-tight tabular-nums text-foreground sm:text-[34px] leading-none">
                       {card.value.toLocaleString("id-ID")}
                     </p>
                   )}
-                  <div className="mt-2 flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                    <span>{card.helper}</span>
-                    {card.href ? (
-                      <span className="inline-flex items-center gap-0.5 font-semibold text-primary">
-                        <span>Lihat</span>
-                        <ArrowUpRight className="size-3.5" aria-hidden="true" />
-                      </span>
-                    ) : null}
-                  </div>
+                  <p className="mt-3 text-xs text-muted-foreground">
+                    {card.helper}
+                  </p>
                 </div>
-              </div>
+              </article>
             );
 
             return card.href ? (
-              <Link key={card.label} href={card.href} className="group block">
+              <Link
+                key={card.label}
+                href={card.href}
+                aria-label={`${card.label}: ${card.value.toLocaleString("id-ID")}`}
+                className="group block h-full rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              >
                 {inner}
               </Link>
             ) : (
-              <div key={card.label}>{inner}</div>
+              <div key={card.label} className="h-full">
+                {inner}
+              </div>
             );
           })}
         </div>
 
         {/* Sebaran Bidang Profesi Chart */}
-        <div className="mt-10 rounded-3xl border border-border/60 bg-card p-6 sm:p-8">
-          <div className="flex flex-col gap-4 border-b border-border/50 pb-6 sm:flex-row sm:items-end sm:justify-between">
+        <div className="mt-10 rounded-2xl border border-black/[0.04] bg-card p-6 sm:p-8 dark:border-transparent">
+          <div className="flex flex-col gap-2 border-b border-border/40 pb-5 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <h2 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
                 Sebaran Anggota per Bidang Profesi
@@ -206,13 +197,13 @@ export function SatuDataPublicView() {
             {query.isLoading ? (
               <Skeleton className="h-[280px] w-full rounded-xl" />
             ) : profesiData.length === 0 ? (
-              <div className="flex h-[240px] items-center justify-center rounded-2xl bg-muted/30 px-4 text-center text-sm text-muted-foreground">
+              <div className="flex h-[240px] items-center justify-center rounded-2xl bg-dashboard-surface px-4 text-center text-sm text-muted-foreground">
                 Belum ada data sebaran bidang profesi yang dipublikasikan.
               </div>
             ) : (
               <figure
                 aria-label="Grafik sebaran anggota terverifikasi per bidang profesi"
-                className="w-full"
+                className="w-full [&_*:focus]:outline-none"
               >
                 <ChartContainer
                   config={profesiChartConfig}
@@ -229,7 +220,7 @@ export function SatuDataPublicView() {
                       strokeDasharray="3 3"
                       horizontal={false}
                       stroke="var(--border)"
-                      opacity={0.45}
+                      opacity={0.4}
                     />
                     <XAxis
                       type="number"
@@ -296,7 +287,7 @@ export function SatuDataPublicView() {
         </div>
 
         {/* Privacy Notice */}
-        <div className="mt-6 flex items-start gap-3 rounded-2xl border border-border/50 bg-muted/30 px-5 py-4 text-xs text-muted-foreground">
+        <div className="mt-6 flex items-start gap-3 rounded-2xl border border-black/[0.04] bg-card px-5 py-4 text-xs text-muted-foreground dark:border-transparent">
           <ShieldCheck
             className="mt-0.5 size-4 shrink-0 text-primary"
             aria-hidden="true"

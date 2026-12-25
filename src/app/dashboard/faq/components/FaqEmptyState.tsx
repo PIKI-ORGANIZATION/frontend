@@ -13,7 +13,7 @@ export function FaqEmptyState({
 }) {
   return (
     <div className="flex flex-col items-center justify-center gap-2 px-6 py-16 text-center">
-      <div className="flex size-12 items-center justify-center rounded-2xl bg-dashboard-surface text-muted-foreground/70 dark:bg-muted/60">
+      <div className="flex size-12 items-center justify-center rounded-2xl bg-dashboard-surface text-muted-foreground/70">
         <HelpCircle className="size-5" aria-hidden="true" />
       </div>
       <p className="mt-1 text-sm font-semibold text-foreground">

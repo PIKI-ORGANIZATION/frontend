@@ -1,22 +1,37 @@
 "use client";
 
-import React, { useState } from "react";
-import Cookies from "js-cookie";
+import React, { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Download, FileSpreadsheet, FileJson, Loader2, Check } from "lucide-react";
+import {
+  Building2,
+  Check,
+  Download,
+  FileJson,
+  FileSpreadsheet,
+  Loader2,
+} from "lucide-react";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-  DialogFooter,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { FormAlert } from "@/components/ui/form-alert";
+import { SearchableSelect } from "@/components/ui/searchable-select";
+import {
+  dashboardGhostButtonClass,
+  dashboardPrimaryButtonClass,
+  dashboardSelectTriggerClass,
+} from "@/components/dashboard/ui/dashboard-primitives";
+import { useCabangList } from "@/features/wilayah/hooks/useWilayah";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { apiFetch } from "@/lib/api";
+import { isSuperAdmin } from "@/lib/rbac";
 import { cn } from "@/lib/utils";
-
-const API_BASE = process.env.NEXT_PUBLIC_API_URL;
 
 type FilterScope = "all" | "active" | "inactive";
 
@@ -36,60 +51,125 @@ interface ExportAnggotaItem {
   };
 }
 
-const filterOptions: Array<{ id: FilterScope; label: string; desc: string }> = [
-  {
-    id: "all",
-    label: "Semua Anggota (Aktif & Belum Aktif)",
-    desc: "Seluruh basis data dalam cakupan wilayah Anda",
-  },
-  {
-    id: "active",
-    label: "Hanya Anggota KTA Aktif",
-    desc: "Telah diterbitkan nomor KTA digital resmi",
-  },
-  {
-    id: "inactive",
-    label: "Hanya Menunggu Verifikasi",
-    desc: "Berkas pengajuan yang belum disetujui",
-  },
-];
+interface AnggotaListApiResponse {
+  success?: boolean;
+  data?: ExportAnggotaItem[];
+  pagination?: {
+    total?: number;
+    totalPages?: number;
+  };
+}
+
+const FILTER_OPTIONS: Array<{ id: FilterScope; label: string; desc: string }> =
+  [
+    {
+      id: "all",
+      label: "Semua Anggota",
+      desc: "Seluruh basis data dalam cakupan wilayah terpilih",
+    },
+    {
+      id: "active",
+      label: "Hanya KTA Aktif",
+      desc: "Anggota yang sudah memiliki nomor KTA digital resmi",
+    },
+    {
+      id: "inactive",
+      label: "KTA Belum Aktif / Nonaktif",
+      desc: "Anggota yang KTA digitalnya belum terbit atau nonaktif",
+    },
+  ];
+
+function sanitizeCsvCell(value: string): string {
+  const safe = value.replace(/"/g, '""');
+  // Prevent CSV formula injection in Excel/Sheets
+  const guarded = /^[=+\-@\t\r]/.test(safe) ? `'${safe}` : safe;
+  return `"${guarded}"`;
+}
 
 export function DataExportDialog() {
+  const { user } = useCurrentUser();
+  const isDpp = isSuperAdmin(user);
+
   const [open, setOpen] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
   const [format, setFormat] = useState<"csv" | "json">("csv");
   const [filterScope, setFilterScope] = useState<FilterScope>("all");
+  const [selectedCabang, setSelectedCabang] = useState<string>("ALL");
+
+  const { data: cabangList = [] } = useCabangList({
+    pageSize: 500,
+    enabled: open && isDpp,
+  });
+
+  const cabangOptions = useMemo(
+    () => [
+      { value: "ALL", label: "Semua Wilayah (Nasional)" },
+      ...cabangList.map((c) => ({
+        value: c.uuid,
+        label: c.namaCabang,
+        subLabel: c.provinsi || undefined,
+      })),
+    ],
+    [cabangList],
+  );
+
+  const handleOpenChange = (nextOpen: boolean) => {
+    setOpen(nextOpen);
+    if (!nextOpen) {
+      setExportError(null);
+    }
+  };
 
   const handleExport = async () => {
     try {
       setIsExporting(true);
-      const token = Cookies.get("token");
+      setExportError(null);
 
-      const queryParams = new URLSearchParams();
-      queryParams.append("pageSize", "500");
-      if (filterScope === "active") queryParams.append("statusKta", "ACTIVE");
-      if (filterScope === "inactive") queryParams.append("statusKta", "INACTIVE");
+      const batchSize = 500;
+      const records: ExportAnggotaItem[] = [];
+      let page = 1;
+      let totalPages = 1;
 
-      const res = await fetch(`${API_BASE}/anggotas/?${queryParams.toString()}`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      do {
+        const queryParams = new URLSearchParams();
+        queryParams.append("currentPage", String(page));
+        queryParams.append("pageSize", String(batchSize));
+        if (filterScope === "active") queryParams.append("statusKta", "ACTIVE");
+        if (filterScope === "inactive") {
+          queryParams.append("statusKta", "INACTIVE");
+        }
+        if (isDpp && selectedCabang !== "ALL") {
+          queryParams.append("cabangUuid", selectedCabang);
+        }
 
-      if (!res.ok) {
-        throw new Error("Gagal mengambil data untuk diekspor");
-      }
+        const json = await apiFetch<AnggotaListApiResponse>(
+          `/anggotas/?${queryParams.toString()}`,
+        );
 
-      const json = await res.json();
-      const records: ExportAnggotaItem[] = json.data || [];
+        const batch = Array.isArray(json?.data) ? json.data : [];
+        records.push(...batch);
+        totalPages = json?.pagination?.totalPages ?? 1;
+        page += 1;
+      } while (page <= totalPages && page <= 20);
 
       if (records.length === 0) {
         toast.info("Tidak ada data anggota yang sesuai dengan kriteria.");
-        setIsExporting(false);
         return;
       }
 
       const timestamp = new Date().toISOString().slice(0, 10);
+      const wilayahSlug =
+        isDpp && selectedCabang !== "ALL"
+          ? `-${(
+              cabangList.find((c) => c.uuid === selectedCabang)?.namaCabang ||
+              "wilayah"
+            )
+              .toLowerCase()
+              .replace(/[^a-z0-9]+/g, "-")
+              .replace(/(^-|-$)/g, "")}`
+          : "";
+      const filename = `Data-Anggota-PIKI${wilayahSlug}-${filterScope}-${timestamp}.${format}`;
 
       if (format === "csv") {
         const headers = [
@@ -105,17 +185,18 @@ export function DataExportDialog() {
 
         const csvRows = [
           headers.join(","),
-          ...records.map((r, idx) => {
-            const no = idx + 1;
-            const nama = `"${(r.namaLengkap || "").replace(/"/g, '""')}"`;
-            const noKta = `"${r.noKta || "-"}"`;
-            const statusKta = `"${r.statusKta || "INACTIVE"}"`;
-            const prov = `"${(r.provinsi || r.cabang?.provinsi || "-").replace(/"/g, '""')}"`;
-            const dpc = `"${(r.cabang?.namaCabang || r.kotaDomisili || "-").replace(/"/g, '""')}"`;
-            const wa = `"${r.noWa || "-"}"`;
-            const email = `"${r.akun?.email || "-"}"`;
-            return [no, nama, noKta, statusKta, prov, dpc, wa, email].join(",");
-          }),
+          ...records.map((r, idx) =>
+            [
+              idx + 1,
+              sanitizeCsvCell(r.namaLengkap || "-"),
+              sanitizeCsvCell(r.noKta || "-"),
+              sanitizeCsvCell(r.statusKta || "INACTIVE"),
+              sanitizeCsvCell(r.provinsi || r.cabang?.provinsi || "-"),
+              sanitizeCsvCell(r.cabang?.namaCabang || r.kotaDomisili || "-"),
+              sanitizeCsvCell(r.noWa || "-"),
+              sanitizeCsvCell(r.akun?.email || "-"),
+            ].join(","),
+          ),
         ];
 
         const blob = new Blob(["\uFEFF" + csvRows.join("\r\n")], {
@@ -123,8 +204,8 @@ export function DataExportDialog() {
         });
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
-        link.setAttribute("href", url);
-        link.setAttribute("download", `Data-Anggota-PIKI-${filterScope}-${timestamp}.csv`);
+        link.href = url;
+        link.download = filename;
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
@@ -135,20 +216,24 @@ export function DataExportDialog() {
         });
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
-        link.setAttribute("href", url);
-        link.setAttribute("download", `Data-Anggota-PIKI-${filterScope}-${timestamp}.json`);
+        link.href = url;
+        link.download = filename;
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
         URL.revokeObjectURL(url);
       }
 
-      toast.success("Berhasil mengekspor data anggota PIKI.");
+      toast.success(
+        `${records.length.toLocaleString("id-ID")} data anggota berhasil diekspor (${filename}).`,
+      );
       setOpen(false);
     } catch (err: unknown) {
-      console.error("Export Error:", err);
       const msg =
-        err instanceof Error ? err.message : "Terjadi kesalahan saat mengekspor data";
+        err instanceof Error
+          ? err.message
+          : "Terjadi kesalahan saat mengekspor data anggota.";
+      setExportError(msg);
       toast.error(msg);
     } finally {
       setIsExporting(false);
@@ -156,12 +241,12 @@ export function DataExportDialog() {
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger
         render={
           <Button
             size="sm"
-            className="h-10 gap-2 rounded-full bg-primary px-4 text-[13.5px] font-medium text-primary-foreground hover:bg-primary/90 cursor-pointer"
+            className={cn(dashboardPrimaryButtonClass, "gap-2 px-4")}
           />
         }
       >
@@ -169,99 +254,136 @@ export function DataExportDialog() {
         <span>Ekspor Data</span>
       </DialogTrigger>
 
-      <DialogContent className="sm:max-w-md rounded-2xl">
-        <DialogHeader>
-          <DialogTitle className="text-base font-semibold">
+      <DialogContent className="sm:max-w-[460px]">
+        <DialogHeader className="space-y-1.5 text-left">
+          <DialogTitle className="text-[17px] font-semibold tracking-tight text-foreground">
             Ekspor Data Anggota
           </DialogTitle>
-          <DialogDescription className="text-[13px] text-muted-foreground">
-            Unduh rekapan anggota terdaftar dan status KTA digital dalam format CSV (Excel) atau JSON.
+          <DialogDescription className="text-[13px] leading-relaxed text-muted-foreground">
+            Unduh rekapan anggota terdaftar dan status KTA digital dalam format
+            CSV (Excel) atau JSON.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-5 py-2">
+        <fieldset
+          disabled={isExporting}
+          aria-busy={isExporting}
+          className="space-y-5 pt-1"
+        >
+          {exportError ? (
+            <FormAlert
+              variant="error"
+              title="Gagal mengekspor data"
+              message={exportError}
+            />
+          ) : null}
+
           {/* 1. Format Berkas */}
-          <fieldset className="space-y-2.5">
-            <legend className="text-[13px] font-medium text-foreground">
+          <div className="space-y-2">
+            <p className="text-[13px] font-medium text-foreground">
               Format Berkas
-            </legend>
+            </p>
             <div className="grid grid-cols-2 gap-2.5">
-              <label
-                className={cn(
-                  "flex items-center gap-2.5 rounded-xl border-2 p-3 transition-colors cursor-pointer",
-                  format === "csv"
-                    ? "border-primary bg-primary/[0.04]"
-                    : "border-border/70 hover:bg-muted/40",
-                )}
-              >
-                <input
-                  type="radio"
-                  name="export-format"
-                  value="csv"
-                  checked={format === "csv"}
-                  onChange={() => setFormat("csv")}
-                  className="sr-only"
-                />
-                <FileSpreadsheet
-                  className={cn(
-                    "h-5 w-5 shrink-0",
-                    format === "csv" ? "text-primary" : "text-muted-foreground",
-                  )}
-                  aria-hidden="true"
-                />
-                <div className="min-w-0">
-                  <p className="text-[13px] font-semibold text-foreground">CSV (.csv)</p>
-                  <p className="text-xs text-muted-foreground truncate">Excel &amp; Sheets</p>
-                </div>
-              </label>
-
-              <label
-                className={cn(
-                  "flex items-center gap-2.5 rounded-xl border-2 p-3 transition-colors cursor-pointer",
-                  format === "json"
-                    ? "border-primary bg-primary/[0.04]"
-                    : "border-border/70 hover:bg-muted/40",
-                )}
-              >
-                <input
-                  type="radio"
-                  name="export-format"
-                  value="json"
-                  checked={format === "json"}
-                  onChange={() => setFormat("json")}
-                  className="sr-only"
-                />
-                <FileJson
-                  className={cn(
-                    "h-5 w-5 shrink-0",
-                    format === "json" ? "text-primary" : "text-muted-foreground",
-                  )}
-                  aria-hidden="true"
-                />
-                <div className="min-w-0">
-                  <p className="text-[13px] font-semibold text-foreground">JSON (.json)</p>
-                  <p className="text-xs text-muted-foreground truncate">Struktur lengkap</p>
-                </div>
-              </label>
+              {(
+                [
+                  {
+                    id: "csv" as const,
+                    title: "CSV (.csv)",
+                    subtitle: "Excel & Sheets",
+                    icon: FileSpreadsheet,
+                  },
+                  {
+                    id: "json" as const,
+                    title: "JSON (.json)",
+                    subtitle: "Struktur lengkap",
+                    icon: FileJson,
+                  },
+                ] as const
+              ).map((item) => {
+                const Icon = item.icon;
+                const selected = format === item.id;
+                return (
+                  <label
+                    key={item.id}
+                    className={cn(
+                      "flex cursor-pointer items-center gap-3 rounded-xl border px-3.5 py-3 transition-colors",
+                      selected
+                        ? "border-primary/60 bg-primary/[0.08]"
+                        : "border-transparent bg-dashboard-surface hover:bg-muted/70",
+                    )}
+                  >
+                    <input
+                      type="radio"
+                      name="export-format"
+                      value={item.id}
+                      checked={selected}
+                      onChange={() => setFormat(item.id)}
+                      className="sr-only"
+                    />
+                    <Icon
+                      className={cn(
+                        "size-5 shrink-0 transition-colors",
+                        selected ? "text-primary" : "text-muted-foreground",
+                      )}
+                      aria-hidden="true"
+                    />
+                    <div className="min-w-0">
+                      <p className="text-[13.5px] font-semibold text-foreground">
+                        {item.title}
+                      </p>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {item.subtitle}
+                      </p>
+                    </div>
+                  </label>
+                );
+              })}
             </div>
-          </fieldset>
+          </div>
 
-          {/* 2. Lingkup Status Anggota */}
-          <fieldset className="space-y-2.5">
-            <legend className="text-[13px] font-medium text-foreground">
-              Lingkup Status Anggota
-            </legend>
+          {/* 2. Cakupan Wilayah (khusus DPP / Super Admin) */}
+          {isDpp ? (
             <div className="space-y-2">
-              {filterOptions.map((opt) => {
+              <p className="text-[13px] font-medium text-foreground">
+                Wilayah / Cabang
+              </p>
+              <SearchableSelect
+                value={selectedCabang}
+                onValueChange={setSelectedCabang}
+                options={cabangOptions}
+                placeholder="Semua Wilayah (Nasional)"
+                searchPlaceholder="Cari cabang atau provinsi..."
+                emptyMessage="Wilayah tidak ditemukan."
+                icon={
+                  <Building2
+                    className="size-4 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                }
+                triggerClassName={cn(
+                  dashboardSelectTriggerClass,
+                  "w-full font-normal",
+                )}
+              />
+            </div>
+          ) : null}
+
+          {/* 3. Lingkup Status Anggota */}
+          <div className="space-y-2">
+            <p className="text-[13px] font-medium text-foreground">
+              Lingkup Status Anggota
+            </p>
+            <div className="space-y-2">
+              {FILTER_OPTIONS.map((opt) => {
                 const selected = filterScope === opt.id;
                 return (
                   <label
                     key={opt.id}
                     className={cn(
-                      "flex items-center justify-between gap-3 rounded-xl border-2 px-3.5 py-2.5 cursor-pointer transition-colors",
+                      "flex cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-3 transition-colors",
                       selected
-                        ? "border-primary bg-primary/[0.04]"
-                        : "border-border/70 hover:bg-muted/30",
+                        ? "border-primary/60 bg-primary/[0.08]"
+                        : "border-transparent bg-dashboard-surface hover:bg-muted/70",
                     )}
                   >
                     <input
@@ -272,55 +394,60 @@ export function DataExportDialog() {
                       onChange={() => setFilterScope(opt.id)}
                       className="sr-only"
                     />
-                    <div className="min-w-0">
-                      <p className="text-[13px] font-medium text-foreground">
+                    <div className="min-w-0 space-y-0.5">
+                      <p className="text-[13.5px] font-medium text-foreground">
                         {opt.label}
                       </p>
-                      <p className="text-xs text-muted-foreground">{opt.desc}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {opt.desc}
+                      </p>
                     </div>
                     <span
                       aria-hidden="true"
                       className={cn(
-                        "flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors",
+                        "flex size-5 shrink-0 items-center justify-center rounded-full border transition-colors",
                         selected
                           ? "border-primary bg-primary text-primary-foreground"
-                          : "border-border",
+                          : "border-border/80 bg-card",
                       )}
                     >
-                      {selected && <Check className="h-3 w-3" />}
+                      {selected ? <Check className="size-3 stroke-[2.75]" /> : null}
                     </span>
                   </label>
                 );
               })}
             </div>
-          </fieldset>
-        </div>
+          </div>
+        </fieldset>
 
-        <DialogFooter className="gap-2 sm:gap-2">
+        <DialogFooter className="gap-2 pt-3">
           <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setOpen(false)}
+            type="button"
+            variant="ghost"
+            onClick={() => handleOpenChange(false)}
             disabled={isExporting}
-            className="h-9 rounded-full px-4 text-[13px] cursor-pointer"
+            className={dashboardGhostButtonClass}
           >
             Batal
           </Button>
           <Button
-            size="sm"
+            type="button"
             onClick={handleExport}
             disabled={isExporting}
             aria-busy={isExporting}
-            className="h-9 gap-2 rounded-full px-4 text-[13px] font-medium cursor-pointer"
+            className={cn(dashboardPrimaryButtonClass, "min-w-[136px]")}
           >
             {isExporting ? (
               <>
-                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                <span>Memproses...</span>
+                <Loader2
+                  className="size-4 animate-spin"
+                  aria-hidden="true"
+                />
+                <span>Memproses…</span>
               </>
             ) : (
               <>
-                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                <Download className="size-4" aria-hidden="true" />
                 <span>Unduh File</span>
               </>
             )}

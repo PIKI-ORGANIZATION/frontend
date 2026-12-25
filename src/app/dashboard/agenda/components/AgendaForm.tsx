@@ -634,7 +634,7 @@ export function AgendaForm({ mode, initial }: AgendaFormProps) {
                   </Label>
                   <div
                     className={cn(
-                      "flex items-center overflow-hidden rounded-xl border border-transparent bg-dashboard-surface transition-colors focus-within:border-primary/40 focus-within:bg-card dark:border-border/50 dark:bg-muted/50",
+                      "flex items-center overflow-hidden rounded-xl border border-transparent bg-dashboard-surface dark:border-transparent dark:bg-dashboard-surface transition-colors focus-within:border-primary/40 focus-within:bg-card",
                       fieldErrors.slug &&
                         "border-destructive/65 bg-destructive/[0.04] focus-within:border-destructive",
                     )}
@@ -792,7 +792,7 @@ export function AgendaForm({ mode, initial }: AgendaFormProps) {
                           "flex cursor-pointer flex-col rounded-xl border px-4 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary",
                           isSelected
                             ? "border-primary/50 bg-primary/10 text-foreground"
-                            : "border-transparent bg-dashboard-surface text-muted-foreground hover:bg-muted hover:text-foreground dark:bg-muted/50",
+                            : "border-transparent bg-dashboard-surface dark:border-transparent dark:bg-dashboard-surface text-muted-foreground hover:bg-muted hover:text-foreground",
                         )}
                       >
                         <span className="text-[13.5px] font-semibold">
@@ -1040,7 +1040,7 @@ export function AgendaForm({ mode, initial }: AgendaFormProps) {
 
               <label
                 htmlFor="agenda-unggulan"
-                className="flex cursor-pointer items-start gap-3 rounded-xl bg-dashboard-surface p-3.5 transition-colors hover:bg-muted/70 dark:bg-muted/50"
+                className="flex cursor-pointer items-start gap-3 rounded-xl bg-dashboard-surface p-3.5 transition-colors hover:bg-muted/70"
               >
                 <input
                   id="agenda-unggulan"

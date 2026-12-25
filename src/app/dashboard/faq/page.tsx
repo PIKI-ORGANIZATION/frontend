@@ -27,7 +27,6 @@ import { FaqCardList } from "./components/FaqCardList";
 import { FaqEditorDialog } from "./components/FaqEditorDialog";
 import { FaqFilterBar } from "./components/FaqFilterBar";
 import { FaqPreviewDialog } from "./components/FaqPreviewDialog";
-import { FaqStatsBar } from "./components/FaqStatsBar";
 import { FaqRowHandlers, FaqRowPermissions } from "./components/faq-view.types";
 
 export default function FaqCMSPage() {
@@ -207,18 +206,8 @@ export default function FaqCMSPage() {
         </div>
       )}
 
-      {/* 2. Ringkasan Status Terpadu */}
-      <div>
-        <FaqStatsBar
-          stats={filters.stats}
-          activeStatus={filters.status}
-          onSelectStatus={filters.setStatus}
-          isLoading={isLoading}
-        />
-      </div>
-
-      {/* 3. Unified Surface Card: Filter Bar + Daftar FAQ */}
-      <div className="overflow-hidden rounded-2xl border border-black/[0.04] bg-card dark:border-border/60">
+      {/* 2. Unified Surface Card: Filter Bar + Daftar FAQ */}
+      <div className="overflow-hidden rounded-2xl border border-black/[0.04] bg-card dark:border-transparent">
         <FaqFilterBar
           search={filters.search}
           onSearchChange={filters.setSearch}

@@ -161,7 +161,7 @@ function AssignFormInner({
       <div className="flex items-center gap-3 rounded-xl bg-dashboard-surface/80 p-3.5 dark:bg-muted/40">
         <span
           aria-hidden="true"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-card text-xs font-semibold text-foreground/85 border border-black/[0.04] dark:border-border/50"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-card text-xs font-semibold text-foreground/85 border border-black/[0.04] dark:border-transparent"
         >
           {initials}
         </span>
@@ -190,7 +190,7 @@ function AssignFormInner({
           emptyMessage="Cabang tidak ditemukan"
           disabled={isLoadingCabang}
           icon={<Building2 className="h-4 w-4 text-muted-foreground" />}
-          triggerClassName="h-10 rounded-xl border-transparent bg-dashboard-surface px-3.5 text-[13.5px] hover:bg-muted/80 dark:border-border/50 dark:bg-muted/50"
+          triggerClassName="h-10 rounded-xl border-transparent bg-dashboard-surface dark:border-transparent dark:bg-dashboard-surface px-3.5 text-[13.5px] hover:bg-muted/80"
         />
       </div>
 

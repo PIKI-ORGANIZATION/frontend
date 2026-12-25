@@ -229,7 +229,7 @@ export function BidangProfesiDetailDrawer({
                 </span>
               </div>
             ) : (
-              <div className="divide-y divide-black/[0.04] rounded-xl border border-black/[0.05] bg-background dark:divide-border/50 dark:border-border/60">
+              <div className="divide-y divide-black/[0.04] rounded-xl border border-black/[0.05] bg-background dark:divide-border/50 dark:border-transparent">
                 {item.pekerjaanList.map((pek) => (
                   <div
                     key={pek.uuid}

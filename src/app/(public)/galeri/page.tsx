@@ -1,30 +1,38 @@
 "use client";
 
-import { useState, useMemo } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { Camera, RotateCcw } from "lucide-react";
+import { useMemo, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { Camera, RotateCcw, Search, X } from "lucide-react";
 import { toast } from "sonner";
-import { PageHeader } from "@/components/ui/page-header";
+import {
+  dashboardGhostButtonClass,
+  dashboardInputClass,
+} from "@/components/dashboard/ui/dashboard-primitives";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { PageHeader } from "@/components/ui/page-header";
+import { Skeleton } from "@/components/ui/skeleton";
+import { usePublicGaleri } from "@/features/galeri/hooks/useGaleri";
+import { getSafeImageSrc } from "@/features/galeri/types";
+import { useDebounce } from "@/hooks/useDebounce";
 import { cn } from "@/lib/utils";
 
-import type { MediaType, MediaItem } from "./types";
+import { GaleriCategoryFilter } from "./components/GaleriCategoryFilter";
+import { GaleriLightboxModal } from "./components/GaleriLightboxModal";
+import { GaleriMediaCard } from "./components/GaleriMediaCard";
+import { GaleriSpotlight } from "./components/GaleriSpotlight";
 import {
   CATEGORIES,
   MEDIA_FILTERS,
   SPOTLIGHT_HERO_IMAGES,
 } from "./data/galeriData";
-import { usePublicGaleri } from "@/features/galeri/hooks/useGaleri";
-import { getSafeImageSrc } from "@/features/galeri/types";
-import { GaleriSpotlight } from "./components/GaleriSpotlight";
-import { GaleriCategoryFilter } from "./components/GaleriCategoryFilter";
-import { GaleriMediaCard } from "./components/GaleriMediaCard";
-import { GaleriLightboxModal } from "./components/GaleriLightboxModal";
+import type { MediaItem, MediaType } from "./types";
 
 // Fallback default spotlight video resmi PIKI (apabila belum ada data yang diisi dari CMS)
 const DEFAULT_SPOTLIGHT_FALLBACK: MediaItem = {
   id: "spotlight-piki-default",
-  title: "Kongres Nasional DPP PIKI 2024: Membangun Bangsa Berintegritas & Cendekia",
+  title:
+    "Kongres Nasional DPP PIKI 2024: Membangun Bangsa Berintegritas & Cendekia",
   deskripsi:
     "Rekaman paripurna pembukaan Kongres Nasional DPP PIKI yang dihadiri perwakilan DPD dari 34 provinsi, merumuskan arah gerak kebangsaan dan kontribusi cendekiawan Kristen dalam menyongsong Indonesia Emas.",
   type: "VIDEO",
@@ -44,13 +52,16 @@ export default function GaleriPage() {
   const [selectedMediaType, setSelectedMediaType] = useState<MediaType>("ALL");
   const [selectedCategory, setSelectedCategory] =
     useState<string>("Semua Kegiatan");
+  const [search, setSearch] = useState("");
+  const debouncedSearch = useDebounce(search, 300);
   const [lightboxItem, setLightboxItem] = useState<MediaItem | null>(null);
   const [hasCopied, setHasCopied] = useState(false);
 
   // Only show PUBLISHED items on public page
-  const publishedItems = useMemo(() => {
-    return allItems.filter((i) => i.status === "PUBLISHED");
-  }, [allItems]);
+  const publishedItems = useMemo(
+    () => allItems.filter((i) => i.status === "PUBLISHED"),
+    [allItems],
+  );
 
   // Dynamic activity categories derived from published items + base categories
   const dynamicCategories = useMemo(() => {
@@ -67,8 +78,23 @@ export default function GaleriPage() {
     return Array.from(set);
   }, [publishedItems]);
 
-  // Filtered media items based on media type & searchable activity category
+  // Count per media type for pill tab kbd counters
+  const countByType = useMemo(() => {
+    const counts: Record<MediaType, number> = {
+      ALL: publishedItems.length,
+      PHOTO: 0,
+      VIDEO: 0,
+      INSTAGRAM: 0,
+    };
+    for (const item of publishedItems) {
+      counts[item.type] = (counts[item.type] ?? 0) + 1;
+    }
+    return counts;
+  }, [publishedItems]);
+
+  // Filtered media items based on media type, activity category, & search query
   const filteredItems = useMemo(() => {
+    const q = debouncedSearch.trim().toLowerCase();
     return publishedItems.filter((item) => {
       if (selectedMediaType !== "ALL" && item.type !== selectedMediaType) {
         return false;
@@ -79,13 +105,35 @@ export default function GaleriPage() {
       ) {
         return false;
       }
+      if (q) {
+        const haystack = [
+          item.title,
+          item.deskripsi,
+          item.lokasi,
+          item.kategoriKegiatan,
+        ]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase();
+        if (!haystack.includes(q)) return false;
+      }
       return true;
     });
-  }, [publishedItems, selectedMediaType, selectedCategory]);
+  }, [publishedItems, selectedMediaType, selectedCategory, debouncedSearch]);
+
+  const hasActiveFilters = Boolean(
+    selectedMediaType !== "ALL" ||
+    selectedCategory !== "Semua Kegiatan" ||
+    search.trim(),
+  );
+
+  const handleResetFilters = () => {
+    setSelectedMediaType("ALL");
+    setSelectedCategory("Semua Kegiatan");
+    setSearch("");
+  };
 
   const spotlightItem = useMemo(() => {
-    // Spotlight WAJIB berupa VIDEO yang diunggah dan di-set sebagai spotlight (featured) di CMS.
-    // Jika belum ada video di CMS yang di-set sebagai spotlight, tetap gunakan fallback video resmi PIKI.
     const featuredVideo = publishedItems.find(
       (item) => item.type === "VIDEO" && item.featured,
     );
@@ -117,7 +165,7 @@ export default function GaleriPage() {
     setLightboxItem(filteredItems[prevIndex]);
   };
 
-  const handleShare = (item: MediaItem, e?: React.MouseEvent) => {
+  const handleShare = (_item: MediaItem, e?: React.MouseEvent) => {
     e?.stopPropagation();
     if (typeof navigator !== "undefined" && navigator.clipboard) {
       navigator.clipboard.writeText(window.location.href);
@@ -128,21 +176,21 @@ export default function GaleriPage() {
   };
 
   return (
-    <main className="min-h-screen bg-background flex flex-col selection:bg-primary">
+    <main className="flex min-h-screen flex-col bg-background selection:bg-primary">
       {/* 1. Page Header Section */}
-      <section className="pt-28 pb-4 md:pt-36 md:pb-8 px-4 md:px-6 xl:px-0 max-w-7xl mx-auto w-full">
+      <section className="mx-auto w-full max-w-7xl px-5 pb-4 pt-32 md:px-10 md:pb-8 md:pt-40">
         <PageHeader
           align="center"
-          eyebrow={""}
+          eyebrow="Arsip Dokumentasi"
           title="Galeri & Dokumentasi"
           description="Jelajahi dokumentasi perjalanan, kegiatan, dan kontribusi PIKI dalam membangun bangsa serta melayani gereja. Setiap foto dan video mengabadikan langkah, kolaborasi, dan karya nyata organisasi."
         />
       </section>
 
       {/* 2. Spotlight Highlight Banner */}
-      {spotlightItem && (
-        <section className="w-full px-0 sm:px-4 md:px-8 mb-4">
-          <div className="w-full max-w-[1650px] mx-auto">
+      {spotlightItem ? (
+        <section className="mb-4 w-full px-0 sm:px-4 md:px-8">
+          <div className="mx-auto w-full max-w-[1650px]">
             <GaleriSpotlight
               item={spotlightItem}
               images={spotlightHeroImages}
@@ -152,107 +200,152 @@ export default function GaleriPage() {
             />
           </div>
         </section>
-      )}
+      ) : null}
 
       {/* 3. Main Content & Gallery Grid Section */}
-      <section className="pb-16 md:pb-24 px-4 md:px-6 xl:px-0 max-w-7xl mx-auto w-full">
-        {/* Filtering Toolbar: Segmented Media Format Tabs & Searchable Popover Dropdown */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8 pb-4 border-b border-border/60">
-          {/* Format Tabs Switcher */}
+      <section className="mx-auto w-full max-w-7xl px-5 pb-24 md:px-10 md:pb-32">
+        {/* Floating Pill Tabs (Tanpa Ikon) + Unified Toolbar (Search Kiri, Dropdown Kanan) */}
+        <div className="mb-8 space-y-4">
           <div
             role="tablist"
-            aria-label="Filter Tipe Media"
-            className="inline-flex items-center p-1 rounded-lg bg-muted/60 border border-border/80 overflow-x-auto max-w-full"
+            aria-label="Filter tipe media"
+            className="no-scrollbar inline-flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-full border border-black/[0.04] bg-card p-1.5 dark:border-transparent"
           >
             {MEDIA_FILTERS.map((filter) => {
               const isSelected = selectedMediaType === filter.value;
-              const IconComponent = filter.icon;
+              const count = countByType[filter.value] ?? 0;
               return (
                 <button
                   key={filter.value}
+                  type="button"
                   role="tab"
                   aria-selected={isSelected}
                   onClick={() => setSelectedMediaType(filter.value)}
                   className={cn(
-                    "flex items-center gap-2 px-3.5 py-1.5 rounded-md text-sm sm:text-md font-medium transition-all whitespace-nowrap cursor-pointer select-none",
+                    "inline-flex shrink-0 cursor-pointer select-none items-center gap-2 rounded-full px-4 py-2 text-[13.5px] font-medium transition-colors duration-150 whitespace-nowrap",
                     isSelected
-                      ? "bg-background text-foreground shadow-2xs font-semibold"
-                      : "text-muted-foreground hover:text-foreground hover:bg-background/40 font-normal",
+                      ? "bg-primary text-primary-foreground"
+                      : "text-muted-foreground hover:text-foreground",
                   )}
                 >
-                  <IconComponent className="w-3.5 h-3.5" />
                   <span>{filter.label}</span>
+                  <span
+                    className={cn(
+                      "inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 font-mono text-[11px] font-semibold tabular-nums transition-colors",
+                      isSelected
+                        ? "bg-primary-foreground/20 text-primary-foreground"
+                        : "bg-dashboard-surface text-muted-foreground",
+                    )}
+                  >
+                    {count}
+                  </span>
                 </button>
               );
             })}
           </div>
 
-          {/* Searchable Activity / Slug Dropdown & Meta counter */}
-          <div className="flex items-center gap-3 self-stretch md:self-auto justify-between md:justify-end">
-            <span className="text-sm text-muted-foreground font-mono hidden sm:inline-block">
-              {filteredItems.length} media
-            </span>
-            <GaleriCategoryFilter
-              categories={dynamicCategories}
-              selectedCategory={selectedCategory}
-              onSelectCategory={setSelectedCategory}
-            />
+          <div className="rounded-2xl border border-black/[0.04] bg-card p-4 dark:border-transparent">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <div className="relative flex-1">
+                <Search
+                  className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                  aria-hidden="true"
+                />
+                <Input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Cari judul dokumentasi, lokasi, atau deskripsi…"
+                  aria-label="Cari dokumentasi galeri"
+                  className={cn(dashboardInputClass, "pl-9.5 pr-9")}
+                />
+                {search ? (
+                  <button
+                    type="button"
+                    onClick={() => setSearch("")}
+                    aria-label="Hapus pencarian"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                  >
+                    <X className="size-3.5" />
+                  </button>
+                ) : null}
+              </div>
+
+              <div className="w-full sm:w-64">
+                <GaleriCategoryFilter
+                  categories={dynamicCategories}
+                  selectedCategory={selectedCategory}
+                  onSelectCategory={setSelectedCategory}
+                />
+              </div>
+
+              {hasActiveFilters ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={handleResetFilters}
+                  className={cn(
+                    dashboardGhostButtonClass,
+                    "shrink-0 gap-1.5 px-3.5",
+                  )}
+                >
+                  <RotateCcw className="size-3.5" aria-hidden="true" />
+                  <span>Reset</span>
+                </Button>
+              ) : null}
+            </div>
           </div>
         </div>
 
-        {/* 4. Multimedia Grid with Reference PopLayout Card Animations */}
+        {/* 4. Multimedia Grid */}
         <div className="min-h-[40vh]">
           {isLoading ? (
             <div
-              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8"
+              className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3"
               aria-label="Memuat galeri..."
               role="status"
             >
               {Array.from({ length: 6 }).map((_, idx) => (
                 <div
                   key={idx}
-                  className="rounded-2xl border border-border/50 bg-card overflow-hidden animate-pulse flex flex-col"
+                  className="flex flex-col overflow-hidden rounded-2xl border border-black/[0.04] bg-card dark:border-transparent"
                 >
-                  <div className="aspect-4/3 w-full bg-muted/60" />
-                  <div className="p-5 space-y-3 flex-1">
-                    <div className="h-4 bg-muted/60 rounded w-1/3" />
-                    <div className="h-5 bg-muted/80 rounded w-3/4" />
-                    <div className="h-3 bg-muted/50 rounded w-full" />
-                    <div className="flex gap-2 pt-2">
-                      <div className="h-3 bg-muted/40 rounded w-1/4" />
-                      <div className="h-3 bg-muted/40 rounded w-1/4" />
-                    </div>
+                  <Skeleton className="aspect-[4/3] w-full rounded-none" />
+                  <div className="flex-1 space-y-3 p-5">
+                    <Skeleton className="h-4 w-1/3" />
+                    <Skeleton className="h-5 w-3/4" />
+                    <Skeleton className="h-3.5 w-full" />
                   </div>
                 </div>
               ))}
             </div>
           ) : filteredItems.length === 0 ? (
-            <div className="py-20 text-center rounded-2xl border border-dashed border-border bg-card/50 flex flex-col items-center justify-center gap-3">
-              <Camera className="w-10 h-10 text-muted-foreground/40" />
-              <h4 className="text-base font-semibold text-foreground">
+            <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-black/[0.04] bg-card px-6 py-20 text-center dark:border-transparent">
+              <div className="flex size-12 items-center justify-center rounded-full bg-dashboard-surface text-muted-foreground">
+                <Camera className="size-5" aria-hidden="true" />
+              </div>
+              <h2 className="text-base font-semibold text-foreground">
                 Tidak ada dokumentasi ditemukan
-              </h4>
-              <p className="text-xs sm:text-sm text-muted-foreground max-w-sm">
-                Belum ada konten media untuk kombinasi filter format dan
-                kategori kegiatan yang dipilih.
+              </h2>
+              <p className="max-w-sm text-xs text-muted-foreground sm:text-sm">
+                Belum ada konten media untuk kombinasi filter format, kategori
+                kegiatan, atau kata kunci yang dipilih.
               </p>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  setSelectedMediaType("ALL");
-                  setSelectedCategory("Semua Kegiatan");
-                }}
-                className="mt-2 text-xs cursor-pointer gap-2"
-              >
-                <RotateCcw className="size-3.5" />
-                Reset Semua Filter
-              </Button>
+              {hasActiveFilters ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={handleResetFilters}
+                  className={cn(dashboardGhostButtonClass, "mt-2 gap-1.5")}
+                >
+                  <RotateCcw className="size-3.5" aria-hidden="true" />
+                  <span>Reset Filter</span>
+                </Button>
+              ) : null}
             </div>
           ) : (
             <motion.div
               layout
-              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8"
+              className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3"
               role="list"
               aria-label="Daftar Galeri Media"
             >
@@ -261,14 +354,15 @@ export default function GaleriPage() {
                   <motion.div
                     key={item.id}
                     layout
-                    initial={{ opacity: 0, scale: 0.8 }}
+                    initial={{ opacity: 0, scale: 0.94 }}
                     animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.8 }}
+                    exit={{ opacity: 0, scale: 0.94 }}
                     transition={{
-                      duration: 0.3,
-                      delay: Math.min(index * 0.03, 0.3),
+                      duration: 0.28,
+                      delay: Math.min(index * 0.03, 0.25),
                     }}
                     role="listitem"
+                    className="h-full"
                   >
                     <GaleriMediaCard item={item} onSelect={setLightboxItem} />
                   </motion.div>
@@ -279,7 +373,7 @@ export default function GaleriPage() {
         </div>
       </section>
 
-      {/* 6. Immersive Fullscreen Lightbox Modal (Photos & Lazy YouTube Player) */}
+      {/* 5. Immersive Fullscreen Lightbox Modal */}
       <GaleriLightboxModal
         item={lightboxItem}
         onClose={() => setLightboxItem(null)}

@@ -81,7 +81,7 @@ export function StepPublikasiWilayah({
                   "flex cursor-pointer items-center justify-between rounded-xl border p-3.5 text-left transition-colors",
                   state.penempatan.includes("GALERI")
                     ? "border-primary/50 bg-primary/10 font-medium text-primary"
-                    : "border-transparent bg-dashboard-surface text-muted-foreground hover:bg-muted dark:bg-muted/50",
+                    : "border-transparent bg-dashboard-surface dark:border-transparent dark:bg-dashboard-surface text-muted-foreground hover:bg-muted",
                 )}
               >
                 <span className="flex items-center gap-2 text-[13px]">
@@ -106,7 +106,7 @@ export function StepPublikasiWilayah({
                   "flex cursor-pointer items-center justify-between rounded-xl border p-3.5 text-left transition-colors",
                   state.penempatan.includes("BERANDA")
                     ? "border-primary/50 bg-primary/10 font-medium text-primary"
-                    : "border-transparent bg-dashboard-surface text-muted-foreground hover:bg-muted dark:bg-muted/50",
+                    : "border-transparent bg-dashboard-surface dark:border-transparent dark:bg-dashboard-surface text-muted-foreground hover:bg-muted",
                 )}
               >
                 <span className="flex items-center gap-2 text-[13px]">
@@ -172,7 +172,7 @@ export function StepPublikasiWilayah({
                   "flex cursor-pointer flex-col rounded-xl border px-3.5 py-2.5 text-left transition-colors",
                   isSelected
                     ? opt.activeClass
-                    : "border-transparent bg-dashboard-surface text-muted-foreground hover:bg-muted dark:bg-muted/50",
+                    : "border-transparent bg-dashboard-surface dark:border-transparent dark:bg-dashboard-surface text-muted-foreground hover:bg-muted",
                 )}
               >
                 <span className="text-[13px] font-semibold">{opt.label}</span>
@@ -186,7 +186,7 @@ export function StepPublikasiWilayah({
       <label
         htmlFor="featured-toggle"
         className={cn(
-          "flex items-center justify-between gap-3 rounded-xl bg-dashboard-surface p-4 transition-opacity dark:bg-muted/50",
+          "flex items-center justify-between gap-3 rounded-xl bg-dashboard-surface p-4 transition-opacity",
           state.type !== "VIDEO" || state.status === "ARCHIVED"
             ? "cursor-not-allowed opacity-60"
             : "cursor-pointer hover:bg-muted/70",

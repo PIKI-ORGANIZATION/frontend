@@ -1,10 +1,10 @@
 "use client";
 
 import * as React from "react";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { Separator as SeparatorPrimitive } from "@base-ui/react/separator";
-import { ArrowRight, Mail, Phone, Headphones } from "lucide-react";
+import { AlertCircle, ArrowRight, Headphones, Loader2, Mail, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   GlobeWireframe,
@@ -107,10 +107,34 @@ export interface ContactWithGlobeProps {
 }
 
 const INPUT_CLASS =
-  "w-full bg-muted/40 border border-border rounded-md px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/70 outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-all duration-200";
+  "w-full rounded-xl border border-transparent bg-dashboard-surface px-3.5 py-2.5 text-[13.5px] text-foreground placeholder:text-muted-foreground/75 outline-none transition-colors focus:border-primary/40 focus:bg-card aria-[invalid=true]:border-destructive/60 dark:border-transparent dark:bg-dashboard-surface dark:focus:border-primary/50 dark:focus:bg-card";
+
+type ContactFieldKey = "fullName" | "email" | "message";
+type ContactFieldErrors = Partial<Record<ContactFieldKey, string>>;
+
+function validateContactField(
+  key: ContactFieldKey,
+  rawValue: string,
+): string | undefined {
+  const val = rawValue.trim();
+  if (key === "fullName") {
+    if (!val) return "Nama lengkap wajib diisi.";
+    if (val.length < 2) return "Nama lengkap minimal 2 karakter.";
+  }
+  if (key === "email") {
+    if (!val) return "Alamat email wajib diisi.";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) {
+      return "Format alamat email belum valid.";
+    }
+  }
+  if (key === "message") {
+    if (!val) return "Pesan wajib diisi.";
+    if (val.length < 10) return "Tuliskan pesan minimal 10 karakter.";
+  }
+  return undefined;
+}
 
 export default function ContactWithGlobe({
-  badge = "Contact",
   title = "Contact us",
   description = "We are always looking for ways to improve our products and services. Contact us and let us know how we can help you.",
   infoTitle = "Get in touch",
@@ -138,36 +162,101 @@ export default function ContactWithGlobe({
     email: "",
     message: "",
   });
+  const [errors, setErrors] = useState<ContactFieldErrors>({});
+  const [touched, setTouched] = useState<Partial<Record<ContactFieldKey, boolean>>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const nameRef = useRef<HTMLInputElement>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const messageRef = useRef<HTMLTextAreaElement>(null);
+
+  const handleFieldChange = (
+    key: keyof ContactFormValues,
+    nextVal: string,
+  ) => {
+    setValues((prev) => ({ ...prev, [key]: nextVal }));
+    if (
+      (key === "fullName" || key === "email" || key === "message") &&
+      errors[key]
+    ) {
+      const nextErr = validateContactField(key, nextVal);
+      if (!nextErr) {
+        setErrors((prev) => {
+          const copy = { ...prev };
+          delete copy[key];
+          return copy;
+        });
+      }
+    }
+  };
+
+  const handleFieldBlur = (key: ContactFieldKey) => {
+    setTouched((prev) => ({ ...prev, [key]: true }));
+    const err = validateContactField(key, values[key]);
+    setErrors((prev) => {
+      const copy = { ...prev };
+      if (err) copy[key] = err;
+      else delete copy[key];
+      return copy;
+    });
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const nextErrors: ContactFieldErrors = {};
+    const keys: ContactFieldKey[] = ["fullName", "email", "message"];
+    for (const k of keys) {
+      const err = validateContactField(k, values[k]);
+      if (err) nextErrors[k] = err;
+    }
+    setTouched({ fullName: true, email: true, message: true });
+    setErrors(nextErrors);
+
+    if (nextErrors.fullName) {
+      nameRef.current?.focus();
+      return;
+    }
+    if (nextErrors.email) {
+      emailRef.current?.focus();
+      return;
+    }
+    if (nextErrors.message) {
+      messageRef.current?.focus();
+      return;
+    }
+
     if (!onSubmitMessage) return;
     setIsSubmitting(true);
     try {
       await onSubmitMessage(values);
       setValues({ fullName: "", organization: "", email: "", message: "" });
+      setErrors({});
+      setTouched({});
     } finally {
       setIsSubmitting(false);
     }
   };
 
+  const nameError = touched.fullName ? errors.fullName : undefined;
+  const emailError = touched.email ? errors.email : undefined;
+  const messageError = touched.message ? errors.message : undefined;
+
   return (
     <section
       className={cn(
-        "relative w-full bg-background overflow-hidden py-20 md:py-28 border-t border-border/60",
+        "relative w-full overflow-hidden border-t border-border/40 bg-background py-20 md:py-28",
         className,
       )}
     >
-      <div className="relative mx-auto px-4 sm:px-6 lg:px-12">
+      <div className="relative mx-auto max-w-7xl px-5 md:px-10">
         {/* Header */}
-        <div className="flex flex-col items-center text-center gap-4 mb-12 md:mb-16">
+        <div className="mb-12 flex flex-col items-center gap-4 text-center md:mb-16">
           <motion.h2
             initial={{ opacity: 0, y: 14 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.8, delay: 0.12, ease: smoothEase }}
-            className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight text-foreground"
+            className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl md:text-5xl lg:text-6xl"
           >
             {title}
           </motion.h2>
@@ -177,14 +266,14 @@ export default function ContactWithGlobe({
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.8, delay: 0.24, ease: smoothEase }}
-            className="text-sm sm:text-base text-muted-foreground max-w-lg leading-relaxed"
+            className="max-w-lg text-sm leading-relaxed text-muted-foreground sm:text-base"
           >
             {description}
           </motion.p>
         </div>
 
         {/* 2-Column Content */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-12 max-w-5xl mx-auto items-start">
+        <div className="mx-auto grid max-w-5xl grid-cols-1 items-start gap-10 lg:grid-cols-2 lg:gap-12">
           {/* Left: Info + Interactive Wireframe Globe */}
           <motion.div
             initial={{ opacity: 0, y: 24 }}
@@ -197,7 +286,7 @@ export default function ContactWithGlobe({
               <h3 className="text-xl font-semibold text-foreground">
                 {infoTitle}
               </h3>
-              <p className="text-sm text-muted-foreground leading-relaxed max-w-sm">
+              <p className="max-w-sm text-sm leading-relaxed text-muted-foreground">
                 {infoDescription}
               </p>
             </div>
@@ -207,16 +296,16 @@ export default function ContactWithGlobe({
                 const Icon = item.icon;
                 const inner = (
                   <>
-                    <div className="w-9 h-9 rounded-lg bg-muted/70 border border-border group-hover:border-primary/40 group-hover:bg-primary/10 flex items-center justify-center shrink-0 transition-all duration-200">
-                      <Icon className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors duration-200" />
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-black/[0.04] bg-card transition-colors duration-200 group-hover:bg-primary/10 dark:border-transparent">
+                      <Icon className="h-4 w-4 text-muted-foreground transition-colors duration-200 group-hover:text-primary" />
                     </div>
-                    <div className="flex flex-col min-w-0">
+                    <div className="flex min-w-0 flex-col">
                       {item.subLabel && (
-                        <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground/80">
+                        <span className="text-xs font-medium text-muted-foreground">
                           {item.subLabel}
                         </span>
                       )}
-                      <span className="text-sm text-muted-foreground group-hover:text-foreground transition-colors duration-200 leading-snug">
+                      <span className="text-sm leading-snug text-foreground/85 transition-colors duration-200 group-hover:text-primary">
                         {item.label}
                       </span>
                     </div>
@@ -240,12 +329,12 @@ export default function ContactWithGlobe({
                         href={item.href}
                         target={item.external ? "_blank" : undefined}
                         rel={item.external ? "noopener noreferrer" : undefined}
-                        className="group flex items-start gap-3 w-fit"
+                        className="group flex w-fit items-start gap-3"
                       >
                         {inner}
                       </a>
                     ) : (
-                      <div className="group flex items-start gap-3 w-fit">
+                      <div className="group flex w-fit items-start gap-3">
                         {inner}
                       </div>
                     )}
@@ -255,9 +344,9 @@ export default function ContactWithGlobe({
             </div>
 
             {/* Cropped Rotating Globe */}
-            <div className="relative overflow-hidden h-56 mt-2">
+            <div className="relative mt-2 h-56 overflow-hidden">
               <GlobeWireframe
-                className="w-full aspect-square max-w-full absolute top-0 left-0 text-foreground/70"
+                className="absolute left-0 top-0 aspect-square w-full max-w-full text-foreground/70"
                 variant="wireframesolid"
                 autoRotate
                 autoRotateSpeed={0.45}
@@ -271,15 +360,17 @@ export default function ContactWithGlobe({
 
           {/* Right: Contact Form Card */}
           <motion.form
+            noValidate
+            aria-busy={isSubmitting}
             onSubmit={handleSubmit}
             initial={{ opacity: 0, y: 24 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.9, delay: 0.25, ease: smoothEase }}
-            className="rounded-2xl border border-border bg-card p-6 sm:p-8 flex flex-col gap-5 shadow-sm"
+            className="flex flex-col gap-5 rounded-2xl border border-black/[0.04] bg-card p-6 sm:p-8 dark:border-transparent"
           >
             <div>
-              <h3 className="text-lg font-semibold text-card-foreground mb-0.5">
+              <h3 className="mb-0.5 text-lg font-semibold tracking-tight text-card-foreground">
                 {formTitle}
               </h3>
               <p className="text-sm text-muted-foreground">{formDescription}</p>
@@ -287,94 +378,142 @@ export default function ContactWithGlobe({
 
             <FormDots />
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="flex flex-col gap-2">
-                <label
-                  htmlFor={`${formId}-name`}
-                  className="text-xs font-semibold tracking-widest uppercase text-muted-foreground"
-                >
-                  {nameLabel}
-                </label>
-                <input
-                  id={`${formId}-name`}
-                  type="text"
-                  required
-                  value={values.fullName}
-                  onChange={(e) =>
-                    setValues((p) => ({ ...p, fullName: e.target.value }))
-                  }
-                  placeholder={namePlaceholder}
-                  className={INPUT_CLASS}
-                />
+            <fieldset disabled={isSubmitting} className="flex flex-col gap-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="flex flex-col gap-1.5">
+                  <label
+                    htmlFor={`${formId}-name`}
+                    className="text-[13px] font-medium text-foreground"
+                  >
+                    {nameLabel} <span className="text-destructive">*</span>
+                  </label>
+                  <input
+                    ref={nameRef}
+                    id={`${formId}-name`}
+                    type="text"
+                    value={values.fullName}
+                    onChange={(e) =>
+                      handleFieldChange("fullName", e.target.value)
+                    }
+                    onBlur={() => handleFieldBlur("fullName")}
+                    aria-invalid={Boolean(nameError)}
+                    aria-describedby={
+                      nameError ? `${formId}-name-error` : undefined
+                    }
+                    placeholder={namePlaceholder}
+                    className={cn(INPUT_CLASS, "h-10")}
+                  />
+                  {nameError ? (
+                    <p
+                      id={`${formId}-name-error`}
+                      className="inline-flex items-center gap-1.5 text-xs text-destructive"
+                    >
+                      <AlertCircle className="size-3.5 shrink-0" aria-hidden="true" />
+                      <span>{nameError}</span>
+                    </p>
+                  ) : null}
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label
+                    htmlFor={`${formId}-org`}
+                    className="text-[13px] font-medium text-foreground"
+                  >
+                    {organizationLabel}
+                  </label>
+                  <input
+                    id={`${formId}-org`}
+                    type="text"
+                    value={values.organization}
+                    onChange={(e) =>
+                      handleFieldChange("organization", e.target.value)
+                    }
+                    placeholder={organizationPlaceholder}
+                    className={cn(INPUT_CLASS, "h-10")}
+                  />
+                </div>
               </div>
 
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-col gap-1.5">
                 <label
-                  htmlFor={`${formId}-org`}
-                  className="text-xs font-semibold tracking-widest uppercase text-muted-foreground"
+                  htmlFor={`${formId}-email`}
+                  className="text-[13px] font-medium text-foreground"
                 >
-                  {organizationLabel}
+                  {emailLabel} <span className="text-destructive">*</span>
                 </label>
                 <input
-                  id={`${formId}-org`}
-                  type="text"
-                  value={values.organization}
-                  onChange={(e) =>
-                    setValues((p) => ({ ...p, organization: e.target.value }))
+                  ref={emailRef}
+                  id={`${formId}-email`}
+                  type="email"
+                  autoCorrect="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  value={values.email}
+                  onChange={(e) => handleFieldChange("email", e.target.value)}
+                  onBlur={() => handleFieldBlur("email")}
+                  aria-invalid={Boolean(emailError)}
+                  aria-describedby={
+                    emailError ? `${formId}-email-error` : undefined
                   }
-                  placeholder={organizationPlaceholder}
-                  className={INPUT_CLASS}
+                  placeholder={emailPlaceholder}
+                  className={cn(INPUT_CLASS, "h-10")}
                 />
+                {emailError ? (
+                  <p
+                    id={`${formId}-email-error`}
+                    className="inline-flex items-center gap-1.5 text-xs text-destructive"
+                  >
+                    <AlertCircle className="size-3.5 shrink-0" aria-hidden="true" />
+                    <span>{emailError}</span>
+                  </p>
+                ) : null}
               </div>
-            </div>
 
-            <div className="flex flex-col gap-2">
-              <label
-                htmlFor={`${formId}-email`}
-                className="text-xs font-semibold tracking-widest uppercase text-muted-foreground"
-              >
-                {emailLabel}
-              </label>
-              <input
-                id={`${formId}-email`}
-                type="email"
-                required
-                value={values.email}
-                onChange={(e) =>
-                  setValues((p) => ({ ...p, email: e.target.value }))
-                }
-                placeholder={emailPlaceholder}
-                className={INPUT_CLASS}
-              />
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <label
-                htmlFor={`${formId}-msg`}
-                className="text-xs font-semibold tracking-widest uppercase text-muted-foreground"
-              >
-                {messageLabel}
-              </label>
-              <textarea
-                id={`${formId}-msg`}
-                required
-                rows={4}
-                value={values.message}
-                onChange={(e) =>
-                  setValues((p) => ({ ...p, message: e.target.value }))
-                }
-                placeholder={messagePlaceholder}
-                className={cn(INPUT_CLASS, "py-3 resize-none")}
-              />
-            </div>
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor={`${formId}-msg`}
+                  className="text-[13px] font-medium text-foreground"
+                >
+                  {messageLabel} <span className="text-destructive">*</span>
+                </label>
+                <textarea
+                  ref={messageRef}
+                  id={`${formId}-msg`}
+                  rows={4}
+                  value={values.message}
+                  onChange={(e) => handleFieldChange("message", e.target.value)}
+                  onBlur={() => handleFieldBlur("message")}
+                  aria-invalid={Boolean(messageError)}
+                  aria-describedby={
+                    messageError ? `${formId}-msg-error` : undefined
+                  }
+                  placeholder={messagePlaceholder}
+                  className={cn(INPUT_CLASS, "resize-none py-3")}
+                />
+                {messageError ? (
+                  <p
+                    id={`${formId}-msg-error`}
+                    className="inline-flex items-center gap-1.5 text-xs text-destructive"
+                  >
+                    <AlertCircle className="size-3.5 shrink-0" aria-hidden="true" />
+                    <span>{messageError}</span>
+                  </p>
+                ) : null}
+              </div>
+            </fieldset>
 
             <Button
               type="submit"
               disabled={isSubmitting}
-              className="w-fit h-11 px-4 font-semibold text-sm group cursor-pointer"
+              className="group h-10 w-fit cursor-pointer gap-2 rounded-full bg-primary px-6 text-[13.5px] font-medium text-primary-foreground hover:bg-primary/90"
             >
+              {isSubmitting ? (
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              ) : null}
               <span>{isSubmitting ? "Mengirim..." : submitLabel}</span>
-              <ArrowRight className="w-4 h-4 ml-1.5 transition-transform duration-200 group-hover:translate-x-1" />
+              {!isSubmitting ? (
+                <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+              ) : null}
             </Button>
           </motion.form>
         </div>

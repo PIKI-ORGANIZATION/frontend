@@ -1,8 +1,13 @@
 import Cookies from "js-cookie";
 import { notifyAuthChange } from "@/hooks/useCurrentUser";
+import { decodeToken } from "@/lib/utils";
 
 const API_BASE =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000/api/v1";
+
+const ACCESS_TOKEN_COOKIE = "token";
+const SESSION_HINT_COOKIE = "piki_session";
+const PROACTIVE_REFRESH_BUFFER_MS = 90_000; // Perbarui otomatis bila sisa <= 90 detik
 
 export class ApiError extends Error {
   status: number;
@@ -17,63 +22,220 @@ export class ApiError extends Error {
 }
 
 export interface ApiFetchOptions extends RequestInit {
-  /** Jika true, header Authorization tidak disisipkan (untuk endpoint/halaman publik) */
+  /** Jika true, header Authorization & silent refresh tidak digunakan (untuk endpoint publik) */
   skipAuth?: boolean;
 }
 
+function getCookieBaseOptions() {
+  return {
+    sameSite: "lax" as const,
+    secure: process.env.NODE_ENV === "production",
+  };
+}
+
 /**
- * Client fetch terpusat untuk komunikasi dengan backend API PIKI.
- * - Otomatis menyisipkan header Authorization: Bearer <token> (kecuali skipAuth: true).
- * - Mendukung FormData (Content-Type dibiarkan otomatis browser).
- * - Menangani 401 Unauthorized secara global: hapus cookie & redirect ke /login?expired=true.
- * - Menangani 403 Forbidden dengan pesan izin akses.
+ * Menyimpan accessToken jangka pendek dan penanda sesi (non-sensitif) untuk
+ * koordinasi dengan Next.js middleware dan silent refresh.
  */
-export async function apiFetch<T>(
+export function setSessionCookies(
+  accessToken: string,
+  remember?: boolean,
+): void {
+  const base = getCookieBaseOptions();
+  const prevHint = Cookies.get(SESSION_HINT_COOKIE);
+  const isRemember =
+    remember !== undefined ? remember : prevHint === "30";
+  const hintDays = isRemember ? 30 : 7;
+
+  Cookies.set(ACCESS_TOKEN_COOKIE, accessToken, {
+    ...base,
+    expires: 1,
+  });
+  Cookies.set(SESSION_HINT_COOKIE, isRemember ? "30" : "1", {
+    ...base,
+    expires: hintDays,
+  });
+  notifyAuthChange();
+}
+
+export function clearSessionCookies(): void {
+  Cookies.remove(ACCESS_TOKEN_COOKIE);
+  Cookies.remove(SESSION_HINT_COOKIE);
+  notifyAuthChange();
+}
+
+export function hasRefreshableSession(): boolean {
+  return Boolean(Cookies.get(SESSION_HINT_COOKIE));
+}
+
+function isTokenExpiringSoon(token: string, bufferMs = 0): boolean {
+  const payload = decodeToken(token);
+  if (!payload?.exp) return true;
+  return Date.now() >= payload.exp * 1000 - bufferMs;
+}
+
+function redirectToExpiredLogin(): void {
+  if (typeof window !== "undefined") {
+    if (!window.location.pathname.startsWith("/login")) {
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      window.location.href = "/login?expired=true";
+    }
+  }
+}
+
+// Single-flight promise agar banyak request 401 paralel hanya mengirim 1 POST /auth/refresh
+let inflightRefresh: Promise<string | null> | null = null;
+
+/**
+ * Menukar HttpOnly refresh token cookie (`piki_rt`) di server dengan accessToken baru.
+ * Aman terhadap pemanggilan paralel (single-flight queue).
+ */
+export async function refreshAccessToken(): Promise<string | null> {
+  if (inflightRefresh) {
+    return inflightRefresh;
+  }
+
+  inflightRefresh = (async () => {
+    try {
+      const res = await fetch(`${API_BASE}/auth/refresh`, {
+        method: "POST",
+        credentials: "include",
+      });
+
+      if (res.status === 401 || res.status === 403) {
+        clearSessionCookies();
+        return null;
+      }
+
+      if (!res.ok) {
+        return null;
+      }
+
+      const data = (await res.json().catch(() => null)) as {
+        accessToken?: string;
+      } | null;
+
+      if (!data?.accessToken) {
+        clearSessionCookies();
+        return null;
+      }
+
+      setSessionCookies(data.accessToken);
+      return data.accessToken;
+    } catch {
+      // Kegagalan jaringan sementara: jangan langsung menghapus cookie sesi
+      return null;
+    } finally {
+      inflightRefresh = null;
+    }
+  })();
+
+  return inflightRefresh;
+}
+
+/**
+ * Memastikan accessToken tersedia dan belum hampir kedaluwarsa.
+ * Cocok dipanggil proaktif (misalnya sebelum upload XHR CKEditor atau saat tab kembali aktif).
+ */
+export async function ensureFreshAccessToken(): Promise<string | null> {
+  const current = Cookies.get(ACCESS_TOKEN_COOKIE);
+
+  if (current && !isTokenExpiringSoon(current, PROACTIVE_REFRESH_BUFFER_MS)) {
+    return current;
+  }
+
+  if (!current && !hasRefreshableSession()) {
+    return null;
+  }
+
+  const refreshed = await refreshAccessToken();
+  if (refreshed) return refreshed;
+
+  // Bila token saat ini belum benar-benar expired (misal hanya gagal jaringan saat proaktif), tetap gunakan
+  if (current && !isTokenExpiringSoon(current, 0)) {
+    return current;
+  }
+
+  return null;
+}
+
+/**
+ * Wrapper fetch terautentikasi tingkat rendah yang mengembalikan raw `Response`.
+ * Cocok untuk unduhan biner/PDF (`res.blob()`) sekaligus tetap menikmati silent refresh otomatis.
+ */
+export async function authorizedFetch(
   endpoint: string,
   options: ApiFetchOptions = {},
-): Promise<T> {
+): Promise<Response> {
   const { skipAuth = false, ...fetchOptions } = options;
-  const token = skipAuth ? undefined : Cookies.get("token");
-
-  const headers = new Headers(fetchOptions.headers || {});
-
-  // Jangan set Content-Type jika body adalah FormData (biarkan browser set boundary)
-  if (!headers.has("Content-Type") && !(fetchOptions.body instanceof FormData)) {
-    headers.set("Content-Type", "application/json");
-  }
-
-  if (token && !headers.has("Authorization")) {
-    headers.set("Authorization", `Bearer ${token}`);
-  }
-
   const cleanEndpoint = endpoint.startsWith("/") ? endpoint : `/${endpoint}`;
   const url = endpoint.startsWith("http")
     ? endpoint
     : `${API_BASE}${cleanEndpoint}`;
 
-  const res = await fetch(url, {
+  const buildHeaders = (token?: string | null) => {
+    const headers = new Headers(fetchOptions.headers || {});
+    if (
+      !headers.has("Content-Type") &&
+      !(fetchOptions.body instanceof FormData)
+    ) {
+      headers.set("Content-Type", "application/json");
+    }
+    if (token) {
+      headers.set("Authorization", `Bearer ${token}`);
+    }
+    return headers;
+  };
+
+  let token: string | null = null;
+  if (!skipAuth) {
+    token = await ensureFreshAccessToken();
+  }
+
+  let res = await fetch(url, {
     ...fetchOptions,
-    headers,
+    credentials: skipAuth ? fetchOptions.credentials : "include",
+    headers: buildHeaders(token),
   });
 
-  // 1. Tangani 401 Unauthorized (Token expired atau tidak valid)
-  if (res.status === 401) {
-    Cookies.remove("token");
-    notifyAuthChange();
-    if (typeof window !== "undefined") {
-      // Cegah infinite redirect loop jika sudah di halaman login
-      if (!window.location.pathname.startsWith("/login")) {
-        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-        window.location.href = "/login?expired=true";
-      }
+  // Jika 401 pada endpoint terautentikasi, coba silent refresh 1 kali lalu ulangi request
+  if (res.status === 401 && !skipAuth) {
+    const refreshedToken = await refreshAccessToken();
+    if (refreshedToken) {
+      res = await fetch(url, {
+        ...fetchOptions,
+        credentials: "include",
+        headers: buildHeaders(refreshedToken),
+      });
     }
+  }
+
+  // Jika tetap 401 setelah upaya refresh, cabut sesi lokal & arahkan ke /login?expired=true
+  if (res.status === 401 && !skipAuth) {
+    clearSessionCookies();
+    redirectToExpiredLogin();
     throw new ApiError(
       "Sesi Anda telah kedaluwarsa. Silakan masuk kembali.",
       401,
     );
   }
 
-  // 2. Tangani 403 Forbidden (Tidak memiliki hak akses / permission)
+  return res;
+}
+
+/**
+ * Client fetch terpusat untuk komunikasi JSON dengan backend API PIKI.
+ * - Otomatis menyisipkan Authorization: Bearer <token> + credentials: "include".
+ * - Melakukan silent refresh otomatis saat token mendekati expired atau menerima 401.
+ * - Mendukung FormData (Content-Type dibiarkan otomatis oleh browser).
+ * - Menangani 403 Forbidden dan error payload backend secara konsisten.
+ */
+export async function apiFetch<T>(
+  endpoint: string,
+  options: ApiFetchOptions = {},
+): Promise<T> {
+  const res = await authorizedFetch(endpoint, options);
+
   if (res.status === 403) {
     const forbiddenData = await res.json().catch(() => null);
     const forbiddenMsg =
@@ -82,13 +244,15 @@ export async function apiFetch<T>(
     throw new ApiError(forbiddenMsg, 403, forbiddenData);
   }
 
-  // 3. Parse JSON response jika ada
   const data = await res.json().catch(() => null);
 
   if (!res.ok) {
     const errorMsg =
       data?.message ||
-      (typeof data === "string" ? data : `Terjadi kesalahan (Kode: ${res.status})`);
+      data?.error ||
+      (typeof data === "string"
+        ? data
+        : `Terjadi kesalahan (Kode: ${res.status})`);
     throw new ApiError(errorMsg, res.status, data);
   }
 
@@ -96,25 +260,40 @@ export async function apiFetch<T>(
 }
 
 /**
- * Mengakhiri sesi login pengguna secara aman:
- * 1. Memanggil POST /api/v1/auth/logout untuk mem-blacklist token JWT di Redis server.
- * 2. Selalu menghapus cookie `token` di browser pada blok `finally`.
+ * Mengakhiri sesi login perangkat saat ini secara aman:
+ * 1. Memanggil POST /api/v1/auth/logout untuk mencabut RefreshToken di DB,
+ *    menghapus cookie HttpOnly `piki_rt`, dan mem-blacklist accessToken di Redis.
+ * 2. Selalu menghapus cookie lokal pada blok `finally`.
  */
 export async function logoutSession(): Promise<void> {
-  const token = Cookies.get("token");
+  const token = Cookies.get(ACCESS_TOKEN_COOKIE);
   try {
-    if (token) {
-      await fetch(`${API_BASE}/auth/logout`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-    }
+    await fetch(`${API_BASE}/auth/logout`, {
+      method: "POST",
+      credentials: "include",
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    });
   } catch {
     // Abaikan kegagalan jaringan saat logout agar pencabutan sesi lokal tetap berjalan
   } finally {
-    Cookies.remove("token");
-    notifyAuthChange();
+    clearSessionCookies();
+  }
+}
+
+/**
+ * Mengakhiri seluruh sesi login di semua perangkat secara bersamaan:
+ * - Memanggil POST /api/v1/auth/logout-all (menaikkan tokenVersion + mencabut semua RefreshToken).
+ * - Menghapus cookie lokal pada blok `finally`.
+ */
+export async function logoutAllSessions(): Promise<void> {
+  try {
+    const token = await ensureFreshAccessToken();
+    await fetch(`${API_BASE}/auth/logout-all`, {
+      method: "POST",
+      credentials: "include",
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    });
+  } finally {
+    clearSessionCookies();
   }
 }

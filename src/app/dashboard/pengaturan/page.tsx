@@ -1,42 +1,160 @@
 "use client";
 
+import { useState } from "react";
+import { RotateCcw } from "lucide-react";
 import {
-  Building2,
-  KeyRound,
-  Loader2,
-  Mail,
-  ShieldCheck,
-  User,
-} from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+  DashboardPageHeader,
+  DashboardPageShell,
+  DashboardSurfaceCard,
+  DashboardTabsList,
+  DashboardTabsTrigger,
+  dashboardGhostButtonClass,
+} from "@/components/dashboard/ui/dashboard-primitives";
+import { StatusDotPill } from "@/components/dashboard/ui/dashboard-sheet";
+import { PasswordForm } from "@/components/portal/pengaturan/PasswordForm";
+import { PhotoUploadCard } from "@/components/portal/pengaturan/PhotoUploadCard";
+import { ProfileForm } from "@/components/portal/pengaturan/ProfileForm";
+import { Button } from "@/components/ui/button";
+import { FormAlert } from "@/components/ui/form-alert";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  SkeletonGroup,
+  shimmerDelay,
+} from "@/components/ui/skeleton-presets";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { useGetProfile } from "@/hooks/api/useProfile";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { isSuperAdmin } from "@/lib/rbac";
-import { ProfileForm } from "@/components/portal/pengaturan/ProfileForm";
-import { PasswordForm } from "@/components/portal/pengaturan/PasswordForm";
-import { PhotoUploadCard } from "@/components/portal/pengaturan/PhotoUploadCard";
+import { cn } from "@/lib/utils";
+
+type StatusTone = NonNullable<
+  React.ComponentProps<typeof StatusDotPill>["tone"]
+>;
+
+function formatRoleLabel(role: string): string {
+  const map: Record<string, string> = {
+    SUPER_ADMIN: "Super Admin (DPP)",
+    ADMIN_DPP: "Admin DPP",
+    ADMIN_DPD: "Admin DPD",
+    ADMIN_DPC: "Admin DPC",
+    ADMIN_CABANG: "Admin Wilayah / Cabang",
+    EDITOR: "Editor Publikasi",
+    ANGGOTA: "Anggota",
+    MEMBER: "Anggota",
+  };
+  if (map[role]) return map[role];
+  return role
+    .toLowerCase()
+    .split("_")
+    .map((part) => (part ? part[0].toUpperCase() + part.slice(1) : ""))
+    .join(" ");
+}
+
+function resolveAccountStatus(status?: string | null): {
+  label: string;
+  tone: StatusTone;
+} {
+  switch (status) {
+    case "ACTIVE":
+      return { label: "Aktif", tone: "positive" };
+    case "PENDING":
+      return { label: "Menunggu", tone: "warning" };
+    case "SUSPENDED":
+    case "INACTIVE":
+      return { label: "Nonaktif", tone: "danger" };
+    default:
+      return { label: status || "Tidak Diketahui", tone: "neutral" };
+  }
+}
+
+function PengaturanSkeleton() {
+  return (
+    <DashboardPageShell>
+      <SkeletonGroup label="Memuat pengaturan akun..." className="space-y-6">
+        <div className="space-y-2">
+          <Skeleton className="h-8 w-56" />
+          <Skeleton className="h-4 w-96 max-w-full" style={shimmerDelay(1)} />
+        </div>
+
+        <div className="grid grid-cols-1 gap-5 rounded-2xl border border-black/[0.04] bg-card p-6 dark:border-transparent sm:grid-cols-3">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="space-y-2">
+              <Skeleton className="h-3.5 w-24" style={shimmerDelay(i)} />
+              <Skeleton className="h-5 w-40" style={shimmerDelay(i + 1)} />
+              <Skeleton className="h-3.5 w-32" style={shimmerDelay(i + 2)} />
+            </div>
+          ))}
+        </div>
+
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div className="rounded-2xl border border-black/[0.04] bg-card p-6 dark:border-transparent lg:col-span-4">
+            <div className="flex flex-col items-center space-y-4">
+              <Skeleton className="size-36 rounded-full" />
+              <Skeleton className="h-5 w-28" style={shimmerDelay(1)} />
+              <Skeleton className="h-10 w-full rounded-full" style={shimmerDelay(2)} />
+            </div>
+          </div>
+          <div className="space-y-5 rounded-2xl border border-black/[0.04] bg-card p-6 dark:border-transparent lg:col-span-8">
+            <Skeleton className="h-5 w-48" />
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <Skeleton
+                  key={i}
+                  className="h-10 w-full rounded-xl"
+                  style={shimmerDelay(i)}
+                />
+              ))}
+            </div>
+          </div>
+        </div>
+      </SkeletonGroup>
+    </DashboardPageShell>
+  );
+}
 
 export default function DashboardPengaturanPage() {
   const { user } = useCurrentUser();
-  const { data: profile, isLoading, error } = useGetProfile();
+  const { data: profile, isLoading, error, refetch } = useGetProfile();
+  const [activeTab, setActiveTab] = useState<"profil" | "keamanan">("profil");
 
   if (isLoading) {
-    return (
-      <div className="flex h-[55vh] w-full items-center justify-center">
-        <Loader2 className="size-7 animate-spin text-primary" />
-      </div>
-    );
+    return <PengaturanSkeleton />;
   }
 
   if (error || !profile) {
     return (
-      <div className="mx-auto max-w-2xl rounded-xl border border-destructive/30 bg-destructive/5 p-6 text-center text-sm text-destructive">
-        Gagal memuat pengaturan akun. Silakan muat ulang halaman.
-      </div>
+      <DashboardPageShell>
+        <DashboardPageHeader
+          title="Pengaturan Akun"
+          description="Kelola informasi akun administrator, profil keanggotaan, dan keamanan kata sandi."
+        />
+        <DashboardSurfaceCard>
+          <div className="space-y-4">
+            <FormAlert
+              variant="error"
+              title="Gagal memuat pengaturan akun"
+              message={
+                error?.message ||
+                "Terjadi kendala saat mengambil data akun Anda. Silakan muat ulang."
+              }
+            />
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => refetch()}
+              className={cn(dashboardGhostButtonClass, "gap-1.5")}
+            >
+              <RotateCcw className="size-3.5" aria-hidden="true" />
+              <span>Coba Lagi</span>
+            </Button>
+          </div>
+        </DashboardSurfaceCard>
+      </DashboardPageShell>
     );
   }
 
   const hasAnggotaProfile = Boolean(profile.anggotaUuid);
+  const accountStatus = resolveAccountStatus(profile.statusAkun);
   const scopeLabel = isSuperAdmin(user)
     ? "DPP Pusat (Nasional)"
     : user?.tingkat === "DPD"
@@ -45,123 +163,113 @@ export default function DashboardPengaturanPage() {
         ? `Admin DPC ${user.cabang || ""}`.trim()
         : user?.cabang || "Administrator";
 
-  return (
-    <div className="py-4 sm:py-6 lg:py-8 max-w-7xl mx-auto space-y-4">
-      {/* 1. Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-lg font-bold tracking-tight text-foreground sm:text-2xl">
-            Pengaturan Akun &amp; Keamanan
-          </h1>
-          <p className="mt-0.5 text-sm text-muted-foreground">
-            Kelola kata sandi, informasi akun administrator, dan profil
-            keanggotaan Anda.
-          </p>
-        </div>
-        <Badge
-          variant="secondary"
-          className="w-fit gap-1.5 px-3 py-1 text-xs font-semibold"
-        >
-          <ShieldCheck className="size-3.5 text-primary" />
-          <span>{scopeLabel}</span>
-        </Badge>
-      </div>
+  const roleLabels = (user?.roles ?? []).map(formatRoleLabel);
+  const wilayahLabel =
+    user?.cabang || profile.cabang?.namaCabang || "DPP Pusat";
 
-      {/* 2. Ringkasan Akun Login */}
-      <div className="grid grid-cols-1 gap-4 rounded-xl border border-border bg-card p-5 sm:grid-cols-3">
-        <div className="flex items-start gap-3">
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-            <User className="size-4" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-xs font-medium text-muted-foreground">
-              Username &amp; Nama
-            </p>
-            <p className="truncate text-sm font-semibold text-foreground">
+  return (
+    <DashboardPageShell>
+      {/* 1. Header Bersih (tanpa badge dekoratif di sebelah H1) */}
+      <DashboardPageHeader
+        title="Pengaturan Akun"
+        description={`Kelola informasi akun, profil keanggotaan, dan keamanan kata sandi Anda · ${scopeLabel}.`}
+      />
+
+      {/* 2. Ringkasan Akun Login (Tonal Borderless, tanpa ikon kotak dekoratif) */}
+      <DashboardSurfaceCard bodyClassName="grid grid-cols-1 gap-6 sm:grid-cols-3 sm:divide-x sm:divide-border/40">
+        <div className="min-w-0 space-y-1.5">
+          <p className="text-xs font-medium text-muted-foreground">
+            Akun &amp; Status
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="truncate text-[15px] font-semibold text-foreground">
               {profile.namaLengkap || profile.username}
             </p>
-            <p className="truncate font-mono text-xs text-muted-foreground">
-              @{profile.username}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-start gap-3">
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-            <Mail className="size-4" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-xs font-medium text-muted-foreground">Email</p>
-            <p className="truncate text-sm font-semibold text-foreground">
-              {profile.email}
-            </p>
-            <p className="text-xs text-emerald-600 dark:text-emerald-400">
-              Status: {profile.statusAkun}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-start gap-3">
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-            <Building2 className="size-4" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-xs font-medium text-muted-foreground">
-              Peran &amp; Cakupan Cabang
-            </p>
-            <p className="truncate text-sm font-semibold text-foreground">
-              {user?.cabang || profile.cabang?.namaCabang || "DPP Pusat"}
-            </p>
-            <div className="mt-1 flex flex-wrap gap-1">
-              {(user?.roles ?? []).map((role) => (
-                <Badge
-                  key={role}
-                  variant="outline"
-                  className="px-1.5 py-0 text-[11px] font-medium"
-                >
-                  {role}
-                </Badge>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* 3. Konten Utama: Jika memiliki profil Anggota vs Akun Admin Non-Anggota */}
-      {hasAnggotaProfile ? (
-        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-          <div className="lg:col-span-4 lg:sticky lg:top-20">
-            <PhotoUploadCard
-              currentImageUrl={profile.profileImg}
-              namaLengkap={profile.namaLengkap || profile.username}
+            <StatusDotPill
+              label={accountStatus.label}
+              tone={accountStatus.tone}
             />
           </div>
-
-          <div className="space-y-10 rounded-xl border border-border bg-card p-6 lg:col-span-8">
-            <ProfileForm profile={profile} />
-            <div className="h-px w-full bg-border/60" />
-            <PasswordForm />
-          </div>
+          <p className="truncate font-mono text-xs text-muted-foreground">
+            @{profile.username}
+          </p>
         </div>
-      ) : (
-        <div className="space-y-6 rounded-xl border border-border bg-card p-6">
-          <div className="flex items-start gap-3 rounded-lg border border-border/70 bg-muted/40 p-4 text-xs text-muted-foreground">
-            <KeyRound className="mt-0.5 size-4 shrink-0 text-primary" />
-            <div>
-              <p className="font-semibold text-foreground">
-                Akun Administrator Struktural (Non-Anggota)
-              </p>
-              <p className="mt-0.5 leading-relaxed">
-                Akun ini dibuat khusus untuk pengelolaan sistem CMS/Wilayah dan
-                tidak terhubung ke profil KTA anggota perorangan. Anda dapat
-                memperbarui kata sandi keamanan akun di bawah ini.
-              </p>
-            </div>
-          </div>
 
-          <PasswordForm />
+        <div className="min-w-0 space-y-1.5 sm:pl-6">
+          <p className="text-xs font-medium text-muted-foreground">
+            Email &amp; Nomor KTA
+          </p>
+          <p className="truncate text-[15px] font-semibold text-foreground">
+            {profile.email}
+          </p>
+          <p className="truncate font-mono text-xs tabular-nums text-muted-foreground">
+            {profile.noKta ? `KTA ${profile.noKta}` : "Akun administrator"}
+          </p>
+        </div>
+
+        <div className="min-w-0 space-y-1.5 sm:pl-6">
+          <p className="text-xs font-medium text-muted-foreground">
+            Cakupan Wilayah &amp; Peran
+          </p>
+          <p className="truncate text-[15px] font-semibold text-foreground">
+            {wilayahLabel}
+          </p>
+          <p className="truncate text-xs text-muted-foreground">
+            {roleLabels.length > 0 ? roleLabels.join(" · ") : "Administrator"}
+          </p>
+        </div>
+      </DashboardSurfaceCard>
+
+      {/* 3. Konten Utama */}
+      {hasAnggotaProfile ? (
+        <Tabs
+          value={activeTab}
+          onValueChange={(val) => setActiveTab(val as "profil" | "keamanan")}
+          className="space-y-6"
+        >
+          <DashboardTabsList aria-label="Kategori pengaturan akun">
+            <DashboardTabsTrigger value="profil">
+              Profil &amp; Biodata
+            </DashboardTabsTrigger>
+            <DashboardTabsTrigger value="keamanan">
+              Keamanan Akun
+            </DashboardTabsTrigger>
+          </DashboardTabsList>
+
+          <TabsContent value="profil" className="mt-0">
+            <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+              <div className="lg:sticky lg:top-6 lg:col-span-4">
+                <PhotoUploadCard
+                  currentImageUrl={profile.profileImg}
+                  namaLengkap={profile.namaLengkap || profile.username}
+                />
+              </div>
+
+              <DashboardSurfaceCard className="lg:col-span-8">
+                <ProfileForm profile={profile} />
+              </DashboardSurfaceCard>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="keamanan" className="mt-0">
+            <DashboardSurfaceCard className="max-w-3xl">
+              <PasswordForm />
+            </DashboardSurfaceCard>
+          </TabsContent>
+        </Tabs>
+      ) : (
+        <div className="max-w-3xl space-y-5">
+          <FormAlert
+            variant="info"
+            title="Akun Administrator Struktural (Non-Anggota)"
+            message="Akun ini dibuat khusus untuk pengelolaan sistem dan tidak terhubung ke profil KTA anggota perorangan. Anda dapat memperbarui kata sandi keamanan akun di bawah ini."
+          />
+
+          <DashboardSurfaceCard>
+            <PasswordForm />
+          </DashboardSurfaceCard>
         </div>
       )}
-    </div>
+    </DashboardPageShell>
   );
 }

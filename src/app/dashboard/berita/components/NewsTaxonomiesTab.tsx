@@ -465,7 +465,7 @@ export function NewsTaxonomiesTab({
               </p>
             </div>
           ) : (
-            <ul className="divide-y divide-black/[0.04] rounded-xl border border-black/[0.05] bg-background dark:divide-border/50 dark:border-border/60">
+            <ul className="divide-y divide-black/[0.04] rounded-xl border border-black/[0.05] bg-background dark:divide-border/50 dark:border-transparent">
               {filteredKategori.map((item) => {
                 const isActive = item.status_kategori === "ACTIVE";
                 const newsCount = item._count?.news ?? 0;
@@ -620,7 +620,7 @@ export function NewsTaxonomiesTab({
               </p>
             </div>
           ) : (
-            <ul className="divide-y divide-black/[0.04] rounded-xl border border-black/[0.05] bg-background dark:divide-border/50 dark:border-border/60">
+            <ul className="divide-y divide-black/[0.04] rounded-xl border border-black/[0.05] bg-background dark:divide-border/50 dark:border-transparent">
               {filteredTags.map((item) => {
                 const isActive = item.status_tag === "ACTIVE";
                 const newsCount =

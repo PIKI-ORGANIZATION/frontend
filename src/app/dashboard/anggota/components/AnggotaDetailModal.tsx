@@ -112,81 +112,55 @@ export function AnggotaDetailModal({ uuid, onClose }: AnggotaDetailModalProps) {
   const [assignDialogOpen, setAssignDialogOpen] = useState(false);
 
   // Backend might return { data: ... } or just the object itself
-  const anggota =
+  const fetchedAnggota =
     data?.success !== undefined && data?.data !== undefined ? data.data : data;
 
+  // Simpan snapshot terakhir agar isi drawer tetap tampil mulus selama animasi close berjalan
+  const [cachedAnggota, setCachedAnggota] =
+    useState<typeof fetchedAnggota>(fetchedAnggota);
+  if (fetchedAnggota && fetchedAnggota !== cachedAnggota) {
+    setCachedAnggota(fetchedAnggota);
+  }
+
   const isOpen = Boolean(uuid);
+  const anggota = fetchedAnggota ?? cachedAnggota;
+  const showLoading = isOpen && isLoading;
+  const showError = isOpen && !isLoading && (Boolean(error) || !fetchedAnggota);
 
-  if (isLoading) {
-    return (
-      <DashboardDetailSheet
-        open={isOpen}
-        onOpenChange={(open) => !open && onClose()}
-        size="lg"
-        title="Detail Informasi Anggota"
-        description="Memuat profil dan data keanggotaan..."
-      >
-        <SkeletonFormSections sections={3} label="Memuat detail anggota…" />
-      </DashboardDetailSheet>
-    );
-  }
+  const membershipMeta = anggota
+    ? formatMembershipStatus(anggota.statusKeanggotaan)
+    : null;
+  const ktaMeta = anggota ? formatKtaStatus(anggota.statusKta) : null;
+  const verifikasiMeta = anggota
+    ? formatVerificationStatus(anggota.registrasi?.statusVerifikasi)
+    : null;
 
-  if (error || (uuid && !anggota)) {
-    return (
-      <DashboardDetailSheet
-        open={isOpen}
-        onOpenChange={(open) => !open && onClose()}
-        size="lg"
-        title="Detail Informasi Anggota"
-      >
-        <div className="flex flex-col items-center justify-center py-16 text-center space-y-2.5">
-          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10 text-destructive">
-            <AlertCircle className="h-6 w-6" aria-hidden="true" />
-          </div>
-          <p className="text-sm font-semibold text-foreground">
-            Gagal memuat detail anggota
-          </p>
-          <p className="text-xs text-muted-foreground max-w-xs">
-            Silakan tutup panel ini dan coba buka kembali beberapa saat lagi.
-          </p>
+  const footerActions =
+    !showLoading && !showError && anggota ? (
+      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          {canAssignAdmin && anggota.akun ? (
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => setAssignDialogOpen(true)}
+              className="h-10 w-full sm:w-auto gap-2 rounded-full bg-primary/10 px-4 text-[13.5px] font-medium text-primary hover:bg-primary hover:text-primary-foreground cursor-pointer transition-colors"
+            >
+              <Shield className="h-4 w-4" aria-hidden="true" />
+              <span>Tugaskan Admin Wilayah</span>
+            </Button>
+          ) : null}
         </div>
-      </DashboardDetailSheet>
-    );
-  }
-
-  if (!anggota) return null;
-
-  const membershipMeta = formatMembershipStatus(anggota.statusKeanggotaan);
-  const ktaMeta = formatKtaStatus(anggota.statusKta);
-  const verifikasiMeta = formatVerificationStatus(
-    anggota.registrasi?.statusVerifikasi,
-  );
-
-  const footerActions = (
-    <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
-      <div>
-        {canAssignAdmin && anggota.akun ? (
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={() => setAssignDialogOpen(true)}
-            className="h-10 w-full sm:w-auto gap-2 rounded-full bg-primary/10 px-4 text-[13.5px] font-medium text-primary hover:bg-primary hover:text-primary-foreground cursor-pointer transition-colors"
-          >
-            <Shield className="h-4 w-4" aria-hidden="true" />
-            <span>Tugaskan Admin Wilayah</span>
-          </Button>
-        ) : null}
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={onClose}
+          className="h-10 rounded-full bg-dashboard-surface px-5 text-[13.5px] font-medium text-foreground hover:bg-muted dark:bg-muted/70 cursor-pointer"
+        >
+          Tutup
+        </Button>
       </div>
-      <Button
-        type="button"
-        variant="ghost"
-        onClick={onClose}
-        className="h-10 rounded-full bg-dashboard-surface px-5 text-[13.5px] font-medium text-foreground hover:bg-muted dark:bg-muted/70 cursor-pointer"
-      >
-        Tutup
-      </Button>
-    </div>
-  );
+    ) : undefined;
 
   return (
     <>
@@ -195,49 +169,72 @@ export function AnggotaDetailModal({ uuid, onClose }: AnggotaDetailModalProps) {
         onOpenChange={(open) => !open && onClose()}
         size="lg"
         title="Detail Informasi Anggota"
-        description="Profil lengkap, status keanggotaan, dan riwayat verifikasi KTA digital."
+        description={
+          showLoading
+            ? "Memuat profil dan data keanggotaan..."
+            : showError
+              ? undefined
+              : "Profil lengkap, status keanggotaan, dan riwayat verifikasi KTA digital."
+        }
         headerExtra={
-          <div className="flex flex-col gap-3.5 rounded-2xl bg-dashboard-surface/80 p-4 dark:bg-muted/40 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-3.5 min-w-0">
-              <Avatar className="h-14 w-14 shrink-0 border border-black/[0.06] dark:border-border/60">
-                <AvatarImage
-                  src={anggota.profileImg || ""}
-                  alt={anggota.namaLengkap}
-                  className="object-cover"
-                />
-                <AvatarFallback className="bg-card text-base font-semibold text-foreground/85">
-                  {getInitials(anggota.namaLengkap)}
-                </AvatarFallback>
-              </Avatar>
-              <div className="min-w-0 space-y-1">
-                <div className="flex flex-wrap items-baseline gap-x-2">
-                  <h2 className="truncate text-base font-semibold text-foreground">
-                    {anggota.namaLengkap}
-                  </h2>
-                  {anggota.namaPanggil && (
-                    <span className="text-xs text-muted-foreground">
-                      ({anggota.namaPanggil})
-                    </span>
-                  )}
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <StatusDotPill
-                    label={membershipMeta.label}
-                    tone={membershipMeta.tone}
+          !showLoading && !showError && anggota && membershipMeta ? (
+            <div className="flex flex-col gap-3.5 rounded-2xl bg-dashboard-surface/80 p-4 dark:bg-muted/40 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-3.5 min-w-0">
+                <Avatar className="h-14 w-14 shrink-0 border border-black/[0.06] dark:border-transparent">
+                  <AvatarImage
+                    src={anggota.profileImg || ""}
+                    alt={anggota.namaLengkap}
+                    className="object-cover"
                   />
-                  {anggota.noKta && (
-                    <span className="font-mono text-xs font-medium tabular-nums text-muted-foreground">
-                      {anggota.noKta}
-                    </span>
-                  )}
+                  <AvatarFallback className="bg-card text-base font-semibold text-foreground/85">
+                    {getInitials(anggota.namaLengkap)}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="min-w-0 space-y-1">
+                  <div className="flex flex-wrap items-baseline gap-x-2">
+                    <h2 className="truncate text-base font-semibold text-foreground">
+                      {anggota.namaLengkap}
+                    </h2>
+                    {anggota.namaPanggil && (
+                      <span className="text-xs text-muted-foreground">
+                        ({anggota.namaPanggil})
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <StatusDotPill
+                      label={membershipMeta.label}
+                      tone={membershipMeta.tone}
+                    />
+                    {anggota.noKta && (
+                      <span className="font-mono text-xs font-medium tabular-nums text-muted-foreground">
+                        {anggota.noKta}
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
+          ) : undefined
         }
         footer={footerActions}
       >
-        <div className="space-y-6">
+        {showLoading ? (
+          <SkeletonFormSections sections={3} label="Memuat detail anggota…" />
+        ) : showError ? (
+          <div className="flex flex-col items-center justify-center py-16 text-center space-y-2.5">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+              <AlertCircle className="h-6 w-6" aria-hidden="true" />
+            </div>
+            <p className="text-sm font-semibold text-foreground">
+              Gagal memuat detail anggota
+            </p>
+            <p className="text-xs text-muted-foreground max-w-xs">
+              Silakan tutup panel ini dan coba buka kembali beberapa saat lagi.
+            </p>
+          </div>
+        ) : anggota && ktaMeta && verifikasiMeta ? (
+          <div className="space-y-6">
           {/* 1. Ringkasan KTA (Quick Facts) */}
           <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="rounded-2xl bg-dashboard-surface/75 p-4 dark:bg-muted/35 space-y-1">
@@ -405,7 +402,7 @@ export function AnggotaDetailModal({ uuid, onClose }: AnggotaDetailModalProps) {
                   (struktur: StrukturDPP, idx: number) => (
                     <li
                       key={idx}
-                      className="flex flex-col justify-between gap-2 rounded-xl bg-card p-3.5 border border-black/[0.04] dark:border-border/50 sm:flex-row sm:items-center"
+                      className="flex flex-col justify-between gap-2 rounded-xl bg-card p-3.5 border border-black/[0.04] dark:border-transparent sm:flex-row sm:items-center"
                     >
                       <div className="min-w-0">
                         <p className="text-[13.5px] font-semibold text-foreground">
@@ -426,10 +423,11 @@ export function AnggotaDetailModal({ uuid, onClose }: AnggotaDetailModalProps) {
             </DetailSection>
           )}
         </div>
+        ) : null}
       </DashboardDetailSheet>
 
       {/* Focused Center Modal untuk Penetapan Akses Wilayah / Cabang */}
-      {canAssignAdmin && (
+      {canAssignAdmin && anggota && (
         <AssignAdminCabangDialog
           open={assignDialogOpen}
           onOpenChange={setAssignDialogOpen}

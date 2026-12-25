@@ -2,9 +2,9 @@
 
 import React, { useMemo, useRef, useState } from "react";
 import Image from "next/image";
-import Cookies from "js-cookie";
 import { Image as ImageIcon, ImagePlus, Trash2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { apiFetch } from "@/lib/api";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -113,26 +113,20 @@ function HistoryEditorSheet({
       let uploadedUrl = "";
       if (onUploadPhoto) {
         uploadedUrl = await onUploadPhoto(file);
-      } else {
-        const apiUrl = process.env.NEXT_PUBLIC_API_URL;
-        const token = Cookies.get("token");
-
-        if (apiUrl) {
-          const formData = new FormData();
-          formData.append("file", file);
-          try {
-            const res = await fetch(`${apiUrl}/upload`, {
+      } else if (process.env.NEXT_PUBLIC_API_URL) {
+        const formData = new FormData();
+        formData.append("file", file);
+        try {
+          const data = await apiFetch<{ url?: string; data?: { url?: string } }>(
+            "/upload",
+            {
               method: "POST",
-              headers: token ? { Authorization: `Bearer ${token}` } : {},
               body: formData,
-            });
-            if (res.ok) {
-              const data = await res.json();
-              if (data.url) uploadedUrl = data.url;
-              if (data.data?.url) uploadedUrl = data.data.url;
-            }
-          } catch {}
-        }
+            },
+          );
+          if (data?.url) uploadedUrl = data.url;
+          if (data?.data?.url) uploadedUrl = data.data.url;
+        } catch {}
       }
 
       if (!uploadedUrl) {
@@ -353,7 +347,7 @@ function HistoryEditorSheet({
               placeholder="Deskripsi singkat yang tampil langsung pada kartu linimasa..."
               value={desc}
               onChange={(e) => setDesc(e.target.value)}
-              className="rounded-xl border-transparent bg-dashboard-surface px-3.5 py-2.5 text-[13.5px] leading-relaxed focus-visible:border-primary/40 focus-visible:bg-card focus-visible:ring-0 dark:border-border/50 dark:bg-muted/50"
+              className="rounded-xl border-transparent bg-dashboard-surface dark:border-transparent dark:bg-dashboard-surface px-3.5 py-2.5 text-[13.5px] leading-relaxed focus-visible:border-primary/40 focus-visible:bg-card dark:focus-visible:bg-card focus-visible:ring-0"
             />
           </div>
 
@@ -370,7 +364,7 @@ function HistoryEditorSheet({
               placeholder="Teks uraian detail peristiwa untuk arsip sejarah organisasi..."
               value={fullNarrative}
               onChange={(e) => setFullNarrative(e.target.value)}
-              className="rounded-xl border-transparent bg-dashboard-surface px-3.5 py-2.5 text-[13.5px] leading-relaxed focus-visible:border-primary/40 focus-visible:bg-card focus-visible:ring-0 dark:border-border/50 dark:bg-muted/50"
+              className="rounded-xl border-transparent bg-dashboard-surface dark:border-transparent dark:bg-dashboard-surface px-3.5 py-2.5 text-[13.5px] leading-relaxed focus-visible:border-primary/40 focus-visible:bg-card dark:focus-visible:bg-card focus-visible:ring-0"
             />
           </div>
         </section>
@@ -482,7 +476,7 @@ function HistoryEditorSheet({
                 onChange={(e) => setImage(e.target.value)}
                 placeholder="https://... atau tempel URL gambar"
                 disabled={isUploading}
-                className="h-9 rounded-xl border-transparent bg-card px-3 text-xs focus-visible:border-primary/40 focus-visible:ring-0 dark:border-border/50"
+                className="h-9 rounded-xl border-transparent bg-card px-3 text-xs focus-visible:border-primary/40 focus-visible:ring-0"
               />
             </div>
           </div>

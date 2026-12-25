@@ -80,7 +80,7 @@ export function ProgramKerjaThumbnailField({
 
   return (
     <div className="flex flex-col gap-3.5">
-      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-black/[0.04] bg-dashboard-surface dark:border-border/60 dark:bg-muted/50">
+      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-black/[0.04] bg-dashboard-surface dark:border-transparent">
         {previewSrc ? (
           <Image
             src={previewSrc}

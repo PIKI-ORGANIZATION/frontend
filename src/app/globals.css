@@ -86,37 +86,37 @@
 }
 
 .dark {
-  --background: #131414;
+  --background: #111214;
   --foreground: #e4e4e7;
-  --card: #171818;
+  --card: #18191b;
   --card-foreground: #e4e4e7;
-  --popover: #171818;
+  --popover: #1f2024;
   --popover-foreground: #e4e4e7;
   --primary: #0b59a1;
   --primary-foreground: #ffffff;
-  --secondary: #27272a;
+  --secondary: #242529;
   --secondary-foreground: #e4e4e7;
-  --muted: #27272a;
-  --muted-foreground: #a3a3a3;
-  --accent: #27272a;
+  --muted: #242529;
+  --muted-foreground: #9ca0a8;
+  --accent: #242529;
   --accent-foreground: #e4e4e7;
   --destructive: #ef4444;
-  --border: #353539;
-  --input: #27272a;
+  --border: #26272b;
+  --input: #26272b;
   --ring: #0b59a1;
   --chart-1: #3b82f6;
   --chart-2: #60a5fa;
   --chart-3: #2563eb;
   --chart-4: #1d4ed8;
   --chart-5: #0b59a1;
-  --dashboard-surface: #151617;
-  --sidebar: #151617;
+  --dashboard-surface: #121414;
+  --sidebar: #121414;
   --sidebar-foreground: #e4e4e7;
   --sidebar-primary: #0b59a1;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #27272a;
+  --sidebar-accent: #18191b;
   --sidebar-accent-foreground: #e4e4e7;
-  --sidebar-border: #27272a;
+  --sidebar-border: #26272b;
   --sidebar-ring: #0b59a1;
 }
 
@@ -167,24 +167,48 @@ select optgroup {
   letter-spacing: -0.02em;
   line-height: 1.25;
 }
-.news-body h2 { font-size: 1.75rem; }
-.news-body h3 { font-size: 1.4rem; }
-.news-body h4 { font-size: 1.15rem; }
-.news-body p { margin-bottom: 1rem; }
-.news-body strong { font-weight: 650; }
-.news-body a { color: var(--primary); text-decoration: underline; text-underline-offset: 3px; }
+.news-body h2 {
+  font-size: 1.75rem;
+}
+.news-body h3 {
+  font-size: 1.4rem;
+}
+.news-body h4 {
+  font-size: 1.15rem;
+}
+.news-body p {
+  margin-bottom: 1rem;
+}
+.news-body strong {
+  font-weight: 650;
+}
+.news-body a {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .news-body ul,
-.news-body ol { margin: 0 0 1rem 1.25rem; }
-.news-body ul { list-style: disc; }
-.news-body ol { list-style: decimal; }
-.news-body li { margin: 0.25rem 0; }
+.news-body ol {
+  margin: 0 0 1rem 1.25rem;
+}
+.news-body ul {
+  list-style: disc;
+}
+.news-body ol {
+  list-style: decimal;
+}
+.news-body li {
+  margin: 0.25rem 0;
+}
 .news-body blockquote {
   margin: 1.25rem 0;
   border-left: 3px solid var(--primary);
   padding-left: 1rem;
   color: var(--muted-foreground);
 }
-.news-body figure { margin: 1.5rem 0; }
+.news-body figure {
+  margin: 1.5rem 0;
+}
 .news-body img,
 .news-body figure img {
   max-width: 100%;
@@ -394,61 +418,40 @@ select optgroup {
 }
 
 /* ============================================================
-   Dashboard Tabs — Modern Floating Pill Bar dengan CSS Anchor
-   Positioning sliding indicator + fallback & forced-colors.
+   Dashboard Tabs — Clean Floating Pill Bar tanpa glitch animasi.
    ============================================================ */
-.dashboard-tabs-list {
-  position: relative;
-  isolation: isolate;
-  anchor-scope: --dashboard-tab-active;
-}
-
-.dashboard-tabs-list [role="tab"] {
-  position: relative;
-  z-index: 1;
-}
-
-.dashboard-tabs-list [role="tab"][aria-selected="true"],
-.dashboard-tabs-list [role="tab"][data-active] {
-  anchor-name: --dashboard-tab-active;
-  color: var(--primary-foreground);
-}
-
-.dashboard-tabs-list::before {
-  content: "";
-  position: absolute;
-  position-anchor: --dashboard-tab-active;
-  inset-block-start: anchor(self-start);
-  inset-block-end: anchor(self-end);
-  inset-inline-start: anchor(self-start);
-  inset-inline-end: anchor(self-end);
-  border-radius: 9999px;
-  background-color: var(--primary);
-  z-index: 0;
-  pointer-events: none;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .dashboard-tabs-list::before {
-    transition: inset 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-}
-
 @media (forced-colors: active) {
-  .dashboard-tabs-list::before {
+  .dashboard-tabs-list [role="tab"][aria-selected="true"],
+  .dashboard-tabs-list [role="tab"][data-active] {
     background-color: Highlight;
+    color: HighlightText;
     border: 2px solid HighlightText;
   }
 }
 
-@supports not (position-anchor: --dashboard-tab-active) {
-  .dashboard-tabs-list::before {
-    content: none;
-  }
+/* ============================================================
+   Native <progress> bar — semantik & lintas browser (WebKit + Firefox).
+   ============================================================ */
+.piki-progress {
+  appearance: none;
+  border: 0 solid;
+  overflow: clip;
+  border-radius: 9999px;
+  background: var(--progress-track, var(--dashboard-surface));
+}
 
-  .dashboard-tabs-list [role="tab"][aria-selected="true"],
-  .dashboard-tabs-list [role="tab"][data-active] {
-    background-color: var(--primary);
-    color: var(--primary-foreground);
-  }
+.piki-progress::-webkit-progress-bar {
+  background: transparent;
+}
+
+.piki-progress::-webkit-progress-value {
+  background: var(--progress-fill, var(--primary));
+  border-radius: 9999px;
+  transition: inline-size 0.3s ease;
+}
+
+.piki-progress::-moz-progress-bar {
+  background: var(--progress-fill, var(--primary));
+  border-radius: 9999px;
+  transition: inline-size 0.3s ease;
 }

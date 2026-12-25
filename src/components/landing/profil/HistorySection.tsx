@@ -174,7 +174,7 @@ export function HistorySection() {
               className="history-card group flex w-[85vw] shrink-0 snap-center flex-col will-change-transform md:w-[52vw] lg:w-[40vw]"
             >
               {/* Foto */}
-              <div className="relative mb-6 aspect-[16/10] w-full overflow-hidden rounded-2xl bg-muted ring-1 ring-border/60 md:mb-8 md:rounded-3xl">
+              <div className="relative mb-6 aspect-[16/10] w-full overflow-hidden rounded-2xl border border-black/[0.04] bg-muted dark:border-transparent md:mb-8 md:rounded-3xl">
                 <div className="history-media absolute inset-y-0 -left-[10%] w-[120%] will-change-transform">
                   <Image
                     src={getSafeImageSrc(item.image, "/footage/image1.webp")}
@@ -190,7 +190,7 @@ export function HistorySection() {
               {/* Teks */}
               <div className="flex flex-col gap-3 px-1 md:gap-4">
                 <div className="flex items-center gap-4">
-                  <span className="history-year text-5xl font-black leading-none tracking-tighter text-primary will-change-transform md:text-7xl">
+                  <span className="history-year font-mono text-5xl font-black leading-none tracking-tighter tabular-nums text-primary will-change-transform md:text-7xl">
                     {item.year}
                   </span>
                   <span

@@ -38,6 +38,7 @@ import {
 import {
   DashboardPageHeader,
   DashboardPageShell,
+  DashboardTabCount,
   DashboardTabsList,
   DashboardTabsTrigger,
   dashboardInputClass,
@@ -313,7 +314,7 @@ export default function GaleriCMSPage() {
         </div>
       )}
 
-      {/* 2. Format Tabs (Sliding Pill) */}
+      {/* 2. Format Tabs */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Tabs
           value={selectedMediaType}
@@ -322,34 +323,26 @@ export default function GaleriCMSPage() {
           <DashboardTabsList aria-label="Filter Format Media">
             <DashboardTabsTrigger value="ALL">
               <span>Semua Format</span>
-              <span className="font-mono text-xs tabular-nums opacity-75">
-                {stats.total}
-              </span>
+              <DashboardTabCount>{stats.total}</DashboardTabCount>
             </DashboardTabsTrigger>
             <DashboardTabsTrigger value="PHOTO">
               <span>Foto</span>
-              <span className="font-mono text-xs tabular-nums opacity-75">
-                {stats.photoCount}
-              </span>
+              <DashboardTabCount>{stats.photoCount}</DashboardTabCount>
             </DashboardTabsTrigger>
             <DashboardTabsTrigger value="VIDEO">
               <span>Video</span>
-              <span className="font-mono text-xs tabular-nums opacity-75">
-                {stats.videoCount}
-              </span>
+              <DashboardTabCount>{stats.videoCount}</DashboardTabCount>
             </DashboardTabsTrigger>
             <DashboardTabsTrigger value="INSTAGRAM">
               <span>Instagram</span>
-              <span className="font-mono text-xs tabular-nums opacity-75">
-                {stats.instagramCount}
-              </span>
+              <DashboardTabCount>{stats.instagramCount}</DashboardTabCount>
             </DashboardTabsTrigger>
           </DashboardTabsList>
         </Tabs>
       </div>
 
       {/* 3. Filter & View Mode Surface */}
-      <div className="rounded-2xl border border-black/[0.04] bg-card px-4 py-3.5 dark:border-border/60 sm:px-5">
+      <div className="rounded-2xl border border-black/[0.04] bg-card px-4 py-3.5 dark:border-transparent sm:px-5">
         <div className="flex flex-col items-stretch justify-between gap-2.5 xl:flex-row xl:items-center">
           {/* Search Input */}
           <div className="relative min-w-0 flex-1 xl:max-w-md">
@@ -610,7 +603,7 @@ export default function GaleriCMSPage() {
             <div
               role="group"
               aria-label="Mode tampilan dokumentasi"
-              className="inline-flex h-10 items-center rounded-full bg-dashboard-surface p-1 dark:bg-muted/60"
+              className="inline-flex h-10 items-center rounded-full bg-dashboard-surface p-1"
             >
               <button
                 type="button"
@@ -659,8 +652,8 @@ export default function GaleriCMSPage() {
             />
           )
         ) : filteredItems.length === 0 ? (
-          <div className="flex min-h-[38vh] flex-col items-center justify-center gap-2 rounded-2xl border border-black/[0.04] bg-card px-6 py-16 text-center dark:border-border/60">
-            <div className="flex size-12 items-center justify-center rounded-2xl bg-dashboard-surface text-muted-foreground/70 dark:bg-muted/60">
+          <div className="flex min-h-[38vh] flex-col items-center justify-center gap-2 rounded-2xl border border-black/[0.04] bg-card px-6 py-16 text-center dark:border-transparent">
+            <div className="flex size-12 items-center justify-center rounded-2xl bg-dashboard-surface text-muted-foreground/70">
               <Layers className="size-5" aria-hidden="true" />
             </div>
             <h3 className="mt-1 text-sm font-semibold text-foreground">

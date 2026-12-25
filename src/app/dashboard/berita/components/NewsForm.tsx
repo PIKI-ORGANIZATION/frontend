@@ -57,7 +57,7 @@ const NewsEditor = dynamic(
 );
 
 const dashboardTextareaClass =
-  "min-h-24 rounded-xl border-transparent bg-dashboard-surface px-3.5 py-2.5 text-[13.5px] leading-relaxed placeholder:text-muted-foreground/75 focus-visible:border-primary/40 focus-visible:bg-card focus-visible:ring-0 dark:border-border/50 dark:bg-muted/50";
+  "min-h-24 rounded-xl border-transparent bg-dashboard-surface dark:border-transparent dark:bg-dashboard-surface px-3.5 py-2.5 text-[13.5px] leading-relaxed placeholder:text-muted-foreground/75 focus-visible:border-primary/40 focus-visible:bg-card dark:focus-visible:bg-card focus-visible:ring-0";
 
 export function NewsForm({
   mode,
@@ -275,7 +275,7 @@ export function NewsForm({
           }
           actions={
             <>
-              <span className="inline-flex h-10 items-center rounded-full border border-black/[0.04] bg-card px-3.5 font-mono text-xs tabular-nums text-muted-foreground dark:border-border/60">
+              <span className="inline-flex h-10 items-center rounded-full border border-black/[0.04] bg-card px-3.5 font-mono text-xs tabular-nums text-muted-foreground dark:border-transparent">
                 {wordCount} kata · ~{readMinutes} mnt
               </span>
 
@@ -338,7 +338,7 @@ export function NewsForm({
               </Field>
 
               <Field label="Slug URL">
-                <div className="flex items-center overflow-hidden rounded-xl border border-transparent bg-dashboard-surface transition-colors focus-within:border-primary/40 focus-within:bg-card dark:border-border/50 dark:bg-muted/50">
+                <div className="flex items-center overflow-hidden rounded-xl border border-transparent bg-dashboard-surface dark:border-transparent dark:bg-dashboard-surface transition-colors focus-within:border-primary/40 focus-within:bg-card">
                   <span className="border-r border-border/50 px-3.5 py-2.5 font-mono text-xs text-muted-foreground select-none">
                     /berita/
                   </span>
@@ -635,7 +635,7 @@ function ToggleChip({
         "cursor-pointer rounded-full px-3 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary",
         active
           ? "bg-primary text-primary-foreground"
-          : "bg-dashboard-surface text-muted-foreground hover:bg-muted hover:text-foreground dark:bg-muted/60",
+          : "bg-dashboard-surface text-muted-foreground hover:bg-muted hover:text-foreground",
       )}
     >
       {children}

@@ -23,7 +23,7 @@ export function HistoryPreviewCard({ event }: HistoryPreviewCardProps) {
         : { label: "Draf", tone: "warning" };
 
   return (
-    <article className="overflow-hidden rounded-2xl border border-black/[0.04] bg-card dark:border-border/60">
+    <article className="overflow-hidden rounded-2xl border border-black/[0.04] bg-card dark:border-transparent">
       <div className="flex items-center justify-between border-b border-border/50 px-5 py-3.5">
         <span className="text-xs font-medium text-muted-foreground">
           Pratinjau Linimasa Publik

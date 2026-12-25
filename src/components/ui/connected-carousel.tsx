@@ -362,7 +362,7 @@ export function CalendlyCarousel({
                 willChange: "transform",
               }}
               className={cn(
-                "rounded-[28px] sm:rounded-[32px] bg-card text-card-foreground border border-border/60 shadow-[0_10px_30px_rgba(95,109,119,0.08),0_4px_12px_rgba(95,109,119,0.06)] dark:shadow-[0_10px_30px_rgba(0,0,0,0.6),0_4px_12px_rgba(0,0,0,0.4)] overflow-visible",
+                "overflow-visible rounded-[28px] border border-black/[0.04] bg-card text-card-foreground shadow-[0_10px_30px_rgba(95,109,119,0.06)] dark:border-transparent dark:shadow-[0_10px_30px_rgba(0,0,0,0.45)] sm:rounded-[32px]",
                 !isActive && "cursor-pointer"
               )}
             >
@@ -572,7 +572,7 @@ export function CalendlyCarousel({
             type="button"
             onClick={handlePrev}
             aria-label="Sebelumnya"
-            className="inline-flex size-8 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex size-9 cursor-pointer items-center justify-center rounded-full border border-black/[0.04] bg-card text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:border-transparent"
           >
             <ChevronLeft className="size-4" aria-hidden="true" />
           </button>
@@ -612,7 +612,7 @@ export function CalendlyCarousel({
             type="button"
             onClick={handleNext}
             aria-label="Berikutnya"
-            className="inline-flex size-8 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex size-9 cursor-pointer items-center justify-center rounded-full border border-black/[0.04] bg-card text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:border-transparent"
           >
             <ChevronRight className="size-4" aria-hidden="true" />
           </button>

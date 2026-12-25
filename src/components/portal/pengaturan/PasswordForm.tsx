@@ -1,14 +1,19 @@
 "use client";
 
-import React from "react";
-import { Lock, Loader2 } from "lucide-react";
-import { useForm } from "react-hook-form";
+import React, { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
+import { Eye, EyeOff, Loader2, LogOut } from "lucide-react";
+import { useForm } from "react-hook-form";
 import { toast } from "sonner";
-
+import * as z from "zod";
+import {
+  dashboardInputClass,
+  dashboardPrimaryButtonClass,
+} from "@/components/dashboard/ui/dashboard-primitives";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   Form,
   FormControl,
@@ -17,24 +22,59 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
+import { FormAlert } from "@/components/ui/form-alert";
+import { Input } from "@/components/ui/input";
 import { useChangePassword } from "@/hooks/api/useProfile";
+import { logoutAllSessions } from "@/lib/api";
+import { cn } from "@/lib/utils";
 
 export const passwordSchema = z
   .object({
-    oldPassword: z.string().min(1, "Password lama wajib diisi"),
-    newPassword: z.string().min(6, "Password baru minimal 6 karakter"),
-    confirmPassword: z.string().min(1, "Konfirmasi password wajib diisi"),
+    oldPassword: z.string().min(1, "Kata sandi saat ini wajib diisi."),
+    newPassword: z.string().min(6, "Kata sandi baru minimal 6 karakter."),
+    confirmPassword: z.string().min(1, "Konfirmasi kata sandi wajib diisi."),
+  })
+  .refine((data) => data.newPassword !== data.oldPassword, {
+    message: "Kata sandi baru harus berbeda dari kata sandi saat ini.",
+    path: ["newPassword"],
   })
   .refine((data) => data.newPassword === data.confirmPassword, {
-    message: "Konfirmasi password tidak cocok",
+    message: "Konfirmasi kata sandi tidak cocok.",
     path: ["confirmPassword"],
   });
 
-export function PasswordForm() {
-  const changePassword = useChangePassword();
+type PasswordFormValues = z.infer<typeof passwordSchema>;
 
-  const passwordForm = useForm<z.infer<typeof passwordSchema>>({
+export function PasswordForm() {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const changePassword = useChangePassword();
+  const [serverError, setServerError] = useState<string | null>(null);
+  const [showOld, setShowOld] = useState(false);
+  const [showNew, setShowNew] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [confirmLogoutAll, setConfirmLogoutAll] = useState(false);
+  const [isLoggingOutAll, setIsLoggingOutAll] = useState(false);
+
+  const handleLogoutAllDevices = async () => {
+    try {
+      setIsLoggingOutAll(true);
+      await queryClient.cancelQueries();
+      queryClient.clear();
+      await logoutAllSessions();
+      toast.success("Semua sesi di seluruh perangkat telah diakhiri.");
+      router.push("/login");
+    } catch {
+      toast.error("Gagal mengakhiri sesi perangkat lain.");
+    } finally {
+      setIsLoggingOutAll(false);
+    }
+  };
+
+  const passwordForm = useForm<PasswordFormValues>({
     resolver: zodResolver(passwordSchema),
+    mode: "onTouched",
+    reValidateMode: "onChange",
     defaultValues: {
       oldPassword: "",
       newPassword: "",
@@ -42,7 +82,8 @@ export function PasswordForm() {
     },
   });
 
-  const onSubmit = (values: z.infer<typeof passwordSchema>) => {
+  const onSubmit = (values: PasswordFormValues) => {
+    setServerError(null);
     changePassword.mutate(
       {
         oldPassword: values.oldPassword,
@@ -50,57 +91,150 @@ export function PasswordForm() {
       },
       {
         onSuccess: () => {
-          toast.success("Password berhasil diubah");
+          toast.success("Kata sandi berhasil diperbarui.");
           passwordForm.reset();
+          setShowOld(false);
+          setShowNew(false);
+          setShowConfirm(false);
         },
         onError: (err) => {
-          toast.error(err.message || "Gagal mengubah password");
+          const message = err.message || "Gagal memperbarui kata sandi.";
+          setServerError(message);
+          toast.error(message);
         },
-      }
+      },
     );
   };
 
   return (
     <Form {...passwordForm}>
-      <form onSubmit={passwordForm.handleSubmit(onSubmit)} className="space-y-6">
-        <section className="space-y-4">
-          <div className="flex items-center gap-2 border-b border-border/50 pb-2 mb-4">
-            <Lock className="w-5 h-5 text-primary" />
-            <h2 className="text-lg font-semibold">Keamanan Akun</h2>
-          </div>
+      <form
+        noValidate
+        aria-labelledby="password-form-heading"
+        aria-busy={changePassword.isPending}
+        onSubmit={passwordForm.handleSubmit(onSubmit)}
+        className="space-y-6"
+      >
+        <div>
+          <h2
+            id="password-form-heading"
+            className="text-base font-semibold tracking-tight text-foreground"
+          >
+            Ubah Kata Sandi
+          </h2>
+          <p className="mt-0.5 text-[13px] text-muted-foreground">
+            Gunakan kata sandi yang kuat dan unik minimal 6 karakter untuk
+            menjaga keamanan akses akun Anda.
+          </p>
+        </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        {serverError ? (
+          <FormAlert
+            variant="error"
+            title="Gagal memperbarui kata sandi"
+            message={serverError}
+            onDismiss={() => setServerError(null)}
+          />
+        ) : null}
+
+        {changePassword.isPending ? (
+          <FormAlert
+            variant="info"
+            message="Memverifikasi dan memperbarui kata sandi Anda..."
+          />
+        ) : null}
+
+        <fieldset
+          disabled={changePassword.isPending}
+          className="space-y-5 border-0 p-0"
+        >
+          <legend className="sr-only">Formulir ubah kata sandi</legend>
+          <div className="max-w-md">
             <FormField
               control={passwordForm.control}
               name="oldPassword"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Password Lama</FormLabel>
-                  <FormControl>
-                    <Input
-                      type="password"
-                      placeholder="Masukkan password lama"
-                      {...field}
-                    />
-                  </FormControl>
+                  <FormLabel className="text-[13px] font-medium">
+                    Kata Sandi Saat Ini{" "}
+                    <span className="text-destructive">*</span>
+                  </FormLabel>
+                  <div className="relative">
+                    <FormControl>
+                      <Input
+                        type={showOld ? "text" : "password"}
+                        autoComplete="current-password"
+                        enterKeyHint="next"
+                        placeholder="Masukkan kata sandi saat ini"
+                        className={cn(dashboardInputClass, "pr-11")}
+                        {...field}
+                      />
+                    </FormControl>
+                    <button
+                      type="button"
+                      aria-pressed={showOld}
+                      aria-label={
+                        showOld
+                          ? "Sembunyikan kata sandi saat ini"
+                          : "Tampilkan kata sandi saat ini"
+                      }
+                      onClick={() => setShowOld((prev) => !prev)}
+                      className="absolute right-1.5 top-1/2 flex size-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      {showOld ? (
+                        <EyeOff className="size-4" aria-hidden="true" />
+                      ) : (
+                        <Eye className="size-4" aria-hidden="true" />
+                      )}
+                    </button>
+                  </div>
                   <FormMessage />
                 </FormItem>
               )}
             />
+          </div>
 
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             <FormField
               control={passwordForm.control}
               name="newPassword"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Password Baru</FormLabel>
-                  <FormControl>
-                    <Input
-                      type="password"
-                      placeholder="Masukkan password baru"
-                      {...field}
-                    />
-                  </FormControl>
+                  <FormLabel className="text-[13px] font-medium">
+                    Kata Sandi Baru <span className="text-destructive">*</span>
+                  </FormLabel>
+                  <p className="text-xs text-muted-foreground">
+                    Minimal 6 karakter, disarankan kombinasi huruf dan angka.
+                  </p>
+                  <div className="relative">
+                    <FormControl>
+                      <Input
+                        type={showNew ? "text" : "password"}
+                        autoComplete="new-password"
+                        enterKeyHint="next"
+                        placeholder="Masukkan kata sandi baru"
+                        className={cn(dashboardInputClass, "pr-11")}
+                        {...field}
+                      />
+                    </FormControl>
+                    <button
+                      type="button"
+                      aria-pressed={showNew}
+                      aria-label={
+                        showNew
+                          ? "Sembunyikan kata sandi baru"
+                          : "Tampilkan kata sandi baru"
+                      }
+                      onClick={() => setShowNew((prev) => !prev)}
+                      className="absolute right-1.5 top-1/2 flex size-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      {showNew ? (
+                        <EyeOff className="size-4" aria-hidden="true" />
+                      ) : (
+                        <Eye className="size-4" aria-hidden="true" />
+                      )}
+                    </button>
+                  </div>
                   <FormMessage />
                 </FormItem>
               )}
@@ -111,36 +245,103 @@ export function PasswordForm() {
               name="confirmPassword"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Konfirmasi Password</FormLabel>
-                  <FormControl>
-                    <Input
-                      type="password"
-                      placeholder="Ketik ulang password"
-                      {...field}
-                    />
-                  </FormControl>
+                  <FormLabel className="text-[13px] font-medium">
+                    Konfirmasi Kata Sandi Baru{" "}
+                    <span className="text-destructive">*</span>
+                  </FormLabel>
+                  <p className="text-xs text-muted-foreground">
+                    Ketik ulang kata sandi baru untuk memastikan kesesuaian.
+                  </p>
+                  <div className="relative">
+                    <FormControl>
+                      <Input
+                        type={showConfirm ? "text" : "password"}
+                        autoComplete="new-password"
+                        enterKeyHint="done"
+                        placeholder="Ketik ulang kata sandi baru"
+                        className={cn(dashboardInputClass, "pr-11")}
+                        {...field}
+                      />
+                    </FormControl>
+                    <button
+                      type="button"
+                      aria-pressed={showConfirm}
+                      aria-label={
+                        showConfirm
+                          ? "Sembunyikan konfirmasi kata sandi"
+                          : "Tampilkan konfirmasi kata sandi"
+                      }
+                      onClick={() => setShowConfirm((prev) => !prev)}
+                      className="absolute right-1.5 top-1/2 flex size-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      {showConfirm ? (
+                        <EyeOff className="size-4" aria-hidden="true" />
+                      ) : (
+                        <Eye className="size-4" aria-hidden="true" />
+                      )}
+                    </button>
+                  </div>
                   <FormMessage />
                 </FormItem>
               )}
             />
           </div>
-        </section>
+        </fieldset>
 
-        <div className="flex justify-end pt-2">
+        <div className="flex justify-end border-t border-border/40 pt-5">
           <Button
             type="submit"
-            size="lg"
-            variant="outline"
             disabled={changePassword.isPending}
-            className="font-semibold border-primary text-primary hover:bg-primary/5"
+            className={dashboardPrimaryButtonClass}
           >
-            {changePassword.isPending && (
-              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-            )}
-            Ubah Password
+            {changePassword.isPending ? (
+              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+            ) : null}
+            <span>
+              {changePassword.isPending
+                ? "Memperbarui..."
+                : "Perbarui Kata Sandi"}
+            </span>
           </Button>
         </div>
       </form>
+
+      {/* Sesi & Keamanan Perangkat */}
+      <section className="mt-8 flex flex-col justify-between gap-4 border-t border-border/40 pt-6 sm:flex-row sm:items-center">
+        <div className="space-y-1">
+          <h3 className="text-[14.5px] font-semibold tracking-tight text-foreground">
+            Keluar dari Semua Perangkat
+          </h3>
+          <p className="max-w-xl text-[13px] leading-relaxed text-muted-foreground">
+            Akhiri seluruh sesi login yang aktif di komputer, tablet, atau ponsel
+            lain secara bersamaan. Anda perlu masuk kembali di perangkat ini.
+          </p>
+        </div>
+        <Button
+          type="button"
+          variant="ghost"
+          disabled={isLoggingOutAll}
+          onClick={() => setConfirmLogoutAll(true)}
+          className="h-10 shrink-0 cursor-pointer gap-2 rounded-full bg-destructive/10 px-4 text-[13.5px] font-medium text-destructive hover:bg-destructive/15"
+        >
+          {isLoggingOutAll ? (
+            <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+          ) : (
+            <LogOut className="size-4" aria-hidden="true" />
+          )}
+          <span>Keluar Semua Perangkat</span>
+        </Button>
+      </section>
+
+      <ConfirmDialog
+        open={confirmLogoutAll}
+        onOpenChange={setConfirmLogoutAll}
+        title="Keluar dari Semua Perangkat?"
+        description="Seluruh sesi login Anda di semua browser dan perangkat lain akan langsung dicabut. Anda akan diarahkan ke halaman login."
+        confirmText="Ya, Keluar Semua"
+        variant="destructive"
+        onConfirm={handleLogoutAllDevices}
+      />
     </Form>
   );
 }

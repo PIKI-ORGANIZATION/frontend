@@ -1,145 +1,174 @@
 import React from "react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 
-interface PaginationControlsProps {
+export interface PaginationControlsProps {
   currentPage: number;
   totalPages: number;
   totalItems: number;
   pageSize: number;
   onPageChange: (page: number) => void;
+  onPageSizeChange?: (pageSize: number) => void;
+  pageSizeOptions?: number[];
+  selectedCount?: number;
   isFetching?: boolean;
   className?: string;
 }
 
+/**
+ * Komponen pagination reusable tunggal untuk seluruh dashboard dan halaman publik.
+ * Menyamakan tampilan dengan pagination tabel Anggota:
+ * - Kiri: ringkasan total data / jumlah baris terpilih
+ * - Kanan: pilihan Per halaman (opsional), indikator `Hal. X / Y`, dan 4 tombol navigasi bulat
+ */
 export function PaginationControls({
   currentPage,
   totalPages,
   totalItems,
   pageSize,
   onPageChange,
+  onPageSizeChange,
+  pageSizeOptions = [10, 20, 30, 50],
+  selectedCount = 0,
   isFetching = false,
   className,
 }: PaginationControlsProps) {
-  if (totalItems === 0) return null;
+  const safeTotalPages = Math.max(1, totalPages || 1);
+  const safeCurrentPage = Math.min(Math.max(1, currentPage), safeTotalPages);
+  const canPrevious = safeCurrentPage > 1 && !isFetching;
+  const canNext = safeCurrentPage < safeTotalPages && !isFetching;
 
-  const start = (currentPage - 1) * pageSize + 1;
-  const end = Math.min(currentPage * pageSize, totalItems);
-
-  const getPageNumbers = () => {
-    const pages: Array<number | "..."> = [];
-    if (totalPages <= 7) {
-      for (let i = 1; i <= totalPages; i++) {
-        pages.push(i);
-      }
-    } else if (currentPage <= 4) {
-      pages.push(1, 2, 3, 4, 5, "...", totalPages);
-    } else if (currentPage >= totalPages - 3) {
-      pages.push(
-        1,
-        "...",
-        totalPages - 4,
-        totalPages - 3,
-        totalPages - 2,
-        totalPages - 1,
-        totalPages,
-      );
-    } else {
-      pages.push(
-        1,
-        "...",
-        currentPage - 1,
-        currentPage,
-        currentPage + 1,
-        "...",
-        totalPages,
-      );
-    }
-    return pages;
-  };
-
-  const pages = getPageNumbers();
+  const normalizedOptions = React.useMemo(() => {
+    const set = new Set(pageSizeOptions);
+    if (pageSize > 0) set.add(pageSize);
+    return Array.from(set).sort((a, b) => a - b);
+  }, [pageSizeOptions, pageSize]);
 
   return (
     <div
       className={cn(
-        "flex flex-col-reverse items-center justify-between gap-3 sm:flex-row",
+        "flex flex-col items-center justify-between gap-3 sm:flex-row",
         className,
       )}
     >
       <div className="text-[13px] text-muted-foreground tabular-nums">
-        Menampilkan{" "}
-        <strong className="font-semibold text-foreground">
-          {start}–{end}
-        </strong>{" "}
-        dari{" "}
-        <strong className="font-semibold text-foreground">
-          {totalItems.toLocaleString("id-ID")}
-        </strong>{" "}
-        data
+        {selectedCount > 0 ? (
+          <span>
+            <strong className="font-semibold text-foreground">
+              {selectedCount.toLocaleString("id-ID")}
+            </strong>{" "}
+            dari {totalItems.toLocaleString("id-ID")} baris terpilih
+          </span>
+        ) : (
+          <span>
+            Total{" "}
+            <strong className="font-semibold text-foreground">
+              {totalItems.toLocaleString("id-ID")}
+            </strong>{" "}
+            data ditemukan
+          </span>
+        )}
       </div>
 
-      <div className="flex items-center justify-center gap-1">
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="h-8 rounded-full px-2.5 text-xs font-medium text-muted-foreground hover:bg-dashboard-surface hover:text-foreground disabled:opacity-40 cursor-pointer"
-          onClick={() => onPageChange(Math.max(1, currentPage - 1))}
-          disabled={currentPage === 1 || isFetching}
-        >
-          <ChevronLeft className="h-4 w-4 sm:mr-1" aria-hidden="true" />
-          <span className="hidden sm:inline">Sebelumnya</span>
-        </Button>
-
-        <div className="flex items-center gap-1">
-          {pages.map((page, index) => {
-            if (page === "...") {
-              return (
-                <span
-                  key={`ellipsis-${index}`}
-                  className="px-1.5 text-xs text-muted-foreground"
-                >
-                  ...
-                </span>
-              );
-            }
-            const isActive = page === currentPage;
-            return (
-              <Button
-                key={`page-${page}`}
-                type="button"
-                variant="ghost"
-                size="icon"
-                className={cn(
-                  "h-8 w-8 rounded-full text-xs font-medium tabular-nums cursor-pointer transition-colors",
-                  isActive
-                    ? "bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground"
-                    : "text-muted-foreground hover:bg-dashboard-surface hover:text-foreground",
-                )}
-                onClick={() => onPageChange(page)}
-                disabled={isFetching}
+      <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6">
+        {onPageSizeChange ? (
+          <div className="flex items-center gap-2">
+            <span className="text-[13px] text-muted-foreground">
+              Per halaman
+            </span>
+            <Select
+              value={`${pageSize}`}
+              onValueChange={(value) => {
+                const next = Number(value);
+                if (Number.isFinite(next) && next > 0) {
+                  onPageSizeChange(next);
+                }
+              }}
+              disabled={isFetching}
+            >
+              <SelectTrigger
+                size="sm"
+                aria-label="Jumlah data per halaman"
+                className="h-8 w-[68px] rounded-xl border-transparent bg-dashboard-surface text-xs font-medium tabular-nums dark:border-transparent dark:bg-dashboard-surface"
               >
-                {page}
-              </Button>
-            );
-          })}
+                <SelectValue placeholder={pageSize} />
+              </SelectTrigger>
+              <SelectContent side="top">
+                {normalizedOptions.map((option) => (
+                  <SelectItem
+                    key={option}
+                    value={`${option}`}
+                    className="font-mono text-xs tabular-nums"
+                  >
+                    {option}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        ) : null}
+
+        <div className="font-mono text-[13px] font-medium text-foreground tabular-nums">
+          Hal. {safeCurrentPage} / {safeTotalPages}
         </div>
 
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="h-8 rounded-full px-2.5 text-xs font-medium text-muted-foreground hover:bg-dashboard-surface hover:text-foreground disabled:opacity-40 cursor-pointer"
-          onClick={() => onPageChange(Math.min(totalPages, currentPage + 1))}
-          disabled={
-            currentPage === totalPages || totalPages === 0 || isFetching
-          }
-        >
-          <span className="hidden sm:inline">Selanjutnya</span>
-          <ChevronRight className="h-4 w-4 sm:ml-1" aria-hidden="true" />
-        </Button>
+        <div className="flex items-center gap-1">
+          <Button
+            type="button"
+            variant="ghost"
+            className="hidden h-8 w-8 cursor-pointer rounded-full bg-dashboard-surface p-0 text-muted-foreground hover:bg-muted/80 hover:text-foreground disabled:opacity-40 lg:flex"
+            onClick={() => onPageChange(1)}
+            disabled={!canPrevious}
+          >
+            <span className="sr-only">Halaman Pertama</span>
+            <ChevronsLeft className="h-4 w-4" aria-hidden="true" />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            className="h-8 w-8 cursor-pointer rounded-full bg-dashboard-surface p-0 text-muted-foreground hover:bg-muted/80 hover:text-foreground disabled:opacity-40"
+            onClick={() => onPageChange(Math.max(1, safeCurrentPage - 1))}
+            disabled={!canPrevious}
+          >
+            <span className="sr-only">Halaman Sebelumnya</span>
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            className="h-8 w-8 cursor-pointer rounded-full bg-dashboard-surface p-0 text-muted-foreground hover:bg-muted/80 hover:text-foreground disabled:opacity-40"
+            onClick={() =>
+              onPageChange(Math.min(safeTotalPages, safeCurrentPage + 1))
+            }
+            disabled={!canNext}
+          >
+            <span className="sr-only">Halaman Selanjutnya</span>
+            <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            className="hidden h-8 w-8 cursor-pointer rounded-full bg-dashboard-surface p-0 text-muted-foreground hover:bg-muted/80 hover:text-foreground disabled:opacity-40 lg:flex"
+            onClick={() => onPageChange(safeTotalPages)}
+            disabled={!canNext}
+          >
+            <span className="sr-only">Halaman Terakhir</span>
+            <ChevronsRight className="h-4 w-4" aria-hidden="true" />
+          </Button>
+        </div>
       </div>
     </div>
   );

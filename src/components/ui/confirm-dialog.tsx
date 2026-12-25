@@ -41,7 +41,9 @@ export function ConfirmDialog({
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>{cancelText}</AlertDialogCancel>
+          <AlertDialogCancel className="h-10 rounded-full border-transparent bg-dashboard-surface px-4 text-[13.5px] font-medium text-foreground hover:bg-muted dark:border-transparent dark:bg-dashboard-surface dark:hover:bg-muted cursor-pointer">
+            {cancelText}
+          </AlertDialogCancel>
           <AlertDialogAction
             onClick={(e) => {
               e.preventDefault(); // Mencegah dialog tertutup otomatis sebelum fungsi onConfirm berjalan
@@ -50,8 +52,8 @@ export function ConfirmDialog({
             }}
             className={
               variant === "destructive"
-                ? "bg-red-600 hover:bg-red-700 text-white"
-                : ""
+                ? "h-10 rounded-full bg-destructive px-5 text-[13.5px] font-medium text-white hover:bg-destructive/90 cursor-pointer"
+                : "h-10 rounded-full bg-primary px-5 text-[13.5px] font-medium text-primary-foreground hover:bg-primary/90 cursor-pointer"
             }
           >
             {confirmText}

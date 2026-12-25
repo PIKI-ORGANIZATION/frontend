@@ -36,6 +36,7 @@ import {
 import {
   DashboardPageHeader,
   DashboardPageShell,
+  DashboardTabCount,
   DashboardTabsList,
   DashboardTabsTrigger,
 } from "@/components/dashboard/ui/dashboard-primitives";
@@ -589,39 +590,25 @@ export default function VerifikasiPage() {
         }
       />
 
-      {/* 2. Floating Pill Tab Bar (CSS Anchor Positioning Sliding Indicator) */}
+      {/* 2. Floating Pill Tab Bar */}
       <Tabs
         value={activeTab}
         onValueChange={(value) => setActiveTab(value as TabStatus)}
       >
         <div className="flex items-center">
           <DashboardTabsList aria-label="Filter status verifikasi pendaftar">
-            {TABS.map((tab) => {
-              const Icon = tab.icon;
-              const isSelected = activeTab === tab.id;
-              return (
-                <DashboardTabsTrigger key={tab.id} value={tab.id}>
-                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>{tab.label}</span>
-                  <span
-                    className={cn(
-                      "inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold tabular-nums transition-colors",
-                      isSelected
-                        ? "bg-primary-foreground/20 text-primary-foreground"
-                        : "bg-dashboard-surface text-muted-foreground dark:bg-muted",
-                    )}
-                  >
-                    {tab.count}
-                  </span>
-                </DashboardTabsTrigger>
-              );
-            })}
+            {TABS.map((tab) => (
+              <DashboardTabsTrigger key={tab.id} value={tab.id}>
+                <span>{tab.label}</span>
+                <DashboardTabCount>{tab.count}</DashboardTabCount>
+              </DashboardTabsTrigger>
+            ))}
           </DashboardTabsList>
         </div>
       </Tabs>
 
       {/* 3. Unified Elevated Table Card */}
-      <section className="overflow-hidden rounded-2xl border border-black/[0.04] bg-card dark:border-border/60">
+      <section className="overflow-hidden rounded-2xl border border-black/[0.04] bg-card dark:border-transparent">
         {/* Toolbar inside Card Header */}
         <div className="border-b border-border/50 px-5 py-4">
           <DataTableToolbar
@@ -643,7 +630,7 @@ export default function VerifikasiPage() {
                   searchPlaceholder="Cari wilayah / cabang..."
                   emptyMessage="Wilayah tidak ditemukan."
                   icon={<Building2 className="size-4 text-muted-foreground" />}
-                  triggerClassName="h-10 rounded-xl border-transparent bg-dashboard-surface px-3.5 text-[13.5px] font-medium hover:bg-muted/80 dark:border-border/50 dark:bg-muted/50"
+                  triggerClassName="h-10 rounded-xl border-transparent bg-dashboard-surface dark:border-transparent dark:bg-dashboard-surface px-3.5 text-[13.5px] font-medium hover:bg-muted/80"
                 />
               </div>
             )}

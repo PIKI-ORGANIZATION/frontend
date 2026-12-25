@@ -45,8 +45,8 @@ export function ProgramKerjaDetailView({ slug }: { slug: string }) {
   if (query.isError || !program) {
     return (
       <main className="min-h-screen bg-background px-5 pb-24 pt-36">
-        <div className="mx-auto max-w-xl rounded-3xl border border-border/60 bg-card p-10 text-center">
-          <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
+        <div className="mx-auto max-w-xl rounded-2xl border border-black/[0.04] bg-card p-10 text-center dark:border-transparent">
+          <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-dashboard-surface text-muted-foreground">
             <FolderKanban className="size-5" aria-hidden="true" />
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
@@ -95,7 +95,7 @@ export function ProgramKerjaDetailView({ slug }: { slug: string }) {
                 <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-primary">
                   {bidangLabel}
                 </span>
-                <span className="rounded-full bg-muted px-3 py-1 font-mono text-xs font-medium tabular-nums text-foreground">
+                <span className="rounded-full bg-dashboard-surface px-3 py-1 font-mono text-xs font-medium tabular-nums text-foreground">
                   Tahun {program.tahun}
                 </span>
                 <StatusDotPill
@@ -126,7 +126,7 @@ export function ProgramKerjaDetailView({ slug }: { slug: string }) {
             </header>
 
             {thumb ? (
-              <div className="relative aspect-[16/9] w-full overflow-hidden rounded-2xl border border-border/60 bg-muted">
+              <div className="relative aspect-[16/9] w-full overflow-hidden rounded-2xl border border-black/[0.04] bg-muted dark:border-transparent">
                 <Image
                   src={thumb}
                   alt={program.namaProgram}
@@ -156,7 +156,7 @@ export function ProgramKerjaDetailView({ slug }: { slug: string }) {
 
             {/* Tujuan */}
             {hasHtmlContent(program.tujuan) ? (
-              <section className="space-y-3 rounded-2xl border border-border/60 bg-card p-6">
+              <section className="space-y-3 rounded-2xl border border-black/[0.04] bg-card p-6 dark:border-transparent">
                 <h2 className="text-base font-semibold tracking-tight text-foreground">
                   Tujuan Program
                 </h2>
@@ -171,7 +171,7 @@ export function ProgramKerjaDetailView({ slug }: { slug: string }) {
 
             {/* Sasaran */}
             {hasHtmlContent(program.sasaran) ? (
-              <section className="space-y-3 rounded-2xl border border-border/60 bg-card p-6">
+              <section className="space-y-3 rounded-2xl border border-black/[0.04] bg-card p-6 dark:border-transparent">
                 <h2 className="text-base font-semibold tracking-tight text-foreground">
                   Sasaran &amp; Penerima Manfaat
                 </h2>
@@ -185,7 +185,7 @@ export function ProgramKerjaDetailView({ slug }: { slug: string }) {
             ) : null}
 
             {/* Daftar Agenda Terkait */}
-            <section className="space-y-4 border-t border-border/60 pt-8">
+            <section className="space-y-4 border-t border-border/40 pt-8">
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <h2 className="text-xl font-bold tracking-tight text-foreground">
@@ -195,13 +195,13 @@ export function ProgramKerjaDetailView({ slug }: { slug: string }) {
                     Rangkaian kegiatan yang terhubung dengan program kerja ini.
                   </p>
                 </div>
-                <span className="rounded-full bg-muted px-3 py-1 font-mono text-xs font-medium tabular-nums text-foreground">
+                <span className="rounded-full bg-dashboard-surface px-3 py-1 font-mono text-xs font-medium tabular-nums text-foreground">
                   {agendaList.length} agenda
                 </span>
               </div>
 
               {agendaList.length === 0 ? (
-                <div className="rounded-2xl border border-border/60 bg-card px-6 py-8 text-center text-sm text-muted-foreground">
+                <div className="rounded-2xl border border-black/[0.04] bg-card px-6 py-8 text-center text-sm text-muted-foreground dark:border-transparent">
                   Belum ada agenda kegiatan yang dipublikasikan untuk program
                   ini.
                 </div>
@@ -220,10 +220,10 @@ export function ProgramKerjaDetailView({ slug }: { slug: string }) {
                       <li key={ag.uuid}>
                         <Link
                           href={href}
-                          className="group flex items-center justify-between gap-4 rounded-2xl border border-border/60 bg-card p-4 transition-colors hover:border-primary/40"
+                          className="group flex items-center justify-between gap-4 rounded-2xl border border-black/[0.04] bg-card p-4 transition-colors hover:border-primary/35 dark:border-transparent"
                         >
                           <div className="flex min-w-0 items-center gap-4">
-                            <div className="flex h-13 w-13 shrink-0 flex-col items-center justify-center rounded-xl bg-muted/70 text-center">
+                            <div className="flex h-13 w-13 shrink-0 flex-col items-center justify-center rounded-xl bg-dashboard-surface text-center">
                               <span className="font-mono text-base font-bold leading-none tabular-nums text-foreground">
                                 {day}
                               </span>
@@ -270,7 +270,7 @@ export function ProgramKerjaDetailView({ slug }: { slug: string }) {
 
           {/* Right: Sticky Summary Sidebar */}
           <aside className="lg:col-span-4">
-            <div className="sticky top-28 space-y-5 rounded-2xl border border-border/60 bg-card p-6">
+            <div className="sticky top-28 space-y-5 rounded-2xl border border-black/[0.04] bg-card p-6 dark:border-transparent">
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-sm">
                   <span className="font-medium text-muted-foreground">

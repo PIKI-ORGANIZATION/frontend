@@ -89,7 +89,7 @@ export function CabangTab({
   const canEditSelfCabang = access?.canEditSelfCabang ?? true;
   const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
-  const pageSize = 10;
+  const [pageSize, setPageSize] = useState(10);
 
   const [selectedCabang, setSelectedCabang] = useState<CabangItem | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -257,7 +257,7 @@ export function CabangTab({
   return (
     <div className="space-y-4">
       {/* Unified Elevated Table Card */}
-      <section className="overflow-hidden rounded-2xl border border-black/[0.04] bg-card dark:border-border/60">
+      <section className="overflow-hidden rounded-2xl border border-black/[0.04] bg-card dark:border-transparent">
         <div className="flex flex-col items-stretch justify-between gap-3 border-b border-border/50 px-5 py-4 sm:flex-row sm:items-center">
           <div className="relative w-full sm:max-w-sm">
             <Search
@@ -272,7 +272,7 @@ export function CabangTab({
                 setSearchTerm(e.target.value);
                 setCurrentPage(1);
               }}
-              className="h-10 rounded-xl border-transparent bg-dashboard-surface pl-10 text-[13.5px] placeholder:text-muted-foreground/80 focus-visible:border-primary/40 focus-visible:bg-card focus-visible:ring-0 dark:border-border/50 dark:bg-muted/50"
+              className="h-10 rounded-xl border-transparent bg-dashboard-surface dark:border-transparent dark:bg-dashboard-surface pl-10 text-[13.5px] placeholder:text-muted-foreground/80 focus-visible:border-primary/40 focus-visible:bg-card dark:focus-visible:bg-card focus-visible:ring-0"
             />
           </div>
 
@@ -474,6 +474,10 @@ export function CabangTab({
               totalItems={filteredCabang.length}
               pageSize={pageSize}
               onPageChange={setCurrentPage}
+              onPageSizeChange={(size) => {
+                setPageSize(size);
+                setCurrentPage(1);
+              }}
               isFetching={isLoading}
             />
           </div>
@@ -527,7 +531,7 @@ export function CabangTab({
                 options={TINGKAT_ORGANISASI_OPTIONS}
                 placeholder="Pilih tingkat..."
                 searchPlaceholder="Cari tingkat..."
-                triggerClassName="h-10 rounded-xl border-transparent bg-dashboard-surface px-3.5 text-[13.5px] dark:border-border/50 dark:bg-muted/50"
+                triggerClassName="h-10 rounded-xl border-transparent bg-dashboard-surface dark:border-transparent dark:bg-dashboard-surface px-3.5 text-[13.5px]"
               />
             </div>
 
@@ -547,7 +551,7 @@ export function CabangTab({
                   placeholder="Pilih DPD yang belum tertaut..."
                   searchPlaceholder="Cari nama provinsi / DPD..."
                   emptyMessage="Semua DPD sudah tertaut atau tidak ditemukan"
-                  triggerClassName="h-10 rounded-xl border-transparent bg-dashboard-surface px-3.5 text-[13.5px] dark:border-border/50 dark:bg-muted/50"
+                  triggerClassName="h-10 rounded-xl border-transparent bg-dashboard-surface dark:border-transparent dark:bg-dashboard-surface px-3.5 text-[13.5px]"
                 />
               </div>
             )}
@@ -568,7 +572,7 @@ export function CabangTab({
                   placeholder="Pilih DPC yang belum tertaut..."
                   searchPlaceholder="Cari kabupaten/kota / DPC..."
                   emptyMessage="Semua DPC sudah tertaut atau tidak ditemukan"
-                  triggerClassName="h-10 rounded-xl border-transparent bg-dashboard-surface px-3.5 text-[13.5px] dark:border-border/50 dark:bg-muted/50"
+                  triggerClassName="h-10 rounded-xl border-transparent bg-dashboard-surface dark:border-transparent dark:bg-dashboard-surface px-3.5 text-[13.5px]"
                 />
               </div>
             )}

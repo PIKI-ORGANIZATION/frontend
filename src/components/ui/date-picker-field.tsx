@@ -25,9 +25,12 @@ interface DatePickerFieldProps {
   ariaDescribedBy?: string;
   minDate?: Date;
   maxDate?: Date;
+  defaultMonth?: Date;
   startYear?: number;
   endYear?: number;
+  monthStyle?: "short" | "long";
   className?: string;
+  triggerClassName?: string;
 }
 
 function parseYmdToLocalDate(value: string): Date | undefined {
@@ -49,18 +52,18 @@ function formatLocalDateToYmd(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-function formatDisplayDate(date: Date): string {
+function formatDisplayDate(date: Date, monthStyle: "short" | "long"): string {
   return date.toLocaleDateString("id-ID", {
     day: "numeric",
-    month: "short",
+    month: monthStyle,
     year: "numeric",
   });
 }
 
 /**
- * Reusable DatePicker berbasis Popover + Calendar (react-day-picker).
- * Menggantikan `<input type="date">` bawaan browser agar konsisten dengan desain dashboard
- * dan bebas timezone drift dengan format `YYYY-MM-DD`.
+ * Reusable DatePicker tunggal untuk seluruh aplikasi (Dashboard & Registrasi).
+ * Berbasis Popover + Calendar dengan dropdown tahun rapi, format lokal Indonesia,
+ * dan bebas timezone drift lewat format `YYYY-MM-DD`.
  */
 export function DatePickerField({
   id,
@@ -74,9 +77,12 @@ export function DatePickerField({
   ariaDescribedBy,
   minDate,
   maxDate,
+  defaultMonth,
   startYear = 2010,
   endYear = 2035,
+  monthStyle = "short",
   className,
+  triggerClassName,
 }: DatePickerFieldProps) {
   const [open, setOpen] = React.useState(false);
   const selectedDate = React.useMemo(() => parseYmdToLocalDate(value), [value]);
@@ -105,10 +111,13 @@ export function DatePickerField({
                 clearable && selectedDate && "pr-16",
                 ariaInvalid &&
                   "border-destructive/65 bg-destructive/[0.04] focus-visible:border-destructive",
+                triggerClassName,
               )}
             >
               <span className="truncate">
-                {selectedDate ? formatDisplayDate(selectedDate) : placeholder}
+                {selectedDate
+                  ? formatDisplayDate(selectedDate, monthStyle)
+                  : placeholder}
               </span>
               <CalendarIcon
                 className="ml-2 size-4 shrink-0 text-muted-foreground/80"
@@ -119,8 +128,9 @@ export function DatePickerField({
         />
 
         <PopoverContent
-          className="w-auto rounded-2xl border border-black/[0.06] bg-card p-1 dark:border-border/60"
+          className="w-auto rounded-2xl p-1"
           align="start"
+          sideOffset={6}
         >
           <Calendar
             mode="single"
@@ -138,7 +148,7 @@ export function DatePickerField({
               return false;
             }}
             captionLayout="dropdown-years"
-            defaultMonth={selectedDate || minDate || new Date()}
+            defaultMonth={selectedDate || defaultMonth || minDate || new Date()}
             startMonth={new Date(startYear, 0)}
             endMonth={new Date(endYear, 11)}
           />

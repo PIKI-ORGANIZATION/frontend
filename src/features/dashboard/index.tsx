@@ -2,16 +2,8 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { useQueryClient } from "@tanstack/react-query";
-import {
-  ArrowUpRight,
-  BarChart3,
-  Briefcase,
-  CalendarRange,
-  RotateCcw,
-} from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
-import { Button } from "@/components/ui/button";
 import { FormAlert } from "@/components/ui/form-alert";
 import {
   DashboardPageHeader,
@@ -44,7 +36,6 @@ import { WilayahBarChart } from "./components/wilayah-bar-chart";
 
 export function DashboardFeature() {
   const { user, isReady } = useCurrentUser();
-  const queryClient = useQueryClient();
   const [drilldown, setDrilldown] = useState<SatuDataDrilldownTarget | null>(
     null,
   );
@@ -64,19 +55,7 @@ export function DashboardFeature() {
   const wilayahStats = usePublicWilayahStats({ enabled: isReady && isDpp });
 
   const isLoading = !isReady || satuDataQuery.isLoading;
-  const isRefreshing = satuDataQuery.isRefetching;
   const satuData = satuDataQuery.data;
-
-  const handleRefresh = () => {
-    void queryClient.invalidateQueries({ queryKey: ["satu-data"] });
-    void queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-    void queryClient.invalidateQueries({ queryKey: ["anggota"] });
-    if (isDpp) {
-      void queryClient.invalidateQueries({
-        queryKey: ["public", "statistik-wilayah"],
-      });
-    }
-  };
 
   const scopeLabel =
     satuData?.tingkat === "DPP" || isDpp
@@ -102,27 +81,7 @@ export function DashboardFeature() {
             <span className="font-medium text-foreground/80">{scopeLabel}</span>
           </>
         }
-        actions={
-          <>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={handleRefresh}
-              disabled={isRefreshing}
-              className="h-10 gap-2 rounded-full border border-black/[0.04] bg-card px-4 text-[13.5px] font-medium text-foreground hover:bg-card/80 dark:border-border/60 cursor-pointer"
-            >
-              <RotateCcw
-                className={`h-4 w-4 text-muted-foreground ${
-                  isRefreshing ? "animate-spin" : ""
-                }`}
-                aria-hidden="true"
-              />
-              <span>Segarkan</span>
-            </Button>
-            {canReadAnggota ? <DataExportDialog /> : null}
-          </>
-        }
+        actions={<>{canReadAnggota ? <DataExportDialog /> : null}</>}
       />
 
       {/* Error State jika endpoint Satu Data gagal */}
@@ -145,15 +104,12 @@ export function DashboardFeature() {
         <div className="flex items-center">
           <DashboardTabsList aria-label="Kategori analitik Satu Data PIKI">
             <DashboardTabsTrigger value="overview">
-              <BarChart3 className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>Ringkasan &amp; Pertumbuhan</span>
             </DashboardTabsTrigger>
             <DashboardTabsTrigger value="profesi">
-              <Briefcase className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>Keanggotaan &amp; Profesi</span>
             </DashboardTabsTrigger>
             <DashboardTabsTrigger value="program">
-              <CalendarRange className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>Program &amp; Agenda</span>
             </DashboardTabsTrigger>
           </DashboardTabsList>

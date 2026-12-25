@@ -273,7 +273,7 @@ const SelectContent = React.forwardRef<HTMLDivElement, SelectContentProps>(
         data-lenis-prevent-wheel
         data-lenis-prevent-touch
         className={cn(
-          "z-50 min-w-(--anchor-width) w-auto max-h-72 overflow-x-hidden overflow-y-auto overscroll-contain rounded-sm bg-popover p-1 text-popover-foreground shadow-md ring-1 ring-foreground/10 outline-hidden",
+          "z-50 min-w-(--anchor-width) w-auto max-h-72 overflow-x-hidden overflow-y-auto overscroll-contain rounded-2xl border border-black/[0.06] bg-popover p-1.5 text-popover-foreground shadow-[0_14px_38px_-12px_rgba(0,0,0,0.16)] outline-hidden dark:border-white/[0.06] dark:shadow-[0_18px_42px_-12px_rgba(0,0,0,0.6)]",
           className,
         )}
         {...props}
@@ -309,8 +309,9 @@ const SelectItem = React.forwardRef<HTMLButtonElement, SelectItemProps>(
         data-slot="select-item"
         data-state={isSelected ? "checked" : "unchecked"}
         className={cn(
-          "relative flex w-full cursor-pointer items-center justify-between gap-2 rounded-sm py-1.5 pr-8 pl-2 text-sm text-popover-foreground outline-hidden select-none hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground disabled:pointer-events-none disabled:opacity-50 transition-colors text-left",
-          isSelected && "bg-accent/60 font-medium text-accent-foreground",
+          "relative flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl py-2 pr-8 pl-2.5 text-[13.5px] text-popover-foreground outline-hidden select-none hover:bg-dashboard-surface hover:text-foreground focus:bg-dashboard-surface focus:text-foreground dark:hover:bg-white/[0.06] dark:focus:bg-white/[0.06] disabled:pointer-events-none disabled:opacity-50 transition-colors text-left",
+          isSelected &&
+            "bg-dashboard-surface font-medium text-foreground dark:bg-white/[0.07]",
           className,
         )}
         onClick={(e) => {

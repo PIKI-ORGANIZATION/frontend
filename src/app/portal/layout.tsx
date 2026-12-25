@@ -1,27 +1,31 @@
 "use client";
 
-import React, { useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
-import { toast } from "sonner";
-import { LogOut, Home, LayoutDashboard } from "lucide-react";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { Button } from "@/components/ui/button";
+import React, { useEffect, useState } from "react";
 import Image from "next/image";
-import { MinimalFooter } from "@/components/ui/minimal-footer";
-import { ThemeToggle } from "@/components/theme-toggle";
-import { logoutSession } from "@/lib/api";
-import { useCurrentUser } from "@/hooks/useCurrentUser";
-import { hasRole, ROLE_GROUPS } from "@/lib/rbac";
-
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
+import { AnimatePresence, motion } from "framer-motion";
+import { Home, LayoutDashboard, LogOut, Menu, X } from "lucide-react";
+import { toast } from "sonner";
 import {
-  Navbar,
-  NavBody,
-  NavItems,
-  MobileNav,
-  MobileNavHeader,
-  MobileNavMenu,
-  MobileNavToggle,
-} from "@/components/ui/resizable-navbar";
+  dashboardGhostButtonClass,
+  dashboardPrimaryButtonClass,
+} from "@/components/dashboard/ui/dashboard-primitives";
+import { AuthSessionGuard } from "@/components/providers/AuthSessionGuard";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { MinimalFooter } from "@/components/ui/minimal-footer";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { logoutSession } from "@/lib/api";
+import { hasRole, ROLE_GROUPS } from "@/lib/rbac";
+import { cn } from "@/lib/utils";
+
+const NAV_ITEMS = [
+  { name: "KTA Digital", href: "/portal" },
+  { name: "Profil Saya", href: "/portal/pengaturan" },
+] as const;
 
 export default function PortalLayout({
   children,
@@ -30,168 +34,253 @@ export default function PortalLayout({
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { user } = useCurrentUser();
   const isAdmin = hasRole(user, ROLE_GROUPS.ADMINS);
   const [showLogoutDialog, setShowLogoutDialog] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
-  const navItems = [
-    { name: "KTA Digital", link: "/portal" },
-    { name: "Profil Saya", link: "/portal/pengaturan" },
-  ];
+  // Tutup menu mobile dengan Escape
+  useEffect(() => {
+    if (!isMobileMenuOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsMobileMenuOpen(false);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isMobileMenuOpen]);
 
   const handleLogout = async () => {
+    await queryClient.cancelQueries();
+    queryClient.clear();
     await logoutSession();
-    toast.success("Berhasil Log Out");
+    toast.success("Berhasil keluar dari portal.");
     router.push("/login");
   };
 
-  const handleNavigation = (path: string) => {
-    setIsMobileMenuOpen(false);
-    router.push(path);
-  };
-
   return (
-    <div className="min-h-screen bg-background flex flex-col font-sans">
-      <Navbar>
-        {/* Desktop Navigation */}
-        <NavBody>
-          <div className="flex items-center gap-2 relative z-50">
+    <div className="flex min-h-screen flex-col bg-dashboard-surface font-sans text-foreground">
+      <AuthSessionGuard />
+      {/* Skip link aksesibel */}
+      <a
+        href="#portal-main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+      >
+        Lewati ke konten utama
+      </a>
+
+      {/* Sticky Tonal Header */}
+      <header className="sticky top-0 z-40 border-b border-black/[0.04] bg-card/90 backdrop-blur-md dark:border-transparent">
+        <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-4 px-5 md:px-10">
+          {/* Brand */}
+          <Link
+            href="/portal"
+            className="flex shrink-0 items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          >
             <Image
               src="/logo1.png"
-              width={25}
-              height={25}
+              width={28}
+              height={28}
               alt="Logo PIKI"
-              style={{ width: "auto", height: "auto" }}
+              className="shrink-0 object-contain"
             />
-          </div>
-          <NavItems
-            items={navItems}
-            onItemClick={() => setIsMobileMenuOpen(false)}
-          />
-          <div className="flex items-center gap-3 relative z-50">
-            <ThemeToggle variant="dropdown" />
-            {isAdmin && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => router.push("/dashboard")}
-                className="text-primary border-primary/30 hover:bg-primary/10 transition-colors"
-              >
-                <LayoutDashboard className="w-4 h-4 mr-2" />
-                Dashboard Admin
-              </Button>
-            )}
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => router.push("/")}
-              className="text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors py-4"
-            >
-              <Home className="w-4 h-4 mr-2" />
-              Beranda
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setShowLogoutDialog(true)}
-              className="text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors py-4"
-            >
-              <LogOut className="w-4 h-4 mr-2" />
-              Keluar
-            </Button>
-          </div>
-        </NavBody>
-
-        {/* Mobile Navigation */}
-        <MobileNav>
-          <MobileNavHeader>
-            <div className="flex items-center gap-2">
-              <Image
-                src="/logo1.png"
-                width={25}
-                height={25}
-                alt="Logo PIKI"
-                style={{ width: "auto", height: "auto" }}
-              />
+            <div className="flex flex-col leading-none">
+              <span className="text-[14px] font-semibold tracking-tight text-foreground">
+                Portal Anggota
+              </span>
+              <span className="mt-0.5 hidden text-[10.5px] font-medium text-muted-foreground sm:block">
+                PIKI Nasional
+              </span>
             </div>
-            <div className="flex items-center gap-2">
-              <ThemeToggle variant="dropdown" />
-              <MobileNavToggle
-                isOpen={isMobileMenuOpen}
-                onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              />
-            </div>
-          </MobileNavHeader>
+          </Link>
 
-          <MobileNavMenu
-            isOpen={isMobileMenuOpen}
-            onClose={() => setIsMobileMenuOpen(false)}
+          {/* Desktop Primary Nav (Floating Pill Container) */}
+          <nav
+            aria-label="Portal anggota"
+            className="hidden items-center md:flex"
           >
-            <div className="flex flex-col gap-2 w-full">
-              {navItems.map((item, idx) => {
-                const isActive = pathname === item.link;
+            <ul className="inline-flex items-center gap-1 rounded-full bg-dashboard-surface p-1">
+              {NAV_ITEMS.map((item) => {
+                const isActive =
+                  item.href === "/portal"
+                    ? pathname === "/portal"
+                    : pathname.startsWith(item.href);
+
                 return (
-                  <a
-                    key={`mobile-link-${idx}`}
-                    href={item.link}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      handleNavigation(item.link);
-                    }}
-                    className={`relative text-neutral-600 dark:text-neutral-300 w-full text-left py-2 px-3 rounded-md transition-colors ${
-                      isActive
-                        ? "bg-primary/10 text-primary font-semibold"
-                        : "hover:bg-muted"
-                    }`}
-                  >
-                    <span className="block text-base sm:text-lg font-medium">
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      aria-current={isActive ? "page" : undefined}
+                      className={cn(
+                        "inline-flex h-8 items-center rounded-full px-4 text-[13.5px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        isActive
+                          ? "bg-primary text-primary-foreground"
+                          : "text-muted-foreground hover:text-foreground",
+                      )}
+                    >
                       {item.name}
-                    </span>
-                  </a>
+                    </Link>
+                  </li>
                 );
               })}
-            </div>
-            <div className="w-full h-px bg-border my-2" />
-            {isAdmin && (
-              <button
-                onClick={() => handleNavigation("/dashboard")}
-                className="flex w-full items-center justify-center gap-2 text-primary bg-primary/10 py-2.5 px-3 rounded-md transition-colors hover:bg-primary/15 mb-2"
+            </ul>
+          </nav>
+
+          {/* Right Actions (Desktop) */}
+          <div className="hidden items-center gap-2 md:flex">
+            <ThemeToggle variant="dropdown" />
+
+            {isAdmin ? (
+              <Link
+                href="/dashboard"
+                className={cn(
+                  dashboardPrimaryButtonClass,
+                  "inline-flex h-9 items-center px-4 text-[13px]",
+                )}
               >
-                <LayoutDashboard className="w-4 h-4 sm:w-5 sm:h-5" />
-                <span className="text-base sm:text-lg font-medium">
-                  Dashboard Admin
-                </span>
-              </button>
-            )}
-            <div className="flex gap-2">
-              <button
-                onClick={() => {
-                  setIsMobileMenuOpen(false);
-                  router.push("/");
-                }}
-                className="flex flex-1 items-center justify-center gap-2 text-muted-foreground py-2 px-3 rounded-md transition-colors hover:bg-primary/10 hover:text-primary"
-              >
-                <Home className="w-4 h-4 sm:w-5 sm:h-5" />
-                <span className="text-base sm:text-lg font-medium">Beranda</span>
-              </button>
-              <button
-                onClick={() => {
-                  setIsMobileMenuOpen(false);
-                  setShowLogoutDialog(true);
-                }}
-                className="flex flex-1 items-center justify-center gap-2 text-muted-foreground py-2 px-3 rounded-md transition-colors hover:bg-destructive/10 hover:text-destructive"
-              >
-                <LogOut className="w-4 h-4 sm:w-5 sm:h-5" />
-                <span className="text-base sm:text-lg font-medium">Keluar</span>
-              </button>
-            </div>
-          </MobileNavMenu>
-        </MobileNav>
-      </Navbar>
+                <LayoutDashboard className="size-3.5" aria-hidden="true" />
+                <span>Dashboard Admin</span>
+              </Link>
+            ) : null}
+
+            <Link
+              href="/"
+              className={cn(
+                dashboardGhostButtonClass,
+                "inline-flex h-9 items-center gap-1.5 px-3.5 text-[13px]",
+              )}
+            >
+              <Home className="size-3.5 text-muted-foreground" aria-hidden="true" />
+              <span>Beranda</span>
+            </Link>
+
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => setShowLogoutDialog(true)}
+              className="h-9 cursor-pointer gap-1.5 rounded-full px-3.5 text-[13px] font-medium text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+            >
+              <LogOut className="size-3.5" aria-hidden="true" />
+              <span>Keluar</span>
+            </Button>
+          </div>
+
+          {/* Mobile Controls */}
+          <div className="flex items-center gap-2 md:hidden">
+            <ThemeToggle variant="dropdown" />
+            <button
+              type="button"
+              aria-expanded={isMobileMenuOpen}
+              aria-controls="portal-mobile-nav"
+              aria-label={
+                isMobileMenuOpen ? "Tutup menu navigasi" : "Buka menu navigasi"
+              }
+              onClick={() => setIsMobileMenuOpen((prev) => !prev)}
+              className="inline-flex size-10 cursor-pointer items-center justify-center rounded-full bg-dashboard-surface text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {isMobileMenuOpen ? (
+                <X className="size-5" aria-hidden="true" />
+              ) : (
+                <Menu className="size-5" aria-hidden="true" />
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile Dropdown Panel */}
+        <AnimatePresence>
+          {isMobileMenuOpen ? (
+            <motion.div
+              id="portal-mobile-nav"
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.18, ease: "easeOut" }}
+              className="border-t border-border/40 bg-card px-5 py-4 md:hidden"
+            >
+              <nav aria-label="Menu seluler portal" className="space-y-4">
+                <ul className="space-y-1">
+                  {NAV_ITEMS.map((item) => {
+                    const isActive =
+                      item.href === "/portal"
+                        ? pathname === "/portal"
+                        : pathname.startsWith(item.href);
+
+                    return (
+                      <li key={item.href}>
+                        <Link
+                          href={item.href}
+                          aria-current={isActive ? "page" : undefined}
+                          onClick={() => setIsMobileMenuOpen(false)}
+                          className={cn(
+                            "flex h-11 items-center rounded-xl px-3.5 text-sm font-medium transition-colors",
+                            isActive
+                              ? "bg-primary text-primary-foreground"
+                              : "text-foreground/85 hover:bg-dashboard-surface",
+                          )}
+                        >
+                          {item.name}
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+
+                <div className="h-px w-full bg-border/40" />
+
+                <div className="space-y-2">
+                  {isAdmin ? (
+                    <Link
+                      href="/dashboard"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                      className={cn(
+                        dashboardPrimaryButtonClass,
+                        "flex w-full items-center justify-center",
+                      )}
+                    >
+                      <LayoutDashboard className="size-4" aria-hidden="true" />
+                      <span>Dashboard Admin</span>
+                    </Link>
+                  ) : null}
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <Link
+                      href="/"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                      className={cn(
+                        dashboardGhostButtonClass,
+                        "flex items-center justify-center gap-1.5",
+                      )}
+                    >
+                      <Home className="size-4" aria-hidden="true" />
+                      <span>Beranda</span>
+                    </Link>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsMobileMenuOpen(false);
+                        setShowLogoutDialog(true);
+                      }}
+                      className="flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-destructive/10 px-4 text-[13.5px] font-medium text-destructive transition-colors hover:bg-destructive/15"
+                    >
+                      <LogOut className="size-4" aria-hidden="true" />
+                      <span>Keluar</span>
+                    </button>
+                  </div>
+                </div>
+              </nav>
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
+      </header>
 
       {/* Main Content Area */}
-      <main className="flex-1 container mx-auto px-4 sm:px-6 lg:px-8 pt-24 md:pt-28 lg:pt-32 pb-8 md:pb-16 lg:pb-20">
+      <main
+        id="portal-main"
+        tabIndex={-1}
+        className="mx-auto w-full max-w-7xl flex-1 px-5 py-8 outline-none md:px-10 md:py-10"
+      >
         {children}
       </main>
 

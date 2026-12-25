@@ -63,10 +63,10 @@ frontend/src/
 | Token / Kelas | Light Mode | Dark Mode | Kegunaan |
 | :--- | :--- | :--- | :--- |
 | **Primary (`--primary`)** | `#0b59a1` | `#0b59a1` | Warna identitas PIKI, tombol utama, tab aktif |
-| **Outer Canvas (`dashboard/layout.tsx`)** | `bg-white` | `dark:bg-[#0c0d0e]` | Kanvas luar di belakang 3 panel floating |
-| **Dashboard Surface (`bg-dashboard-surface`)** | `#f7f7f7` | `#151617` | Sidebar, Header, Main container, & latar input/filter |
-| **Card Surface (`bg-card`)** | `#ffffff` | `#171818` | Kartu konten utama di atas `bg-dashboard-surface` |
-| **Card Border** | `border-black/[0.04]` | `dark:border-border/60` | Garis pemisah ultra-halus (tanpa shadow) |
+| **Outer Canvas (`dashboard/layout.tsx`)** | `bg-white` (`#ffffff`) | `dark:bg-[#090a0b]` | Kanvas luar di belakang 3 panel floating |
+| **Dashboard Surface (`bg-dashboard-surface`)** | `#f7f7f7` | `#121414` | Sidebar, Header, Main container, & latar input/filter recessed |
+| **Card Surface (`bg-card`)** | `#ffffff` | `#1b1c1f` | Kartu konten utama & pill tabs di atas `bg-dashboard-surface` |
+| **Card Border (Dark)** | `border-black/[0.04]` | `dark:border-transparent` | Murni borderless berbasis kontras tonal (tanpa garis kotak & tanpa shadow) |
 
 ### Konvensi Warna Status (`StatusDotPill`)
 Selalu gunakan komponen `StatusDotPill` dari `@/components/dashboard/ui/dashboard-sheet`:
@@ -97,12 +97,12 @@ Selalu gunakan komponen `StatusDotPill` dari `@/components/dashboard/ui/dashboar
 ### A. Layout, Header, Kartu & Tab (`@/components/dashboard/ui/dashboard-primitives`)
 - **`DashboardPageShell`**: Wrapper standar halaman (`mx-auto w-full max-w-[1440px] space-y-6 py-4 sm:py-5 lg:py-6`).
 - **`DashboardPageHeader`**: Header bersih (`title`, `description`, `actions`).
-- **`DashboardSurfaceCard`**: Kartu konten (`rounded-2xl bg-card border border-black/[0.04] dark:border-border/60 p-5 sm:p-6`, tanpa shadow).
+- **`DashboardSurfaceCard`**: Kartu konten (`rounded-2xl bg-card border border-black/[0.04] dark:border-transparent p-5 sm:p-6`, tanpa shadow).
 - **`DashboardMetricCard` & `DashboardMetricCardSkeleton`**: Kartu KPI bersih.
 - **`DashboardTabsList` & `DashboardTabsTrigger`**: Tab pill 1 baris dengan CSS Anchor Positioning sliding `--primary` pill (`.dashboard-tabs-list` di `globals.css`).
 - **Unified List / Table Card**: Untuk halaman daftar dengan filter, satukan toolbar filter dan daftar/tabel di dalam satu kartu:
   ```tsx
-  <div className="overflow-hidden rounded-2xl border border-black/[0.04] bg-card dark:border-border/60">
+  <div className="overflow-hidden rounded-2xl border border-black/[0.04] bg-card dark:border-transparent">
     {/* Toolbar filter dengan border-b border-border/50 */}
     {/* Isi tabel atau list dengan divide-y divide-border/40 */}
   </div>

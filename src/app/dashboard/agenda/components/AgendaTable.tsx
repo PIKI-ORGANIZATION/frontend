@@ -102,7 +102,7 @@ export function AgendaTable({
           <TableRow className="hover:bg-transparent">
             <TableCell colSpan={6} className="py-16 text-center">
               <div className="flex flex-col items-center justify-center gap-2 text-muted-foreground">
-                <div className="flex size-12 items-center justify-center rounded-2xl bg-dashboard-surface text-muted-foreground/70 dark:bg-muted/60">
+                <div className="flex size-12 items-center justify-center rounded-2xl bg-dashboard-surface text-muted-foreground/70">
                   <CalendarDays className="size-5" aria-hidden="true" />
                 </div>
                 <p className="mt-1 text-sm font-semibold text-foreground">
@@ -157,7 +157,7 @@ export function AgendaTable({
                 {/* 1. Agenda Kegiatan */}
                 <TableCell className="py-3.5 pl-5">
                   <div className="flex items-center gap-3.5">
-                    <div className="relative aspect-[16/10] w-16 shrink-0 overflow-hidden rounded-lg bg-dashboard-surface dark:bg-muted/60">
+                    <div className="relative aspect-[16/10] w-16 shrink-0 overflow-hidden rounded-lg bg-dashboard-surface">
                       {thumb ? (
                         <Image
                           src={thumb}

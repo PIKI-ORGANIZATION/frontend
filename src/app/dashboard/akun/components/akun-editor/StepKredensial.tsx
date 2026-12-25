@@ -190,7 +190,7 @@ export function StepKredensial({
               onClick={onCopyPassword}
               aria-label="Salin password"
               title="Salin password"
-              className="size-10 shrink-0 cursor-pointer rounded-xl bg-dashboard-surface text-muted-foreground hover:bg-muted hover:text-foreground dark:bg-muted/50"
+              className="size-10 shrink-0 cursor-pointer rounded-xl bg-dashboard-surface text-muted-foreground hover:bg-muted hover:text-foreground"
             >
               {copiedPass ? (
                 <Check className="size-4 text-emerald-600" aria-hidden="true" />

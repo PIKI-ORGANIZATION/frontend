@@ -676,7 +676,7 @@ export function ProgramKerjaForm({ mode, initial }: ProgramKerjaFormProps) {
                 </Label>
                 <div
                   className={cn(
-                    "flex items-center overflow-hidden rounded-xl border border-transparent bg-dashboard-surface transition-colors focus-within:border-primary/40 focus-within:bg-card dark:border-border/50 dark:bg-muted/50",
+                    "flex items-center overflow-hidden rounded-xl border border-transparent bg-dashboard-surface dark:border-transparent dark:bg-dashboard-surface transition-colors focus-within:border-primary/40 focus-within:bg-card",
                     fieldErrors.slug &&
                       "border-destructive/65 bg-destructive/[0.04] focus-within:border-destructive",
                   )}
@@ -827,7 +827,7 @@ export function ProgramKerjaForm({ mode, initial }: ProgramKerjaFormProps) {
               <div
                 role="tablist"
                 aria-label="Bagian narasi program kerja"
-                className="inline-flex flex-wrap items-center gap-1 rounded-full bg-dashboard-surface p-1 dark:bg-muted/60"
+                className="inline-flex flex-wrap items-center gap-1 rounded-full bg-dashboard-surface p-1"
               >
                 {NARRATIVE_TABS.map((tab) => {
                   const isActive = activeNarrativeTab === tab.id;

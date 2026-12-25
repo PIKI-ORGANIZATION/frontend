@@ -138,20 +138,6 @@ export function NewsAdminList() {
 
   const rawItems = useMemo(() => query.data?.items ?? [], [query.data?.items]);
 
-  const stats = useMemo(() => {
-    let published = 0;
-    let draft = 0;
-    let archived = 0;
-    let totalViews = 0;
-    for (const item of rawItems) {
-      if (item.statusNewsUtama === "PUBLISHED") published++;
-      else if (item.statusNewsUtama === "DRAFT") draft++;
-      else if (item.statusNewsUtama === "ARCHIVED") archived++;
-      totalViews += Number(item.jumlah_dibaca || 0);
-    }
-    return { total: rawItems.length, published, draft, archived, totalViews };
-  }, [rawItems]);
-
   const items = useMemo(
     () =>
       rawItems.filter((item) => {
@@ -216,28 +202,11 @@ export function NewsAdminList() {
     );
   }
 
-  const statItems = [
-    { value: "", label: "Total", count: stats.total, dot: "bg-primary" },
-    {
-      value: "PUBLISHED",
-      label: "Terbit",
-      count: stats.published,
-      dot: "bg-emerald-500",
-    },
-    { value: "DRAFT", label: "Draf", count: stats.draft, dot: "bg-amber-500" },
-    {
-      value: "ARCHIVED",
-      label: "Arsip",
-      count: stats.archived,
-      dot: "bg-muted-foreground/60",
-    },
-  ];
-
   return (
     <DashboardPageShell>
       {/* 1. Header */}
       <DashboardPageHeader
-        title="CMS Berita"
+        title="Berita"
         description={
           scope.isManageAll
             ? `Kelola publikasi berita pusat (DPP), DPD provinsi, dan DPC kabupaten/kota dalam satu ruang redaksi · Redaksi ${tingkatLabel(scope.tingkat)}.`
@@ -290,80 +259,35 @@ export function NewsAdminList() {
         />
       ) : (
         <>
-          {/* 2. Tab Tingkatan (Sliding Pill) + Ringkasan Status Terpadu */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        {scope.isManageAll ? (
-          <Tabs
-            value={tingkat}
-            onValueChange={(value) =>
-              setTingkat(value as "SEMUA" | TingkatOrganisasi)
-            }
-          >
-            <DashboardTabsList aria-label="Filter tingkatan organisasi">
-              <DashboardTabsTrigger value="SEMUA">
-                Semua Tingkatan
-              </DashboardTabsTrigger>
-              <DashboardTabsTrigger value="DPP">DPP Pusat</DashboardTabsTrigger>
-              <DashboardTabsTrigger value="DPD">
-                DPD Provinsi
-              </DashboardTabsTrigger>
-              <DashboardTabsTrigger value="DPC">
-                DPC Kab/Kota
-              </DashboardTabsTrigger>
-            </DashboardTabsList>
-          </Tabs>
-        ) : null}
-
-        <div
-          role="group"
-          aria-label="Ringkasan status berita"
-          className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-full border border-black/[0.04] bg-card p-1.5 text-xs dark:border-border/60"
-        >
-          {statItems.map((stat) => {
-            const isActive = status === stat.value;
-            return (
-              <button
-                key={stat.label}
-                type="button"
-                aria-pressed={isActive}
-                onClick={() =>
-                  setStatus(isActive && stat.value !== "" ? "" : stat.value)
+          {/* 2. Tab Tingkatan */}
+          {scope.isManageAll ? (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <Tabs
+                value={tingkat}
+                onValueChange={(value) =>
+                  setTingkat(value as "SEMUA" | TingkatOrganisasi)
                 }
-                className={cn(
-                  "inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary",
-                  isActive
-                    ? "bg-dashboard-surface font-medium text-foreground dark:bg-muted"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
               >
-                <span
-                  className={cn("size-1.5 shrink-0 rounded-full", stat.dot)}
-                  aria-hidden="true"
-                />
-                <span>{stat.label}</span>
-                <span className="font-mono font-semibold tabular-nums text-foreground">
-                  {stat.count}
-                </span>
-              </button>
-            );
-          })}
-
-          <span
-            aria-hidden="true"
-            className="mx-1 hidden h-4 w-px bg-border/60 sm:inline-block"
-          />
-
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-muted-foreground">
-            <span>Pembaca</span>
-            <strong className="font-mono font-semibold tabular-nums text-foreground">
-              {formatViewers(stats.totalViews)}
-            </strong>
-          </span>
-        </div>
-      </div>
+                <DashboardTabsList aria-label="Filter tingkatan organisasi">
+                  <DashboardTabsTrigger value="SEMUA">
+                    Semua Tingkatan
+                  </DashboardTabsTrigger>
+                  <DashboardTabsTrigger value="DPP">
+                    DPP Pusat
+                  </DashboardTabsTrigger>
+                  <DashboardTabsTrigger value="DPD">
+                    DPD Provinsi
+                  </DashboardTabsTrigger>
+                  <DashboardTabsTrigger value="DPC">
+                    DPC Kab/Kota
+                  </DashboardTabsTrigger>
+                </DashboardTabsList>
+              </Tabs>
+            </div>
+          ) : null}
 
       {/* 3. Unified Editorial Card (Toolbar + List) */}
-      <div className="overflow-hidden rounded-2xl border border-black/[0.04] bg-card dark:border-border/60">
+      <div className="overflow-hidden rounded-2xl border border-black/[0.04] bg-card dark:border-transparent">
         {/* Toolbar */}
         <div className="flex flex-col gap-2.5 border-b border-border/50 px-4 py-3.5 sm:px-5 lg:flex-row lg:items-center">
           <div className="relative min-w-0 flex-1">
@@ -431,7 +355,7 @@ export function NewsAdminList() {
                 />
               </div>
             ) : (
-              <div className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-dashboard-surface px-3.5 text-[13px] font-medium text-muted-foreground dark:bg-muted/50">
+              <div className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-dashboard-surface px-3.5 text-[13px] font-medium text-muted-foreground">
                 <MapPin
                   className="size-3.5 shrink-0 text-primary"
                   aria-hidden="true"
@@ -482,7 +406,7 @@ export function NewsAdminList() {
           </div>
         ) : items.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-2 px-6 py-16 text-center">
-            <div className="flex size-12 items-center justify-center rounded-2xl bg-dashboard-surface text-muted-foreground/70 dark:bg-muted/60">
+            <div className="flex size-12 items-center justify-center rounded-2xl bg-dashboard-surface text-muted-foreground/70">
               <Newspaper className="size-5" aria-hidden="true" />
             </div>
             <p className="mt-1 text-sm font-semibold text-foreground">
@@ -527,7 +451,7 @@ export function NewsAdminList() {
                   className="group flex flex-col gap-4 px-4 py-4 transition-colors hover:bg-dashboard-surface/55 sm:flex-row sm:items-center sm:px-5"
                 >
                   {/* Thumbnail 16:10 */}
-                  <div className="relative aspect-[16/10] w-full shrink-0 overflow-hidden rounded-xl bg-dashboard-surface dark:bg-muted/60 sm:w-36 md:w-40">
+                  <div className="relative aspect-[16/10] w-full shrink-0 overflow-hidden rounded-xl bg-dashboard-surface sm:w-36 md:w-40">
                     {thumb ? (
                       <Image
                         src={thumb}

@@ -1,11 +1,33 @@
 "use client";
 
-import { AlertTriangle, ChevronRight, User, RefreshCcw } from "lucide-react";
-import { buttonVariants, Button } from "@/components/ui/button";
+import { useState } from "react";
 import Link from "next/link";
-import { useGetProfile, ProfileResponse } from "@/hooks/api/useProfile";
-import { Skeleton } from "@/components/ui/skeleton";
+import {
+  ArrowUpRight,
+  Check,
+  ExternalLink,
+  Link2,
+  RotateCcw,
+  UserPen,
+} from "lucide-react";
+import { toast } from "sonner";
 import DigitalKTA from "@/components/dashboard/anggota/DigitalKTA";
+import {
+  DashboardPageHeader,
+  DashboardSurfaceCard,
+  dashboardGhostButtonClass,
+  dashboardPrimaryButtonClass,
+} from "@/components/dashboard/ui/dashboard-primitives";
+import { StatusDotPill } from "@/components/dashboard/ui/dashboard-sheet";
+import { Button } from "@/components/ui/button";
+import { FormAlert } from "@/components/ui/form-alert";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  SkeletonGroup,
+  shimmerDelay,
+} from "@/components/ui/skeleton-presets";
+import { ProfileResponse, useGetProfile } from "@/hooks/api/useProfile";
+import { cn } from "@/lib/utils";
 
 function calculateProfileCompletion(
   profile: ProfileResponse | undefined,
@@ -32,6 +54,7 @@ function calculateProfileCompletion(
 
 export function AnggotaDashboardView() {
   const { data: profile, isLoading, isError, refetch } = useGetProfile();
+  const [copiedLink, setCopiedLink] = useState(false);
 
   const profileCompletion = calculateProfileCompletion(profile);
   const displayName =
@@ -43,169 +66,312 @@ export function AnggotaDashboardView() {
     profile?.statusAkun === "ACTIVE" ||
     profile?.statusAkun === "VERIFIED" ||
     Boolean(profile?.noKta);
+  const cabangLabel =
+    profile?.cabang?.namaCabang ||
+    profile?.kotaDomisili ||
+    profile?.dpc ||
+    profile?.dpd ||
+    "Belum ditetapkan";
 
-  if (isError) {
+  const handleCopyPublicLink = async () => {
+    if (!profile?.anggotaUuid) return;
+    const origin =
+      typeof window !== "undefined"
+        ? window.location.origin
+        : process.env.NEXT_PUBLIC_APP_URL || "";
+    const publicUrl = `${origin}/anggota/${profile.anggotaUuid}`;
+
+    try {
+      await navigator.clipboard.writeText(publicUrl);
+      setCopiedLink(true);
+      toast.success("Tautan verifikasi KTA berhasil disalin.");
+      setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      toast.error("Gagal menyalin tautan verifikasi.");
+    }
+  };
+
+  if (isLoading) {
     return (
-      <div className="max-w-5xl mx-auto flex flex-col items-center justify-center py-20 space-y-4 animate-in fade-in duration-500">
-        <AlertTriangle className="w-12 h-12 text-destructive" />
-        <h2 className="text-xl font-bold">Gagal memuat data profil</h2>
-        <p className="text-muted-foreground text-center max-w-md">
-          Terjadi kesalahan saat mengambil data dari server. Pastikan koneksi
-          internet stabil atau silakan coba lagi.
-        </p>
-        <Button onClick={() => refetch()} variant="outline" className="mt-4">
-          <RefreshCcw className="w-4 h-4 mr-2" /> Muat Ulang
-        </Button>
+      <SkeletonGroup
+        label="Memuat portal anggota..."
+        className="space-y-6"
+      >
+        <div className="space-y-2">
+          <Skeleton className="h-8 w-56" />
+          <Skeleton className="h-4 w-80 max-w-full" style={shimmerDelay(1)} />
+        </div>
+
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div className="rounded-2xl border border-black/[0.04] bg-card p-6 dark:border-transparent lg:col-span-7 xl:col-span-8">
+            <Skeleton className="h-5 w-36" />
+            <Skeleton className="mt-2 h-4 w-72 max-w-full" style={shimmerDelay(1)} />
+            <Skeleton
+              className="mx-auto mt-8 aspect-[1.58/1] w-full max-w-[480px] rounded-2xl"
+              style={shimmerDelay(2)}
+            />
+          </div>
+
+          <div className="space-y-5 lg:col-span-5 xl:col-span-4">
+            <div className="space-y-4 rounded-2xl border border-black/[0.04] bg-card p-6 dark:border-transparent">
+              <Skeleton className="h-5 w-44" />
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="flex justify-between gap-4 py-1">
+                  <Skeleton className="h-4 w-28" style={shimmerDelay(i)} />
+                  <Skeleton className="h-4 w-24" style={shimmerDelay(i + 1)} />
+                </div>
+              ))}
+            </div>
+            <div className="space-y-3 rounded-2xl border border-black/[0.04] bg-card p-6 dark:border-transparent">
+              <Skeleton className="h-5 w-28" />
+              <Skeleton className="h-10 w-full rounded-full" style={shimmerDelay(1)} />
+              <Skeleton className="h-10 w-full rounded-full" style={shimmerDelay(2)} />
+            </div>
+          </div>
+        </div>
+      </SkeletonGroup>
+    );
+  }
+
+  if (isError || !profile) {
+    return (
+      <div className="space-y-6">
+        <DashboardPageHeader
+          title="Portal Anggota"
+          description="Akses Kartu Tanda Anggota (KTA) Digital resmi dan ringkasan keanggotaan PIKI Anda."
+        />
+        <DashboardSurfaceCard className="max-w-2xl">
+          <div className="space-y-4">
+            <FormAlert
+              variant="error"
+              title="Gagal memuat data keanggotaan"
+              message="Terjadi kesalahan saat mengambil data dari server. Pastikan koneksi internet stabil lalu coba muat ulang."
+            />
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => refetch()}
+              className={cn(dashboardGhostButtonClass, "gap-1.5")}
+            >
+              <RotateCcw className="size-3.5" aria-hidden="true" />
+              <span>Muat Ulang</span>
+            </Button>
+          </div>
+        </DashboardSurfaceCard>
       </div>
     );
   }
 
   return (
-    <div className="py-4 sm:py-6 lg:py-8 max-w-7xl mx-auto space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      {/* Header */}
-      <div>
-        {isLoading ? (
-          <>
-            <Skeleton className="h-8 w-64 mb-2" />
-            <Skeleton className="h-4 w-96" />
-          </>
-        ) : (
-          <>
-            <h1 className="text-lg font-bold tracking-tight text-foreground sm:text-2xl">
-              Halo, {displayName}!
-            </h1>
-            <p className="mt-0.5 text-sm text-muted-foreground">
-              Selamat datang di portal Keanggotaan PIKI.
-            </p>
-          </>
-        )}
-      </div>
+    <div className="space-y-6">
+      {/* 1. Header Bersih */}
+      <DashboardPageHeader
+        title={`Halo, ${displayName}`}
+        description={`Selamat datang di Portal Keanggotaan PIKI · ${cabangLabel}.`}
+      />
 
-      {/* Profile Completion Alert */}
-      {!isLoading && profileCompletion < 100 && (
-        <div className="bg-orange-500/10 border border-orange-500/20 rounded-lg p-4 flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between transition-all">
-          <div className="flex items-start gap-3">
-            <div className="p-2 bg-orange-500/20 rounded-full text-orange-600 dark:text-orange-400 shrink-0">
-              <AlertTriangle className="w-5 h-5" />
+      {/* 2. Profile Completion Banner (hanya jika belum 100%) */}
+      {profileCompletion < 100 ? (
+        <section
+          aria-label="Kelengkapan profil anggota"
+          className="flex flex-col justify-between gap-4 rounded-2xl border border-amber-500/20 bg-amber-500/[0.08] p-5 dark:border-transparent dark:bg-amber-500/12 sm:flex-row sm:items-center"
+        >
+          <div className="min-w-0 flex-1 space-y-2">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h2 className="text-[14.5px] font-semibold text-amber-950 dark:text-amber-100">
+                Kelengkapan Profil Anda{" "}
+                <span className="font-mono tabular-nums">
+                  {profileCompletion}%
+                </span>
+              </h2>
             </div>
-            <div>
-              <h3 className="font-semibold text-orange-800 dark:text-orange-300">
-                Profil Anda belum lengkap ({profileCompletion}%)
-              </h3>
-              <p className="text-sm text-orange-700/80 dark:text-orange-400/80 mt-0.5 max-w-2xl">
-                Beberapa data diri penting belum diisi. Harap lengkapi profil
-                Anda agar Kartu Tanda Anggota dapat diakses sepenuhnya.
-              </p>
+            <p className="max-w-2xl text-[13px] leading-relaxed text-amber-900/85 dark:text-amber-200/85">
+              Beberapa data diri penting belum dilengkapi. Lengkapi biodata dan
+              foto profil agar Kartu Tanda Anggota (KTA) Digital tampil lengkap.
+            </p>
+            <div className="max-w-sm pt-0.5">
+              <progress
+                aria-label="Persentase kelengkapan profil"
+                value={profileCompletion}
+                max={100}
+                className="piki-progress block h-1.5 w-full"
+                style={
+                  {
+                    "--progress-track": "rgba(217, 119, 6, 0.18)",
+                    "--progress-fill": "rgb(217, 119, 6)",
+                  } as React.CSSProperties
+                }
+              />
             </div>
           </div>
+
           <Link
             href="/portal/pengaturan"
-            className={buttonVariants({
-              variant: "outline",
-              className:
-                "shrink-0 border-orange-500/30 text-orange-700 dark:text-orange-400 hover:bg-orange-500/10 transition-colors",
-            })}
+            className={cn(
+              dashboardPrimaryButtonClass,
+              "inline-flex shrink-0 items-center justify-center",
+            )}
           >
-            Lengkapi Sekarang <ChevronRight className="w-4 h-4 ml-1" />
+            <span>Lengkapi Profil</span>
+            <ArrowUpRight className="size-4" aria-hidden="true" />
           </Link>
-        </div>
-      )}
+        </section>
+      ) : null}
 
-      {/* Main Content Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
-        {/* Left Column - KTA */}
-        <div className="lg:col-span-7 xl:col-span-8 space-y-4">
-          <div className="bg-card border border-border/80 rounded-xl p-5 sm:p-6">
-            <div className="mb-5">
-              <h2 className="text-sm font-semibold leading-snug text-foreground sm:text-[16px]">KTA Digital</h2>
-              <p className="mt-0.5 text-sm text-muted-foreground">
-                Kartu Tanda Anggota Anda{" "}
-                {isAccountActive
-                  ? "sudah aktif dan dapat digunakan."
-                  : "sedang dalam proses verifikasi."}
-              </p>
-            </div>
-            <div className="flex justify-center">
-              {isLoading ? (
-                <Skeleton className="w-full max-w-[480px] aspect-[1.58/1] rounded-xl" />
-              ) : (
-                <DigitalKTA
-                  namaLengkap={profile?.namaLengkap}
-                  nomorAnggota={profile?.noKta || "BELUM ADA NIA"}
-                  cabang={profile?.cabang?.namaCabang || profile?.kotaDomisili || profile?.dpc || profile?.dpd}
-                  profileImg={profile?.profileImg}
-                  uuid={profile?.anggotaUuid ?? undefined}
-                />
-              )}
-            </div>
+      {/* 3. Main 12-Column Grid */}
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+        {/* Left Column — KTA Digital */}
+        <DashboardSurfaceCard
+          title="KTA Digital Resmi"
+          description={
+            isAccountActive
+              ? "Kartu Tanda Anggota Anda sudah aktif, terverifikasi QR Code, dan siap diunduh."
+              : "Kartu Tanda Anggota Anda sedang dalam proses verifikasi oleh pengurus wilayah."
+          }
+          className="lg:col-span-7 xl:col-span-8"
+        >
+          <div className="flex justify-center pt-2">
+            <DigitalKTA
+              namaLengkap={profile.namaLengkap}
+              nomorAnggota={profile.noKta || "BELUM ADA NIA"}
+              cabang={cabangLabel}
+              profileImg={profile.profileImg}
+              uuid={profile.anggotaUuid ?? undefined}
+            />
           </div>
-        </div>
+        </DashboardSurfaceCard>
 
-        {/* Right Column - Quick Actions / Summary */}
-        <div className="lg:col-span-5 xl:col-span-4 space-y-4">
-          <div className="bg-card border border-border/80 rounded-xl p-5 sm:p-6">
-            <h2 className="text-sm font-semibold leading-snug text-foreground sm:text-[16px] mb-4">Ringkasan Keanggotaan</h2>
-
-            <div className="space-y-4">
-              <div className="flex items-center justify-between pb-4 border-b border-border/50">
-                <span className="text-sm text-muted-foreground">Status</span>
-                {isLoading ? (
-                  <Skeleton className="h-6 w-16 rounded-full" />
-                ) : (
-                  <span
-                    className={`px-2.5 py-1 text-xs font-semibold rounded-full uppercase tracking-wider  ${
-                      isAccountActive
-                        ? "bg-green-500/10 text-green-600 dark:text-green-400"
-                        : "bg-orange-500/10 text-orange-600 dark:text-orange-400"
-                    }`}
-                  >
-                    {isAccountActive
-                      ? "AKTIF"
-                      : profile?.statusAkun || "MENUNGGU"}
-                  </span>
-                )}
+        {/* Right Column — Summary & Quick Actions */}
+        <div className="space-y-5 lg:col-span-5 xl:col-span-4">
+          <DashboardSurfaceCard title="Ringkasan Keanggotaan">
+            <dl className="divide-y divide-border/40 text-[13.5px]">
+              <div className="flex items-center justify-between gap-4 py-3 first:pt-0">
+                <dt className="text-muted-foreground">Status Keanggotaan</dt>
+                <dd>
+                  <StatusDotPill
+                    label={isAccountActive ? "Aktif" : "Menunggu Verifikasi"}
+                    tone={isAccountActive ? "positive" : "warning"}
+                  />
+                </dd>
               </div>
-              <div className="flex items-center justify-between pb-4 border-b border-border/50">
-                <span className="text-sm text-muted-foreground">
-                  Kelengkapan Data
-                </span>
-                {isLoading ? (
-                  <Skeleton className="h-5 w-12" />
-                ) : (
-                  <span className="text-sm font-medium">
+
+              <div className="flex items-center justify-between gap-4 py-3">
+                <dt className="text-muted-foreground">Nomor Anggota</dt>
+                <dd className="font-mono font-semibold tabular-nums text-foreground">
+                  {profile.noKta || "—"}
+                </dd>
+              </div>
+
+              <div className="flex items-center justify-between gap-4 py-3">
+                <dt className="text-muted-foreground">Wilayah / Cabang</dt>
+                <dd className="max-w-[58%] truncate text-right font-medium text-foreground">
+                  {cabangLabel}
+                </dd>
+              </div>
+
+              <div className="flex items-center justify-between gap-4 py-3">
+                <dt className="text-muted-foreground">Kelengkapan Profil</dt>
+                <dd className="flex items-center gap-2.5">
+                  <progress
+                    aria-label="Kelengkapan profil"
+                    value={profileCompletion}
+                    max={100}
+                    className="piki-progress h-1.5 w-16"
+                  />
+                  <span className="font-mono font-semibold tabular-nums text-foreground">
                     {profileCompletion}%
                   </span>
-                )}
+                </dd>
               </div>
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">
-                  Iuran Bulanan
-                </span>
-                {isLoading ? (
-                  <Skeleton className="h-5 w-28" />
-                ) : (
-                  <span className="text-sm font-medium">Belum Tersedia</span>
-                )}
-              </div>
-            </div>
-          </div>
 
-          <div className="bg-card border rounded-lg p-6">
-            <h2 className="text-lg font-bold mb-4">Aksi Cepat</h2>
-            <div className="grid gap-2">
+              <div className="flex items-center justify-between gap-4 py-3 last:pb-0">
+                <dt className="text-muted-foreground">Iuran Keanggotaan</dt>
+                <dd className="text-muted-foreground">Belum tersedia</dd>
+              </div>
+            </dl>
+          </DashboardSurfaceCard>
+
+          <DashboardSurfaceCard
+            title="Aksi Cepat"
+            description="Kelola profil atau bagikan verifikasi KTA resmi Anda."
+          >
+            <div className="flex flex-col gap-2.5">
               <Link
                 href="/portal/pengaturan"
-                className={buttonVariants({
-                  variant: "secondary",
-                  className:
-                    "w-full p-4.5 px-4 justify-start text-left font-normal transition-colors",
-                })}
+                className={cn(
+                  dashboardGhostButtonClass,
+                  "flex w-full items-center justify-between px-4",
+                )}
               >
-                <User className="w-4 h-4 mr-2  text-muted-foreground" /> Edit
-                Data Profil
+                <span className="inline-flex items-center gap-2">
+                  <UserPen
+                    className="size-4 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                  <span>Edit Profil &amp; Kata Sandi</span>
+                </span>
+                <ArrowUpRight
+                  className="size-4 text-muted-foreground"
+                  aria-hidden="true"
+                />
               </Link>
+
+              {profile.anggotaUuid ? (
+                <>
+                  <Link
+                    href={`/anggota/${profile.anggotaUuid}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={cn(
+                      dashboardGhostButtonClass,
+                      "flex w-full items-center justify-between px-4",
+                    )}
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <ExternalLink
+                        className="size-4 text-muted-foreground"
+                        aria-hidden="true"
+                      />
+                      <span>Buka Profil Publik QR</span>
+                    </span>
+                    <ArrowUpRight
+                      className="size-4 text-muted-foreground"
+                      aria-hidden="true"
+                    />
+                  </Link>
+
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={handleCopyPublicLink}
+                    className={cn(
+                      dashboardGhostButtonClass,
+                      "flex w-full items-center justify-between px-4",
+                    )}
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      {copiedLink ? (
+                        <Check
+                          className="size-4 text-emerald-600 dark:text-emerald-400"
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <Link2
+                          className="size-4 text-muted-foreground"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span>
+                        {copiedLink
+                          ? "Tautan Verifikasi Tersalin"
+                          : "Salin Tautan Verifikasi KTA"}
+                      </span>
+                    </span>
+                  </Button>
+                </>
+              ) : null}
             </div>
-          </div>
+          </DashboardSurfaceCard>
         </div>
       </div>
     </div>

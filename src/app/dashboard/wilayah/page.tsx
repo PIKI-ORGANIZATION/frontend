@@ -2,12 +2,12 @@
 
 import React, { useState, useMemo } from "react";
 import { Building2, Building, Share2, ShieldAlert } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { Tabs } from "@/components/ui/tabs";
 import { SkeletonTablePage } from "@/components/ui/skeleton-presets";
 import {
   DashboardPageHeader,
   DashboardPageShell,
+  DashboardTabCount,
   DashboardTabsList,
   DashboardTabsTrigger,
 } from "@/components/dashboard/ui/dashboard-primitives";
@@ -197,7 +197,7 @@ export default function WilayahDanCabangPage() {
         }
       />
 
-      {/* 2. Floating Pill Tab Bar (CSS Anchor Positioning Sliding Indicator) */}
+      {/* 2. Floating Pill Tab Bar */}
       {availableTabs.length > 1 && activeTab && (
         <Tabs
           value={activeTab}
@@ -205,26 +205,12 @@ export default function WilayahDanCabangPage() {
         >
           <div className="flex items-center">
             <DashboardTabsList aria-label="Kategori wilayah dan cabang">
-              {availableTabs.map((tab) => {
-                const Icon = tab.icon;
-                const isSelected = activeTab === tab.id;
-                return (
-                  <DashboardTabsTrigger key={tab.id} value={tab.id}>
-                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>{tab.label}</span>
-                    <span
-                      className={cn(
-                        "inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold tabular-nums transition-colors",
-                        isSelected
-                          ? "bg-primary-foreground/20 text-primary-foreground"
-                          : "bg-dashboard-surface text-muted-foreground dark:bg-muted",
-                      )}
-                    >
-                      {tab.count}
-                    </span>
-                  </DashboardTabsTrigger>
-                );
-              })}
+              {availableTabs.map((tab) => (
+                <DashboardTabsTrigger key={tab.id} value={tab.id}>
+                  <span>{tab.label}</span>
+                  <DashboardTabCount>{tab.count}</DashboardTabCount>
+                </DashboardTabsTrigger>
+              ))}
             </DashboardTabsList>
           </div>
         </Tabs>

@@ -31,7 +31,7 @@ export function DataTableViewOptions<TData>({
             type="button"
             variant="ghost"
             size="sm"
-            className="ml-auto hidden h-10 rounded-xl bg-dashboard-surface px-3.5 text-[13.5px] font-medium text-foreground/85 hover:bg-muted/80 dark:border dark:border-border/50 dark:bg-muted/50 lg:flex cursor-pointer"
+            className="ml-auto hidden h-10 rounded-xl bg-dashboard-surface px-3.5 text-[13.5px] font-medium text-foreground/85 hover:bg-muted/80 lg:flex cursor-pointer"
           />
         }
       >

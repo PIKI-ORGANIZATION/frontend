@@ -58,7 +58,7 @@ interface DpdTabProps {
 export function DpdTab({ masterProvinsi, cabangList, access }: DpdTabProps) {
   const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
-  const pageSize = 10;
+  const [pageSize, setPageSize] = useState(10);
 
   const { data: dpdResponse, isLoading } = useDpdList({
     search: access.scope === "DPP" ? searchTerm : undefined,
@@ -162,7 +162,7 @@ export function DpdTab({ masterProvinsi, cabangList, access }: DpdTabProps) {
   return (
     <div className="space-y-4">
       {access.scope !== "DPP" && (
-        <div className="flex items-start gap-3 rounded-2xl border border-black/[0.04] bg-card px-4 py-3.5 text-[13px] text-muted-foreground dark:border-border/60">
+        <div className="flex items-start gap-3 rounded-2xl border border-black/[0.04] bg-card px-4 py-3.5 text-[13px] text-muted-foreground dark:border-transparent">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
           <p className="leading-relaxed">
             {access.canEditDpd
@@ -173,7 +173,7 @@ export function DpdTab({ masterProvinsi, cabangList, access }: DpdTabProps) {
       )}
 
       {/* Unified Elevated Table Card */}
-      <section className="overflow-hidden rounded-2xl border border-black/[0.04] bg-card dark:border-border/60">
+      <section className="overflow-hidden rounded-2xl border border-black/[0.04] bg-card dark:border-transparent">
         {access.scope === "DPP" && (
           <div className="flex flex-col items-stretch justify-between gap-3 border-b border-border/50 px-5 py-4 sm:flex-row sm:items-center">
             <div className="relative w-full sm:max-w-sm">
@@ -189,7 +189,7 @@ export function DpdTab({ masterProvinsi, cabangList, access }: DpdTabProps) {
                   setSearchTerm(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="h-10 rounded-xl border-transparent bg-dashboard-surface pl-10 text-[13.5px] placeholder:text-muted-foreground/80 focus-visible:border-primary/40 focus-visible:bg-card focus-visible:ring-0 dark:border-border/50 dark:bg-muted/50"
+                className="h-10 rounded-xl border-transparent bg-dashboard-surface dark:border-transparent dark:bg-dashboard-surface pl-10 text-[13.5px] placeholder:text-muted-foreground/80 focus-visible:border-primary/40 focus-visible:bg-card dark:focus-visible:bg-card focus-visible:ring-0"
               />
             </div>
 
@@ -396,6 +396,10 @@ export function DpdTab({ masterProvinsi, cabangList, access }: DpdTabProps) {
               totalItems={meta.total}
               pageSize={pageSize}
               onPageChange={setCurrentPage}
+              onPageSizeChange={(size) => {
+                setPageSize(size);
+                setCurrentPage(1);
+              }}
               isFetching={isLoading}
             />
           </div>

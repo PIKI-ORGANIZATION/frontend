@@ -357,7 +357,7 @@ export function SatuDataDrilldownSheet({
         if (!open) onClose();
       }}
     >
-      <DialogContent className="flex max-h-[88dvh] w-[calc(100vw-2rem)] flex-col gap-0 overflow-hidden rounded-2xl border border-black/[0.06] bg-card p-0 sm:max-w-[960px] dark:border-border/70">
+      <DialogContent className="flex max-h-[88dvh] w-[calc(100vw-2rem)] flex-col gap-0 overflow-hidden rounded-2xl border border-black/[0.06] bg-card p-0 sm:max-w-[960px] dark:border-transparent">
         {/* 1. Header */}
         <DialogHeader className="shrink-0 border-b border-black/[0.05] px-6 py-4 pr-12 text-left dark:border-border/60">
           <div className="flex flex-wrap items-center gap-2.5">

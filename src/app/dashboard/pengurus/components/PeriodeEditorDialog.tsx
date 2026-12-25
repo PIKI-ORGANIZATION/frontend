@@ -169,7 +169,7 @@ function PeriodeEditorForm({
 
       <label
         htmlFor="periode-aktif"
-        className="flex cursor-pointer items-start gap-3 rounded-xl bg-dashboard-surface p-3.5 transition-colors hover:bg-muted/70 dark:bg-muted/50"
+        className="flex cursor-pointer items-start gap-3 rounded-xl bg-dashboard-surface p-3.5 transition-colors hover:bg-muted/70"
       >
         <input
           id="periode-aktif"
@@ -223,7 +223,7 @@ export function PeriodeEditorDialog({
 }: PeriodeEditorDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="rounded-2xl border border-black/[0.04] bg-card p-6 dark:border-border/60 sm:max-w-lg">
+      <DialogContent className="rounded-2xl border border-black/[0.04] bg-card p-6 dark:border-transparent sm:max-w-lg">
         <DialogHeader className="space-y-1">
           <DialogTitle className="text-lg font-semibold tracking-tight text-foreground">
             {editingPeriode

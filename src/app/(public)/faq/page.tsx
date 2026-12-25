@@ -1,15 +1,28 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { PageHeader } from "@/components/ui/page-header";
-import { SearchInput } from "@/components/ui/search-input";
+import { HelpCircle, RotateCcw } from "lucide-react";
+import {
+  dashboardGhostButtonClass,
+  dashboardSelectTriggerClass,
+} from "@/components/dashboard/ui/dashboard-primitives";
+import { Button } from "@/components/ui/button";
 import FaqAccordion, {
   FaqItem,
 } from "@/components/ui/cue-split-panel-image-synced-faq-features";
+import { PageHeader } from "@/components/ui/page-header";
+import { SearchInput } from "@/components/ui/search-input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
 import { usePublicFaq } from "@/features/faq/hooks/useFaq";
 import { FAQ_KATEGORI_OPTIONS, FaqKategori } from "@/features/faq/types";
 import { useDebounce } from "@/hooks/useDebounce";
-import { Loader2, HelpCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export default function PublicFaqPage() {
@@ -18,6 +31,14 @@ export default function PublicFaqPage() {
     "ALL",
   );
   const debouncedSearch = useDebounce(search, 350);
+
+  const kategoriItems = useMemo(() => {
+    const map: Record<string, string> = { ALL: "Semua Kategori" };
+    for (const opt of FAQ_KATEGORI_OPTIONS) {
+      map[opt.value] = opt.label;
+    }
+    return map;
+  }, []);
 
   const { items, isLoading } = usePublicFaq({
     kategori: selectedKategori,
@@ -35,74 +56,117 @@ export default function PublicFaqPage() {
     [items],
   );
 
+  const hasActiveFilters = Boolean(search.trim() || selectedKategori !== "ALL");
+
+  const handleReset = () => {
+    setSearch("");
+    setSelectedKategori("ALL");
+  };
+
   return (
-    <main className="min-h-screen bg-background pt-24 pb-20">
-      <div className="max-w-6xl mx-auto px-6 lg:px-8 space-y-8">
+    <main className="min-h-screen bg-background">
+      <section className="mx-auto w-full max-w-7xl px-5 pb-24 pt-32 md:px-10 md:pb-32 md:pt-40">
         <PageHeader
           eyebrow="Pusat Bantuan"
           title="Pertanyaan Umum (FAQ)"
-          description="Informasi seputar pendaftaran anggota, KTA Digital, struktur organisasi, dan program PIKI."
+          description="Informasi seputar pendaftaran anggota, KTA Digital, struktur organisasi, dan program kerja PIKI."
         />
 
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setSelectedKategori("ALL")}
-              className={cn(
-                "px-3.5 py-1.5 rounded-full text-xs font-medium border transition-colors cursor-pointer",
-                selectedKategori === "ALL"
-                  ? "bg-primary text-primary-foreground border-primary"
-                  : "bg-card text-muted-foreground border-border hover:text-foreground",
-              )}
-            >
-              Semua
-            </button>
-            {FAQ_KATEGORI_OPTIONS.map((opt) => (
-              <button
-                key={opt.value}
+        {/* Toolbar: Search di Kiri, Dropdown Kategori di Kanan */}
+        <div className="mb-8 rounded-2xl border border-black/[0.04] bg-card p-4 dark:border-transparent">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="flex-1">
+              <SearchInput
+                placeholder="Cari pertanyaan atau topik bantuan…"
+                aria-label="Cari pertanyaan FAQ"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                onClear={() => setSearch("")}
+              />
+            </div>
+
+            <div className="w-full sm:w-56">
+              <Select
+                value={selectedKategori}
+                items={kategoriItems}
+                onValueChange={(v) => {
+                  if (v) setSelectedKategori(v as FaqKategori | "ALL");
+                }}
+              >
+                <SelectTrigger
+                  className={cn(dashboardSelectTriggerClass, "w-full")}
+                >
+                  <SelectValue placeholder="Semua Kategori" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="ALL">Semua Kategori</SelectItem>
+                  {FAQ_KATEGORI_OPTIONS.map((opt) => (
+                    <SelectItem key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {hasActiveFilters ? (
+              <Button
                 type="button"
-                onClick={() => setSelectedKategori(opt.value)}
+                variant="ghost"
+                onClick={handleReset}
                 className={cn(
-                  "px-3.5 py-1.5 rounded-full text-xs font-medium border transition-colors cursor-pointer",
-                  selectedKategori === opt.value
-                    ? "bg-primary text-primary-foreground border-primary"
-                    : "bg-card text-muted-foreground border-border hover:text-foreground",
+                  dashboardGhostButtonClass,
+                  "shrink-0 gap-1.5 px-3.5",
                 )}
               >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="w-full sm:w-72">
-            <SearchInput
-              placeholder="Cari pertanyaan..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              onClear={() => setSearch("")}
-            />
+                <RotateCcw className="size-3.5" aria-hidden="true" />
+                <span>Reset</span>
+              </Button>
+            ) : null}
           </div>
         </div>
 
         {isLoading ? (
-          <div className="flex justify-center py-20">
-            <Loader2 className="size-7 animate-spin text-primary" />
+          <div className="space-y-4 rounded-2xl border border-black/[0.04] bg-card p-6 sm:p-8 dark:border-transparent">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <div
+                key={i}
+                className="flex items-center justify-between gap-4 border-b border-border/40 py-4 first:pt-0 last:border-b-0 last:pb-0"
+              >
+                <Skeleton className="h-5 w-4/5" />
+                <Skeleton className="size-4 shrink-0 rounded-full" />
+              </div>
+            ))}
           </div>
         ) : accordionItems.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-border p-14 text-center space-y-2">
-            <HelpCircle className="size-8 text-muted-foreground/40 mx-auto" />
-            <p className="text-sm font-medium text-foreground">
-              Tidak ada FAQ ditemukan
+          <div className="rounded-2xl border border-black/[0.04] bg-card px-6 py-16 text-center dark:border-transparent">
+            <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-full bg-dashboard-surface text-muted-foreground">
+              <HelpCircle className="size-5" aria-hidden="true" />
+            </div>
+            <h2 className="text-base font-semibold text-foreground">
+              Tidak ada pertanyaan ditemukan
+            </h2>
+            <p className="mx-auto mt-1.5 max-w-sm text-sm text-muted-foreground">
+              Coba ubah kata kunci pencarian atau pilih kategori pertanyaan
+              lainnya.
             </p>
-            <p className="text-xs text-muted-foreground">
-              Coba ubah kata kunci pencarian atau pilih kategori lain.
-            </p>
+            {hasActiveFilters ? (
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={handleReset}
+                className={cn(dashboardGhostButtonClass, "mt-5")}
+              >
+                Reset Filter
+              </Button>
+            ) : null}
           </div>
         ) : (
-          <FaqAccordion eyebrow="" items={accordionItems} defaultOpen={0} />
+          <div className="rounded-2xl border border-black/[0.04] bg-card px-6 py-2 sm:px-8 sm:py-4 dark:border-transparent">
+            <FaqAccordion eyebrow="" items={accordionItems} defaultOpen={0} />
+          </div>
         )}
-      </div>
+      </section>
     </main>
   );
 }

@@ -40,7 +40,7 @@ function PopoverContent({
           data-lenis-prevent-wheel
           data-lenis-prevent-touch
           className={cn(
-            "z-50 flex w-72 origin-(--transform-origin) flex-col gap-2.5 overscroll-contain rounded-sm bg-popover p-2.5 text-sm text-popover-foreground shadow-md ring-1 ring-foreground/10 outline-hidden duration-100 data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+            "z-50 flex w-72 origin-(--transform-origin) flex-col gap-2.5 overscroll-contain rounded-2xl border border-black/[0.06] bg-popover p-2.5 text-sm text-popover-foreground shadow-[0_14px_38px_-12px_rgba(0,0,0,0.16)] outline-hidden duration-150 dark:border-white/[0.06] dark:shadow-[0_18px_42px_-12px_rgba(0,0,0,0.6)] data-[side=bottom]:slide-in-from-top-1.5 data-[side=inline-end]:slide-in-from-left-1.5 data-[side=inline-start]:slide-in-from-right-1.5 data-[side=left]:slide-in-from-right-1.5 data-[side=right]:slide-in-from-left-1.5 data-[side=top]:slide-in-from-bottom-1.5 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
             className
           )}
           {...props}

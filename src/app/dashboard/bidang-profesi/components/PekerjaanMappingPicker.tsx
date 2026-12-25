@@ -228,7 +228,7 @@ export function PekerjaanMappingPicker({
 
       {/* Inline quick-add Master Pekerjaan */}
       {showQuickAdd && !disabled ? (
-        <div className="space-y-2 rounded-xl border border-black/[0.06] bg-muted/25 p-3 dark:border-border/60">
+        <div className="space-y-2 rounded-xl border border-black/[0.06] bg-muted/25 p-3 dark:border-transparent">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <Input
               value={quickAddNama}
@@ -378,7 +378,7 @@ export function PekerjaanMappingPicker({
 
       {/* Checklist body */}
       {isLoading ? (
-        <div className="space-y-2 rounded-xl border border-black/[0.06] p-3 dark:border-border/60">
+        <div className="space-y-2 rounded-xl border border-black/[0.06] p-3 dark:border-transparent">
           {Array.from({ length: 5 }).map((_, i) => (
             <Skeleton key={i} className="h-10 w-full rounded-lg" />
           ))}
@@ -407,7 +407,7 @@ export function PekerjaanMappingPicker({
           ) : null}
         </div>
       ) : filteredOptions.length === 0 ? (
-        <div className="rounded-xl border border-black/[0.06] bg-muted/20 px-4 py-8 text-center text-xs text-muted-foreground dark:border-border/60">
+        <div className="rounded-xl border border-black/[0.06] bg-muted/20 px-4 py-8 text-center text-xs text-muted-foreground dark:border-transparent">
           {options.length === 0
             ? "Belum ada data master pekerjaan di sistem."
             : "Tidak ada pekerjaan yang cocok dengan filter pencarian."}
@@ -417,7 +417,7 @@ export function PekerjaanMappingPicker({
           role="listbox"
           aria-multiselectable="true"
           aria-label="Daftar master pekerjaan"
-          className="max-h-80 divide-y divide-black/[0.04] overflow-y-auto rounded-xl border border-black/[0.06] bg-background dark:divide-border/50 dark:border-border/60"
+          className="max-h-80 divide-y divide-black/[0.04] overflow-y-auto rounded-xl border border-black/[0.06] bg-background dark:divide-border/50 dark:border-transparent"
         >
           {filteredOptions.map((opt) => {
             const isSelected = selectedSet.has(opt.uuid);

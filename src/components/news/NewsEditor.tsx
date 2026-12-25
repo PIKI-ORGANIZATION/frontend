@@ -1,6 +1,6 @@
 "use client";
 
-import Cookies from "js-cookie";
+import { ensureFreshAccessToken } from "@/lib/api";
 import { CKEditor } from "@ckeditor/ckeditor5-react";
 import {
   Alignment,
@@ -44,36 +44,35 @@ class NewsUploadAdapter implements UploadAdapter {
   constructor(private loader: FileLoader) {}
 
   upload() {
-    return this.loader.file.then(
-      (file) =>
-        new Promise<{ default: string }>((resolve, reject) => {
-          if (!file) {
-            reject("Berkas gambar kosong");
-            return;
-          }
-          const body = new FormData();
-          body.append("file", file);
-          const xhr = new XMLHttpRequest();
-          this.xhr = xhr;
-          xhr.open("POST", `${process.env.NEXT_PUBLIC_API_URL}/upload`);
-          const token = Cookies.get("token");
-          if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
-          xhr.onload = () => {
-            try {
-              const payload = JSON.parse(xhr.responseText || "{}");
-              if (xhr.status < 200 || xhr.status >= 300 || !payload.url) {
-                reject(payload.error || payload.message || "Gagal mengunggah gambar");
-                return;
-              }
-              resolve({ default: payload.url });
-            } catch {
-              reject("Gagal mengunggah gambar");
+    return this.loader.file.then(async (file) => {
+      if (!file) {
+        throw "Berkas gambar kosong";
+      }
+      const token = await ensureFreshAccessToken();
+      return new Promise<{ default: string }>((resolve, reject) => {
+        const body = new FormData();
+        body.append("file", file);
+        const xhr = new XMLHttpRequest();
+        this.xhr = xhr;
+        xhr.open("POST", `${process.env.NEXT_PUBLIC_API_URL}/upload`);
+        xhr.withCredentials = true;
+        if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+        xhr.onload = () => {
+          try {
+            const payload = JSON.parse(xhr.responseText || "{}");
+            if (xhr.status < 200 || xhr.status >= 300 || !payload.url) {
+              reject(payload.error || payload.message || "Gagal mengunggah gambar");
+              return;
             }
-          };
-          xhr.onerror = () => reject("Gagal mengunggah gambar");
-          xhr.send(body);
-        }),
-    );
+            resolve({ default: payload.url });
+          } catch {
+            reject("Gagal mengunggah gambar");
+          }
+        };
+        xhr.onerror = () => reject("Gagal mengunggah gambar");
+        xhr.send(body);
+      });
+    });
   }
 
   abort() {

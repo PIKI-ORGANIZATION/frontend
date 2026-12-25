@@ -29,7 +29,7 @@ export function FaqPreviewDialog({ item, onClose }: FaqPreviewDialogProps) {
 
   return (
     <Dialog open={Boolean(item)} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto rounded-2xl border border-black/[0.04] bg-card p-6 dark:border-border/60 sm:max-w-2xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto rounded-2xl border border-black/[0.04] bg-card p-6 dark:border-transparent sm:max-w-2xl">
         <DialogHeader className="space-y-1">
           <DialogTitle className="text-lg font-semibold tracking-tight text-foreground">
             Pratinjau FAQ

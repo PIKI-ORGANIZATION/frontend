@@ -86,7 +86,7 @@ export function DataTableFacetedFilter<TData, TValue>({
               "h-10 rounded-xl px-3.5 text-[13.5px] font-medium transition-colors cursor-pointer",
               hasSelection
                 ? "bg-primary/10 text-primary hover:bg-primary/15"
-                : "bg-dashboard-surface text-foreground/85 hover:bg-muted/80 dark:border dark:border-border/50 dark:bg-muted/50",
+                : "bg-dashboard-surface text-foreground/85 hover:bg-muted/80",
             )}
           />
         }

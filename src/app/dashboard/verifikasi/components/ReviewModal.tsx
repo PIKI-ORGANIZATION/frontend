@@ -218,7 +218,7 @@ export function ReviewModal({
           <div className="flex items-center gap-3.5 rounded-2xl bg-dashboard-surface/80 p-3.5 dark:bg-muted/40">
             <span
               aria-hidden="true"
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-card text-base font-semibold text-foreground/85 border border-black/[0.04] dark:border-border/50"
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-card text-base font-semibold text-foreground/85 border border-black/[0.04] dark:border-transparent"
             >
               {initials}
             </span>
@@ -318,7 +318,7 @@ export function ReviewModal({
           <DetailSection title="Lampiran Dokumen">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {selectedItem.fileKtpUrl ? (
-                <div className="flex items-center justify-between gap-2 rounded-xl bg-card p-3.5 border border-black/[0.04] dark:border-border/50">
+                <div className="flex items-center justify-between gap-2 rounded-xl bg-card p-3.5 border border-black/[0.04] dark:border-transparent">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-dashboard-surface text-primary dark:bg-muted">
                       <FileText className="h-4 w-4" aria-hidden="true" />
@@ -349,7 +349,7 @@ export function ReviewModal({
               )}
 
               {selectedItem.buktiBayarUrl ? (
-                <div className="flex items-center justify-between gap-2 rounded-xl bg-card p-3.5 border border-black/[0.04] dark:border-border/50">
+                <div className="flex items-center justify-between gap-2 rounded-xl bg-card p-3.5 border border-black/[0.04] dark:border-transparent">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-dashboard-surface text-emerald-600 dark:bg-muted dark:text-emerald-400">
                       <FileText className="h-4 w-4" aria-hidden="true" />

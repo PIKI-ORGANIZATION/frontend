@@ -8,15 +8,24 @@ import { AccessDeniedState } from "@/components/dashboard/AccessDeniedState";
 import {
   DashboardPageHeader,
   DashboardPageShell,
+  DashboardTabCount,
   DashboardTabsList,
   DashboardTabsTrigger,
   dashboardInputClass,
   dashboardPrimaryButtonClass,
+  dashboardSelectTriggerClass,
 } from "@/components/dashboard/ui/dashboard-primitives";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { PaginationControls } from "@/components/ui/pagination-controls";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { SkeletonTablePage } from "@/components/ui/skeleton-presets";
 import { Tabs } from "@/components/ui/tabs";
 import {
@@ -39,10 +48,10 @@ import { MasterPekerjaanTab } from "./components/MasterPekerjaanTab";
 type ActiveTab = "bidang" | "pekerjaan";
 type StatusFilter = "ALL" | StatusPublikasi;
 
-const PAGE_SIZE = 20;
+const DEFAULT_PAGE_SIZE = 20;
 
-const STATUS_PILLS: { key: StatusFilter; label: string }[] = [
-  { key: "ALL", label: "Semua" },
+const STATUS_FILTER_OPTIONS: { key: StatusFilter; label: string }[] = [
+  { key: "ALL", label: "Semua Status" },
   { key: "PUBLISHED", label: "Tayang" },
   { key: "DRAFT", label: "Draf" },
   { key: "ARCHIVED", label: "Arsip" },
@@ -56,6 +65,7 @@ export default function BidangProfesiCmsPage() {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
   const [search, setSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
 
   const [inspectItem, setInspectItem] = useState<BidangProfesi | null>(null);
   const [archiveTarget, setArchiveTarget] = useState<BidangProfesi | null>(
@@ -72,7 +82,7 @@ export default function BidangProfesiCmsPage() {
       status: statusFilter === "ALL" ? undefined : statusFilter,
       fixed: statusFilter === "ALL" ? "all" : undefined,
       currentPage,
-      pageSize: PAGE_SIZE,
+      pageSize,
     },
     { enabled: isReady && access.canView },
   );
@@ -87,7 +97,7 @@ export default function BidangProfesiCmsPage() {
 
   const items = listQuery.data?.items ?? [];
   const totalItems = listQuery.data?.pagination.total ?? 0;
-  const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
 
   const mappingStats = useMemo(() => {
     const opts = pekerjaanOptionsQuery.data ?? [];
@@ -227,47 +237,22 @@ export default function BidangProfesiCmsPage() {
         }
       />
 
-      {/* 2. Top-level Tabs (Bidang Profesi | Master Pekerjaan) + Ringkasan Pemetaan */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Tabs
-          value={activeTab}
-          onValueChange={(val) => setActiveTab(val as ActiveTab)}
-        >
-          <DashboardTabsList>
-            <DashboardTabsTrigger value="bidang">
-              <span>Bidang Profesi</span>
-              <span className="ml-1.5 font-mono text-[11.5px] tabular-nums opacity-75">
-                {totalItems}
-              </span>
-            </DashboardTabsTrigger>
-            <DashboardTabsTrigger value="pekerjaan">
-              <span>Master Pekerjaan</span>
-              <span className="ml-1.5 font-mono text-[11.5px] tabular-nums opacity-75">
-                {mappingStats.total}
-              </span>
-            </DashboardTabsTrigger>
-          </DashboardTabsList>
-        </Tabs>
-
-        {!pekerjaanOptionsQuery.isLoading && mappingStats.total > 0 ? (
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-            <span>
-              Pekerjaan terpetakan:{" "}
-              <strong className="font-mono tabular-nums text-foreground">
-                {mappingStats.mapped}/{mappingStats.total}
-              </strong>
-            </span>
-            {mappingStats.unmapped > 0 ? (
-              <span className="text-amber-700 dark:text-amber-300">
-                Belum dipetakan:{" "}
-                <strong className="font-mono tabular-nums">
-                  {mappingStats.unmapped}
-                </strong>
-              </span>
-            ) : null}
-          </div>
-        ) : null}
-      </div>
+      {/* 2. Top-level Tabs (Bidang Profesi | Master Pekerjaan) */}
+      <Tabs
+        value={activeTab}
+        onValueChange={(val) => setActiveTab(val as ActiveTab)}
+      >
+        <DashboardTabsList aria-label="Bagian Bidang Profesi">
+          <DashboardTabsTrigger value="bidang">
+            <span>Bidang Profesi</span>
+            <DashboardTabCount>{totalItems}</DashboardTabCount>
+          </DashboardTabsTrigger>
+          <DashboardTabsTrigger value="pekerjaan">
+            <span>Master Pekerjaan</span>
+            <DashboardTabCount>{mappingStats.total}</DashboardTabCount>
+          </DashboardTabsTrigger>
+        </DashboardTabsList>
+      </Tabs>
 
       {/* 3. Konten Tab Aktif */}
       {activeTab === "pekerjaan" ? (
@@ -310,29 +295,32 @@ export default function BidangProfesiCmsPage() {
               ) : null}
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5">
-              {STATUS_PILLS.map((pill) => {
-                const active = statusFilter === pill.key;
-                return (
-                  <button
-                    key={pill.key}
-                    type="button"
-                    onClick={() => {
-                      setStatusFilter(pill.key);
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="w-40">
+                <Select
+                  value={statusFilter}
+                  onValueChange={(val) => {
+                    if (val) {
+                      setStatusFilter(val as StatusFilter);
                       setCurrentPage(1);
-                    }}
-                    aria-pressed={active}
-                    className={cn(
-                      "inline-flex h-8 items-center rounded-full px-3 text-xs font-medium transition-colors cursor-pointer",
-                      active
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-card text-muted-foreground hover:bg-muted/70 hover:text-foreground",
-                    )}
+                    }
+                  }}
+                >
+                  <SelectTrigger
+                    aria-label="Filter status bidang profesi"
+                    className={cn(dashboardSelectTriggerClass, "w-full")}
                   >
-                    {pill.label}
-                  </button>
-                );
-              })}
+                    <SelectValue placeholder="Semua Status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {STATUS_FILTER_OPTIONS.map((opt) => (
+                      <SelectItem key={opt.key} value={opt.key}>
+                        {opt.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
 
               {hasActiveFilters ? (
                 <Button
@@ -340,7 +328,7 @@ export default function BidangProfesiCmsPage() {
                   size="sm"
                   variant="ghost"
                   onClick={handleResetFilters}
-                  className="h-8 rounded-full px-3 text-xs text-muted-foreground hover:text-foreground cursor-pointer"
+                  className="h-10 rounded-full px-3 text-xs text-muted-foreground hover:text-foreground cursor-pointer"
                 >
                   <RotateCcw className="size-3.5" />
                   <span>Reset</span>
@@ -394,14 +382,18 @@ export default function BidangProfesiCmsPage() {
                 onResetFilters={handleResetFilters}
               />
 
-              {totalPages > 1 ? (
+              {totalItems > 0 ? (
                 <PaginationControls
                   currentPage={currentPage}
                   totalPages={totalPages}
                   totalItems={totalItems}
-                  pageSize={PAGE_SIZE}
+                  pageSize={pageSize}
                   isFetching={listQuery.isFetching}
                   onPageChange={setCurrentPage}
+                  onPageSizeChange={(size) => {
+                    setPageSize(size);
+                    setCurrentPage(1);
+                  }}
                 />
               ) : null}
             </>

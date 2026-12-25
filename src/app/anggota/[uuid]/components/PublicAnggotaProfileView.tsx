@@ -1,30 +1,29 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { motion } from "framer-motion";
 import {
-  CheckCircle2,
-  MapPin,
   Briefcase,
-  GraduationCap,
-  Calendar,
   Building2,
-  Hash,
-  ShieldCheck,
+  Calendar,
+  CheckCircle2,
   Clock,
-  XCircle,
+  GraduationCap,
+  Hash,
+  MapPin,
+  ShieldCheck,
 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
+import { StatusDotPill } from "@/components/dashboard/ui/dashboard-sheet";
 import type { PublicAnggotaProfile } from "@/hooks/api/usePublicAnggota";
-import { cn } from "@/lib/utils";
 import { PublicKtaCard } from "./PublicKtaCard";
+
+type StatusTone = NonNullable<React.ComponentProps<typeof StatusDotPill>["tone"]>;
 
 interface Props {
   anggota: PublicAnggotaProfile;
 }
 
-// ── helpers ──────────────────────────────────────────────────────────────
 function formatDate(iso: string | null | undefined) {
   if (!iso) return null;
   return new Date(iso).toLocaleDateString("id-ID", {
@@ -34,79 +33,56 @@ function formatDate(iso: string | null | undefined) {
   });
 }
 
-function statusLabel(s: string | null | undefined) {
-  if (!s)
-    return {
-      label: "Tidak Diketahui",
-      color: "text-zinc-500 bg-zinc-100 dark:bg-zinc-800",
-    };
-  const map: Record<string, { label: string; color: string }> = {
-    AKTIF: {
-      label: "Aktif",
-      color:
-        "text-emerald-700 bg-emerald-50 dark:bg-emerald-950/60 dark:text-emerald-400",
-    },
-    ACTIVE: {
-      label: "Aktif",
-      color:
-        "text-emerald-700 bg-emerald-50 dark:bg-emerald-950/60 dark:text-emerald-400",
-    },
-    MEMBER: {
-      label: "Aktif",
-      color:
-        "text-emerald-700 bg-emerald-50 dark:bg-emerald-950/60 dark:text-emerald-400",
-    },
-    NON_MEMBER: {
-      label: "Non-Aktif",
-      color: "text-zinc-600 bg-zinc-100 dark:bg-zinc-800 dark:text-zinc-400",
-    },
-    INACTIVE: {
-      label: "Non-Aktif",
-      color: "text-zinc-600 bg-zinc-100 dark:bg-zinc-800 dark:text-zinc-400",
-    },
-    APPROVED_DPP: {
-      label: "Disetujui DPP",
-      color: "text-blue-700 bg-blue-50 dark:bg-blue-950/60 dark:text-blue-400",
-    },
+function resolveMembershipMeta(s: string | null | undefined): {
+  label: string;
+  tone: StatusTone;
+} {
+  if (!s) return { label: "Tidak Diketahui", tone: "neutral" };
+  const map: Record<string, { label: string; tone: StatusTone }> = {
+    AKTIF: { label: "Aktif", tone: "positive" },
+    ACTIVE: { label: "Aktif", tone: "positive" },
+    MEMBER: { label: "Aktif", tone: "positive" },
+    APPROVED_DPP: { label: "Disetujui DPP", tone: "info" },
+    NON_MEMBER: { label: "Nonaktif", tone: "neutral" },
+    INACTIVE: { label: "Nonaktif", tone: "neutral" },
   };
-  return map[s] ?? { label: s, color: "text-zinc-500 bg-zinc-100" };
+  return map[s] ?? { label: s, tone: "neutral" };
 }
 
-// ── InfoRow ───────────────────────────────────────────────────────────────
 function InfoRow({
   icon: Icon,
   label,
   value,
+  mono = false,
 }: {
   icon: React.ElementType;
   label: string;
   value: string | null | undefined;
+  mono?: boolean;
 }) {
   if (!value) return null;
   return (
-    <div className="flex items-center justify-between py-2.5 border-b border-border/50 last:border-0">
+    <div className="flex items-center justify-between gap-4 border-b border-border/40 py-2.5 last:border-0">
       <div className="flex items-center gap-2 text-muted-foreground">
-        <Icon className="w-3.5 h-3.5 shrink-0" />
-        <span className="text-sm">{label}</span>
+        <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+        <span className="text-[13.5px]">{label}</span>
       </div>
-      <span className="text-sm font-medium text-foreground text-right max-w-[55%] break-words">
+      <span
+        className={
+          mono
+            ? "max-w-[58%] break-words text-right font-mono text-[13.5px] font-medium tabular-nums text-foreground"
+            : "max-w-[58%] break-words text-right text-[13.5px] font-medium text-foreground"
+        }
+      >
         {value}
       </span>
     </div>
   );
 }
 
-// ── Main Component ────────────────────────────────────────────────────────
 export function PublicAnggotaProfileView({ anggota }: Props) {
   const isKtaActive = anggota.statusKta === "ACTIVE";
-  const verifikasiStatus = anggota.registrasi?.statusVerifikasi;
-  const isVerified =
-    Boolean(verifikasiStatus?.startsWith("APPROVED")) ||
-    anggota.statusKeanggotaan === "AKTIF" ||
-    anggota.statusKeanggotaan === "MEMBER" ||
-    isKtaActive;
-
-  const membership = statusLabel(anggota.statusKeanggotaan);
+  const membership = resolveMembershipMeta(anggota.statusKeanggotaan);
 
   const joinedDate = formatDate(anggota.insert_at);
   const ktaActiveDate = formatDate(anggota.tglAktivasiKta);
@@ -131,50 +107,46 @@ export function PublicAnggotaProfileView({ anggota }: Props) {
     anggota.kotaDomisili;
 
   return (
-    <div className="min-h-dvh bg-background">
-      {/* ── Top Header ── */}
-      <header className="sticky top-0 py-4  mb-4 z-50 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80 border-b border-border/60">
-        <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
-          {/* Left: Logo + Org name */}
-          <div className="flex items-center gap-2.5">
+    <div className="min-h-dvh bg-dashboard-surface text-foreground">
+      {/* Top Header */}
+      <header className="sticky top-0 z-50 border-b border-black/[0.04] bg-card/90 backdrop-blur-md dark:border-transparent">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 md:px-10">
+          <Link href="/" className="flex items-center gap-2.5">
             <Image
               src="/logo1.png"
               alt="PIKI"
               width={32}
               height={32}
-              className="object-contain shrink-0"
+              className="shrink-0 object-contain"
             />
             <div className="flex flex-col">
-              <span className="text-[10px] text-muted-foreground leading-none uppercase tracking-widest hidden sm:block">
+              <span className="hidden text-[10px] uppercase tracking-widest text-muted-foreground sm:block">
                 Persatuan Intelegensia Kristen Indonesia
               </span>
-              <span className="text-sm font-semibold text-foreground leading-tight">
+              <span className="text-sm font-semibold leading-tight text-foreground">
                 DPP PIKI
               </span>
             </div>
-          </div>
+          </Link>
 
-          {/* Right: Verified badge */}
-          <div className="flex items-center gap-1.5 bg-primary/8 border border-primary/20 text-primary rounded-full px-3 py-1">
-            <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-            <span className="text-[11px] font-semibold tracking-wide">
-              Profil Resmi
-            </span>
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-primary">
+            <ShieldCheck className="size-3.5 shrink-0" aria-hidden="true" />
+            <span className="text-xs font-semibold">Profil Resmi</span>
           </div>
         </div>
       </header>
 
-      {/* ── Page Content ── */}
-      <div className="max-w-6xl mx-auto px-4 py-8 space-y-6">
-        {/* Profile identity bar */}
+      {/* Page Content */}
+      <div className="mx-auto max-w-6xl space-y-6 px-5 py-8 md:px-10">
+        {/* Profile Identity Card */}
         <motion.div
-          initial={{ opacity: 0, y: 16 }}
+          initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-          className="bg-card border rounded-xl p-5 flex flex-col sm:flex-row sm:items-center gap-4"
+          transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+          className="flex flex-col gap-5 rounded-2xl border border-black/[0.04] bg-card p-5 dark:border-transparent sm:flex-row sm:items-center sm:p-6"
         >
           {/* Avatar */}
-          <div className="relative shrink-0 w-16 h-16 rounded-xl overflow-hidden border-2 border-border shadow">
+          <div className="relative size-16 shrink-0 overflow-hidden rounded-2xl bg-dashboard-surface">
             {anggota.profileImg ? (
               <Image
                 src={anggota.profileImg}
@@ -183,87 +155,81 @@ export function PublicAnggotaProfileView({ anggota }: Props) {
                 className="object-cover"
               />
             ) : (
-              <div className="w-full h-full bg-primary/10 flex items-center justify-center text-primary text-2xl font-bold">
+              <div className="flex size-full items-center justify-center bg-primary/10 text-xl font-bold text-primary">
                 {initials}
               </div>
             )}
           </div>
 
-          {/* Name + badges */}
-          <div className="flex-1 min-w-0">
-            <h1 className="text-lg font-bold text-foreground leading-tight">
+          {/* Name + Status */}
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <h1 className="text-lg font-bold leading-snug tracking-tight text-foreground sm:text-xl">
               {anggota.namaLengkap}
             </h1>
-            <div className="flex flex-wrap gap-1.5 mt-1.5">
-              <span
-                className={cn(
-                  "inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full",
-                  membership.color,
-                )}
-              >
-                {isVerified ? (
-                  <ShieldCheck className="w-3 h-3" />
-                ) : (
-                  <XCircle className="w-3 h-3" />
-                )}
-                {membership.label}
-              </span>
+            <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+              <StatusDotPill label={membership.label} tone={membership.tone} />
+              {wilayah ? (
+                <>
+                  <span>·</span>
+                  <span className="truncate">{wilayah}</span>
+                </>
+              ) : null}
             </div>
           </div>
 
-          {/* Stats — visible on sm+ */}
-          <div className="flex gap-6 shrink-0 sm:border-l sm:border-border/60 sm:pl-6">
-            <div className="flex flex-col items-center">
-              <span className="text-[10px] text-muted-foreground uppercase tracking-wider">
+          {/* Stats */}
+          <div className="grid shrink-0 grid-cols-3 gap-5 border-t border-border/40 pt-4 sm:border-l sm:border-t-0 sm:pl-6 sm:pt-0">
+            <div className="flex flex-col">
+              <span className="text-[11px] font-medium text-muted-foreground">
                 No. Anggota
               </span>
-              <span className="text-sm font-bold text-foreground mt-0.5 font-mono">
+              <span className="mt-1 font-mono text-sm font-semibold tabular-nums text-foreground">
                 {anggota.noKta ?? "—"}
               </span>
             </div>
-            <div className="flex flex-col items-center">
-              <span className="text-[10px] text-muted-foreground uppercase tracking-wider">
+            <div className="flex flex-col">
+              <span className="text-[11px] font-medium text-muted-foreground">
                 Status KTA
               </span>
-              <span
-                className={cn(
-                  "text-sm font-bold mt-0.5",
-                  isKtaActive ? "text-emerald-600" : "text-zinc-400",
-                )}
-              >
-                {isKtaActive ? "Aktif" : "Non-Aktif"}
+              <span className="mt-1">
+                <StatusDotPill
+                  label={isKtaActive ? "Aktif" : "Nonaktif"}
+                  tone={isKtaActive ? "positive" : "neutral"}
+                />
               </span>
             </div>
-            <div className="flex flex-col items-center">
-              <span className="text-[10px] text-muted-foreground uppercase tracking-wider">
+            <div className="flex flex-col">
+              <span className="text-[11px] font-medium text-muted-foreground">
                 Berlaku s/d
               </span>
-              <span className="text-sm font-bold text-foreground mt-0.5">
+              <span className="mt-1 font-mono text-sm font-semibold tabular-nums text-foreground">
                 {isKtaActive ? "31 Des 2031" : "—"}
               </span>
             </div>
           </div>
         </motion.div>
 
-        {/* ── 2-Column Grid — percis seperti /portal ── */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          {/* LEFT — KTA Digital (col-span-7) */}
+        {/* 2-Column Grid */}
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          {/* LEFT — KTA Digital */}
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{
               duration: 0.45,
-              delay: 0.08,
+              delay: 0.06,
               ease: [0.16, 1, 0.3, 1],
             }}
             className="lg:col-span-7 xl:col-span-8"
           >
-            <div className="bg-card border rounded-xl p-6 md:p-8">
-              <div className="mb-6">
-                <h2 className="text-lg font-bold">KTA Digital</h2>
+            <div className="rounded-2xl border border-black/[0.04] bg-card p-6 dark:border-transparent md:p-8">
+              <div className="mb-6 space-y-1">
+                <h2 className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
+                  KTA Digital Resmi
+                </h2>
                 <p className="text-sm text-muted-foreground">
                   {isKtaActive
-                    ? "Kartu Tanda Anggota sudah aktif dan dapat digunakan."
+                    ? "Kartu Tanda Anggota sudah aktif dan terverifikasi secara nasional."
                     : "Kartu Tanda Anggota sedang dalam proses verifikasi."}
                 </p>
               </div>
@@ -273,27 +239,28 @@ export function PublicAnggotaProfileView({ anggota }: Props) {
             </div>
           </motion.div>
 
-          {/* RIGHT — Info (col-span-5) */}
+          {/* RIGHT — Info */}
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{
               duration: 0.45,
-              delay: 0.14,
+              delay: 0.12,
               ease: [0.16, 1, 0.3, 1],
             }}
-            className="lg:col-span-5 xl:col-span-4 space-y-5"
+            className="space-y-5 lg:col-span-5 xl:col-span-4"
           >
             {/* Ringkasan Keanggotaan */}
-            <div className="bg-card border rounded-xl p-5">
-              <h2 className="text-base font-bold mb-4">
+            <div className="rounded-2xl border border-black/[0.04] bg-card p-5 dark:border-transparent sm:p-6">
+              <h2 className="mb-3 text-base font-semibold tracking-tight text-foreground">
                 Ringkasan Keanggotaan
               </h2>
-              <div className="space-y-0">
+              <div>
                 <InfoRow
                   icon={Hash}
                   label="Nomor Anggota"
                   value={anggota.noKta}
+                  mono
                 />
                 <InfoRow
                   icon={Building2}
@@ -324,62 +291,61 @@ export function PublicAnggotaProfileView({ anggota }: Props) {
                   label="Bergabung Sejak"
                   value={joinedDate}
                 />
-                {ktaActiveDate && (
+                {ktaActiveDate ? (
                   <InfoRow
                     icon={Clock}
                     label="KTA Aktif Sejak"
                     value={ktaActiveDate}
                   />
-                )}
-                {approvedDate && (
+                ) : null}
+                {approvedDate ? (
                   <InfoRow
                     icon={CheckCircle2}
                     label="Disetujui"
                     value={approvedDate}
                   />
-                )}
+                ) : null}
               </div>
 
               {/* Bidang tags */}
-              {(anggota.bidangStudiRef?.nama ||
-                anggota.bidangMinatRef?.nama) && (
-                <>
-                  <Separator className="my-3" />
-                  <div>
-                    <p className="text-xs text-muted-foreground uppercase tracking-wider mb-2">
-                      Bidang
-                    </p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {anggota.bidangStudiRef?.nama && (
-                        <Badge variant="secondary" className="text-xs">
-                          {anggota.bidangStudiRef.nama}
-                        </Badge>
-                      )}
-                      {anggota.bidangMinatRef?.nama && (
-                        <Badge variant="outline" className="text-xs">
-                          {anggota.bidangMinatRef.nama}
-                        </Badge>
-                      )}
-                    </div>
+              {anggota.bidangStudiRef?.nama || anggota.bidangMinatRef?.nama ? (
+                <div className="mt-4 border-t border-border/40 pt-4">
+                  <p className="mb-2 text-xs font-medium text-muted-foreground">
+                    Bidang Keahlian &amp; Profesi
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {anggota.bidangStudiRef?.nama ? (
+                      <span className="rounded-full bg-dashboard-surface px-3 py-1 text-xs font-medium text-foreground">
+                        {anggota.bidangStudiRef.nama}
+                      </span>
+                    ) : null}
+                    {anggota.bidangMinatRef?.nama ? (
+                      <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
+                        {anggota.bidangMinatRef.nama}
+                      </span>
+                    ) : null}
                   </div>
-                </>
-              )}
+                </div>
+              ) : null}
             </div>
 
             {/* Authenticity notice */}
-            <div className="flex items-start gap-3 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200/60 dark:border-emerald-800/40 rounded-xl px-4 py-3.5">
-              <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-              <p className="text-xs text-emerald-800 dark:text-emerald-300 leading-relaxed">
+            <div className="flex items-start gap-3 rounded-2xl border border-emerald-500/15 bg-emerald-500/10 px-4 py-3.5 dark:border-transparent">
+              <ShieldCheck
+                className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400"
+                aria-hidden="true"
+              />
+              <p className="text-xs leading-relaxed text-emerald-900 dark:text-emerald-300">
                 Profil resmi yang diterbitkan oleh sistem informasi{" "}
                 <span className="font-semibold">DPP PIKI</span>. Keasliannya
-                dapat diverifikasi melalui scan QR Code pada KTA.
+                terverifikasi melalui pemindaian QR Code pada KTA Digital.
               </p>
             </div>
           </motion.div>
         </div>
 
         {/* Footer */}
-        <p className="text-center text-[11px] text-muted-foreground pt-2 pb-4">
+        <p className="pb-4 pt-2 text-center text-xs text-muted-foreground">
           © DPP Persatuan Intelegensia Kristen Indonesia
         </p>
       </div>

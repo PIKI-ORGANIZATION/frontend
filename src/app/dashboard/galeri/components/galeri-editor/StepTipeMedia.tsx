@@ -129,7 +129,7 @@ export function StepTipeMedia({
                   "flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border p-3.5 text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
                   isSelected
                     ? "border-primary/50 bg-primary/10 text-foreground"
-                    : "border-transparent bg-dashboard-surface text-muted-foreground hover:bg-muted hover:text-foreground dark:bg-muted/50",
+                    : "border-transparent bg-dashboard-surface dark:border-transparent dark:bg-dashboard-surface text-muted-foreground hover:bg-muted hover:text-foreground",
                 )}
               >
                 <Icon
@@ -400,7 +400,7 @@ export function StepTipeMedia({
                   className="hidden"
                 />
 
-                <div className="flex flex-col items-center justify-center gap-2.5 rounded-2xl border border-black/[0.04] bg-card p-6 text-center dark:border-border/60">
+                <div className="flex flex-col items-center justify-center gap-2.5 rounded-2xl border border-black/[0.04] bg-card p-6 text-center dark:border-transparent">
                   <div className="flex size-11 items-center justify-center rounded-2xl bg-primary/10 text-primary">
                     <FileVideo className="size-5" aria-hidden="true" />
                   </div>

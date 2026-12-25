@@ -130,7 +130,7 @@ export function OverviewStatsCards({
 
       {/* Ringkasan Jaringan Wilayah Nasional (khusus DPP saat data.wilayah tersedia) */}
       {wilayah ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-black/[0.04] bg-card px-5 py-3.5 text-[13px] dark:border-border/60">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-black/[0.04] bg-card px-5 py-3.5 text-[13px] dark:border-transparent">
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
             <span className="inline-flex items-center gap-2 font-medium text-foreground">
               <MapPin

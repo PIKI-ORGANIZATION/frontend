@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import Cookies from "js-cookie";
+import { apiFetch, authorizedFetch } from "@/lib/api";
 import {
   NewsItem,
   NewsPagination,
@@ -10,8 +10,6 @@ import {
   unwrapNewsList,
 } from "@/lib/news";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
-
-const API_BASE = process.env.NEXT_PUBLIC_API_URL;
 
 export function useNewsScope(): NewsScope | null {
   const { user, isReady } = useCurrentUser();
@@ -52,12 +50,13 @@ async function readError(res: Response) {
   throw new Error(body?.message || flat || body?.error || "Permintaan berita gagal");
 }
 
-function authHeaders() {
-  const token = Cookies.get("token");
-  return {
-    "Content-Type": "application/json",
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-  };
+async function newsFetchJson(
+  endpoint: string,
+  options: RequestInit & { skipAuth?: boolean } = {},
+) {
+  const res = await authorizedFetch(endpoint, options);
+  if (!res.ok) await readError(res);
+  return res.json();
 }
 
 async function fetchNews(params: NewsQueryParams | undefined, withAuth: boolean) {
@@ -72,12 +71,11 @@ async function fetchNews(params: NewsQueryParams | undefined, withAuth: boolean)
   if (params?.fixed) query.set("fixed", params.fixed);
   if (params?.sort) query.set("sort", params.sort);
 
-  const res = await fetch(`${API_BASE}/news-utama/?${query.toString()}`, {
-    headers: withAuth ? authHeaders() : { "Content-Type": "application/json" },
+  const json = await newsFetchJson(`/news-utama/?${query.toString()}`, {
+    skipAuth: !withAuth,
     cache: "no-store",
   });
-  if (!res.ok) await readError(res);
-  return unwrapNewsList(await res.json());
+  return unwrapNewsList(json);
 }
 
 export function usePublicNews(params?: NewsQueryParams) {
@@ -103,11 +101,11 @@ export function usePublicNewsBySlug(slug: string) {
     queryKey: ["news", "slug", slug],
     enabled: Boolean(slug),
     queryFn: async () => {
-      const res = await fetch(`${API_BASE}/news-utama/slug/${slug}`, {
+      const json = await newsFetchJson(`/news-utama/slug/${slug}`, {
+        skipAuth: true,
         cache: "no-store",
       });
-      if (!res.ok) await readError(res);
-      return unwrapNewsDetail(await res.json());
+      return unwrapNewsDetail(json);
     },
   });
 }
@@ -120,11 +118,8 @@ export function useAdminNewsById(
     queryKey: ["news", "admin", uuid],
     enabled: Boolean(uuid) && (options?.enabled ?? true),
     queryFn: async () => {
-      const res = await fetch(`${API_BASE}/news-utama/${uuid}`, {
-        headers: authHeaders(),
-      });
-      if (!res.ok) await readError(res);
-      return unwrapNewsDetail(await res.json());
+      const json = await newsFetchJson(`/news-utama/${uuid}`);
+      return unwrapNewsDetail(json);
     },
   });
 }
@@ -133,25 +128,19 @@ export function useNewsTaxonomy() {
   return useQuery({
     queryKey: ["news", "taxonomy"],
     queryFn: async () => {
-      const [kategoriRes, tagRes] = await Promise.all([
-        fetch(`${API_BASE}/news-kategori/?pageSize=100`),
-        fetch(`${API_BASE}/news-tags/?pageSize=100`),
+      const [kategoriJson, tagJson] = await Promise.all([
+        apiFetch<{ data?: { result?: { uuid: string; nama_kategori: string; slug: string }[] } }>(
+          "/news-kategori/?pageSize=100",
+          { skipAuth: true },
+        ),
+        apiFetch<{ data?: { result?: { uuid: string; nama_tag: string }[] } }>(
+          "/news-tags/?pageSize=100",
+          { skipAuth: true },
+        ),
       ]);
-      if (!kategoriRes.ok || !tagRes.ok) {
-        throw new Error("Gagal memuat kategori atau tag berita");
-      }
-      const kategoriJson = await kategoriRes.json();
-      const tagJson = await tagRes.json();
       return {
-        kategori: (kategoriJson?.data?.result ?? []) as {
-          uuid: string;
-          nama_kategori: string;
-          slug: string;
-        }[],
-        tags: (tagJson?.data?.result ?? []) as {
-          uuid: string;
-          nama_tag: string;
-        }[],
+        kategori: kategoriJson?.data?.result ?? [],
+        tags: tagJson?.data?.result ?? [],
       };
     },
   });
@@ -162,11 +151,7 @@ export function useNewsCabangOptions(enabled: boolean) {
     queryKey: ["news", "cabang-options"],
     enabled,
     queryFn: async () => {
-      const res = await fetch(`${API_BASE}/cabang/?pageSize=100&currentPage=1`, {
-        headers: authHeaders(),
-      });
-      if (!res.ok) await readError(res);
-      const json = await res.json();
+      const json = await newsFetchJson(`/cabang/?pageSize=100&currentPage=1`);
       const items = (json?.data?.result ?? []) as {
         uuid: string;
         namaCabang: string;
@@ -183,15 +168,11 @@ export function useNewsCabangOptions(enabled: boolean) {
 export function useCreateNews() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (input: NewsWriteInput) => {
-      const res = await fetch(`${API_BASE}/news-utama/`, {
+    mutationFn: async (input: NewsWriteInput) =>
+      newsFetchJson("/news-utama/", {
         method: "POST",
-        headers: authHeaders(),
         body: JSON.stringify(input),
-      });
-      if (!res.ok) await readError(res);
-      return res.json();
-    },
+      }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["news"] });
     },
@@ -201,15 +182,11 @@ export function useCreateNews() {
 export function useUpdateNews(uuid: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (input: NewsWriteInput) => {
-      const res = await fetch(`${API_BASE}/news-utama/${uuid}/update`, {
+    mutationFn: async (input: NewsWriteInput) =>
+      newsFetchJson(`/news-utama/${uuid}/update`, {
         method: "POST",
-        headers: authHeaders(),
         body: JSON.stringify(input),
-      });
-      if (!res.ok) await readError(res);
-      return res.json();
-    },
+      }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["news"] });
     },
@@ -219,14 +196,10 @@ export function useUpdateNews(uuid: string) {
 export function useArchiveNews() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (uuid: string) => {
-      const res = await fetch(`${API_BASE}/news-utama/${uuid}/archive`, {
+    mutationFn: async (uuid: string) =>
+      newsFetchJson(`/news-utama/${uuid}/archive`, {
         method: "POST",
-        headers: authHeaders(),
-      });
-      if (!res.ok) await readError(res);
-      return res.json();
-    },
+      }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["news"] });
     },
@@ -259,12 +232,7 @@ export function useAdminNewsKategoriList(enabled = true) {
     queryKey: ["news", "taxonomy", "admin-kategori"],
     enabled,
     queryFn: async () => {
-      const res = await fetch(
-        `${API_BASE}/news-kategori/?fixed=all&pageSize=200`,
-        { headers: authHeaders() },
-      );
-      if (!res.ok) await readError(res);
-      const json = await res.json();
+      const json = await newsFetchJson(`/news-kategori/?fixed=all&pageSize=200`);
       const rows = json?.data?.result ?? json?.result ?? [];
       return Array.isArray(rows) ? rows : [];
     },
@@ -276,11 +244,7 @@ export function useAdminNewsTagList(enabled = true) {
     queryKey: ["news", "taxonomy", "admin-tag"],
     enabled,
     queryFn: async () => {
-      const res = await fetch(`${API_BASE}/news-tags/?fixed=all&pageSize=200`, {
-        headers: authHeaders(),
-      });
-      if (!res.ok) await readError(res);
-      const json = await res.json();
+      const json = await newsFetchJson(`/news-tags/?fixed=all&pageSize=200`);
       const rows = json?.data?.result ?? json?.result ?? [];
       return Array.isArray(rows) ? rows : [];
     },
@@ -295,13 +259,10 @@ export function useCreateNewsKategori() {
       slug: string;
       deskripsi?: string;
     }) => {
-      const res = await fetch(`${API_BASE}/news-kategori/`, {
+      const json = await newsFetchJson("/news-kategori/", {
         method: "POST",
-        headers: authHeaders(),
         body: JSON.stringify(input),
       });
-      if (!res.ok) await readError(res);
-      const json = await res.json();
       return (json?.data ?? json) as AdminNewsKategoriItem;
     },
     onSuccess: () => {
@@ -325,13 +286,10 @@ export function useUpdateNewsKategori() {
         status_kategori?: "ACTIVE" | "INACTIVE";
       };
     }) => {
-      const res = await fetch(`${API_BASE}/news-kategori/${uuid}/update`, {
+      const json = await newsFetchJson(`/news-kategori/${uuid}/update`, {
         method: "POST",
-        headers: authHeaders(),
         body: JSON.stringify(values),
       });
-      if (!res.ok) await readError(res);
-      const json = await res.json();
       return (json?.data ?? json) as AdminNewsKategoriItem;
     },
     onSuccess: () => {
@@ -343,14 +301,10 @@ export function useUpdateNewsKategori() {
 export function useDeleteNewsKategori() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (uuid: string) => {
-      const res = await fetch(`${API_BASE}/news-kategori/${uuid}/delete`, {
+    mutationFn: async (uuid: string) =>
+      newsFetchJson(`/news-kategori/${uuid}/delete`, {
         method: "POST",
-        headers: authHeaders(),
-      });
-      if (!res.ok) await readError(res);
-      return res.json();
-    },
+      }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["news"] });
     },
@@ -361,13 +315,10 @@ export function useCreateNewsTag() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (input: { nama_tag: string }) => {
-      const res = await fetch(`${API_BASE}/news-tags/`, {
+      const json = await newsFetchJson("/news-tags/", {
         method: "POST",
-        headers: authHeaders(),
         body: JSON.stringify(input),
       });
-      if (!res.ok) await readError(res);
-      const json = await res.json();
       return (json?.data ?? json) as AdminNewsTagItem;
     },
     onSuccess: () => {
@@ -389,13 +340,10 @@ export function useUpdateNewsTag() {
         status_tag?: "ACTIVE" | "INACTIVE";
       };
     }) => {
-      const res = await fetch(`${API_BASE}/news-tags/${uuid}/update`, {
+      const json = await newsFetchJson(`/news-tags/${uuid}/update`, {
         method: "POST",
-        headers: authHeaders(),
         body: JSON.stringify(values),
       });
-      if (!res.ok) await readError(res);
-      const json = await res.json();
       return (json?.data ?? json) as AdminNewsTagItem;
     },
     onSuccess: () => {
@@ -407,14 +355,10 @@ export function useUpdateNewsTag() {
 export function useDeleteNewsTag() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (uuid: string) => {
-      const res = await fetch(`${API_BASE}/news-tags/${uuid}/delete`, {
+    mutationFn: async (uuid: string) =>
+      newsFetchJson(`/news-tags/${uuid}/delete`, {
         method: "POST",
-        headers: authHeaders(),
-      });
-      if (!res.ok) await readError(res);
-      return res.json();
-    },
+      }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["news"] });
     },

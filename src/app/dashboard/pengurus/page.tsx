@@ -28,6 +28,13 @@ import { MasterBidangJabatanTab } from "./components/MasterBidangJabatanTab";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SearchableSelect } from "@/components/ui/searchable-select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Tabs } from "@/components/ui/tabs";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
@@ -52,6 +59,7 @@ import {
 import {
   DashboardPageHeader,
   DashboardPageShell,
+  DashboardTabCount,
   DashboardTabsList,
   DashboardTabsTrigger,
   dashboardGhostButtonClass,
@@ -295,7 +303,7 @@ export default function PengurusCMSPage() {
     <DashboardPageShell>
       {/* 1. Header */}
       <DashboardPageHeader
-        title="CMS Kepengurusan & Struktur Organisasi"
+        title="Kepengurusan & Struktur"
         description={`Kelola masa bakti periode kepengurusan serta susunan pengurus organisasi sesuai hierarki wilayah DPP, DPD, dan DPC · Cakupan ${access.scope}${!access.canManage ? " (Mode Baca Saja)" : ""}.`}
         actions={
           access.canManage && activeTab !== "master" ? (
@@ -348,79 +356,31 @@ export default function PengurusCMSPage() {
         </div>
       )}
 
-      {/* 2. Primary Section Tabs (Sliding Pill) + Ringkasan Status Terpadu */}
+      {/* 2. Primary Section Tabs */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Tabs
           value={activeTab}
           onValueChange={(value) => setActiveTab(value as ActiveTab)}
         >
-          <DashboardTabsList aria-label="Bagian Manajemen Kepengurusan">
+          <DashboardTabsList aria-label="Bagian Kepengurusan">
             <DashboardTabsTrigger value="struktur">
-              <span>Struktur Organisasi</span>
-              <span className="font-mono text-xs tabular-nums opacity-75">
-                {items.length}
-              </span>
+              <span>Struktur Pengurus</span>
+              <DashboardTabCount>{items.length}</DashboardTabCount>
             </DashboardTabsTrigger>
             <DashboardTabsTrigger value="periode">
               <span>Periode Kepengurusan</span>
-              <span className="font-mono text-xs tabular-nums opacity-75">
-                {periodeList.length}
-              </span>
+              <DashboardTabCount>{periodeList.length}</DashboardTabCount>
             </DashboardTabsTrigger>
             {access.canManageMaster ? (
               <DashboardTabsTrigger value="master">
-                <span>Master Bidang &amp; Jabatan</span>
-                <span className="font-mono text-xs tabular-nums opacity-75">
+                <span>Bidang &amp; Jabatan</span>
+                <DashboardTabCount>
                   {bidangList.length + jabatanList.length}
-                </span>
+                </DashboardTabCount>
               </DashboardTabsTrigger>
             ) : null}
           </DashboardTabsList>
         </Tabs>
-
-        <div className="inline-flex max-w-full flex-wrap items-center gap-3 rounded-full border border-black/[0.04] bg-card px-4 py-2 text-xs text-muted-foreground dark:border-border/60">
-          <span className="inline-flex items-center gap-1.5">
-            <span
-              className="size-1.5 rounded-full bg-emerald-500"
-              aria-hidden="true"
-            />
-            <span>Periode Aktif</span>
-            <strong className="font-mono font-semibold tabular-nums text-foreground">
-              {stats.activePeriode}
-            </strong>
-          </span>
-          <span aria-hidden="true" className="h-3.5 w-px bg-border/60" />
-          <span className="inline-flex items-center gap-1.5">
-            <span
-              className="size-1.5 rounded-full bg-primary"
-              aria-hidden="true"
-            />
-            <span>Inti</span>
-            <strong className="font-mono font-semibold tabular-nums text-foreground">
-              {stats.inti}
-            </strong>
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span
-              className="size-1.5 rounded-full bg-sky-500"
-              aria-hidden="true"
-            />
-            <span>Bidang</span>
-            <strong className="font-mono font-semibold tabular-nums text-foreground">
-              {stats.bidang}
-            </strong>
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span
-              className="size-1.5 rounded-full bg-amber-500"
-              aria-hidden="true"
-            />
-            <span>Penasehat</span>
-            <strong className="font-mono font-semibold tabular-nums text-foreground">
-              {stats.penasehat}
-            </strong>
-          </span>
-        </div>
       </div>
 
       {/* 3. Tab Panel: Struktur Organisasi */}
@@ -434,7 +394,7 @@ export default function PengurusCMSPage() {
             !access.isUnlinkedBranchAdmin &&
             !isPeriodeLoading &&
             writablePeriodeList.length === 0 && (
-              <div className="flex flex-col justify-between gap-3 rounded-2xl border border-black/[0.04] bg-card px-5 py-4 text-[13px] dark:border-border/60 sm:flex-row sm:items-center">
+              <div className="flex flex-col justify-between gap-3 rounded-2xl border border-black/[0.04] bg-card px-5 py-4 text-[13px] dark:border-transparent sm:flex-row sm:items-center">
                 <span className="text-muted-foreground">
                   Belum ada{" "}
                   <strong className="font-medium text-foreground">
@@ -462,61 +422,65 @@ export default function PengurusCMSPage() {
               </div>
             )}
 
-          {/* Filter Surface */}
-          <div className="rounded-2xl border border-black/[0.04] bg-card px-4 py-3.5 dark:border-border/60 sm:px-5">
-            <div className="flex flex-col justify-between gap-3 xl:flex-row xl:items-center">
-              <div
-                role="group"
-                aria-label="Filter kategori kepengurusan"
-                className="flex flex-wrap items-center gap-1.5"
-              >
-                {[
-                  { id: "ALL" as const, label: "Semua", count: stats.total },
-                  {
-                    id: "INTI" as const,
-                    label: "Pimpinan Inti",
-                    count: stats.inti,
-                  },
-                  {
-                    id: "BIDANG" as const,
-                    label: "Bidang",
-                    count: stats.bidang,
-                  },
-                  {
-                    id: "PENASEHAT" as const,
-                    label: "Penasehat",
-                    count: stats.penasehat,
-                  },
-                ].map((cat) => {
-                  const isActive = selectedKategori === cat.id;
-                  return (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      aria-pressed={isActive}
-                      onClick={() => setSelectedKategori(cat.id)}
-                      className={cn(
-                        "inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary",
-                        isActive
-                          ? "bg-primary text-primary-foreground"
-                          : "bg-dashboard-surface text-muted-foreground hover:bg-muted hover:text-foreground dark:bg-muted/60",
-                      )}
-                    >
-                      <span>{cat.label}</span>
-                      <span
-                        className={cn(
-                          "font-mono text-[11px] tabular-nums",
-                          isActive ? "opacity-90" : "opacity-75",
-                        )}
-                      >
-                        {cat.count}
-                      </span>
-                    </button>
-                  );
-                })}
+          {/* Filter Surface: Search kiri, Dropdown filter kanan */}
+          <div className="rounded-2xl border border-black/[0.04] bg-card px-4 py-3.5 dark:border-transparent sm:px-5">
+            <div className="flex flex-col gap-2.5 xl:flex-row xl:items-center xl:justify-between">
+              <div className="relative min-w-0 flex-1 xl:max-w-md">
+                <Search
+                  className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground/75"
+                  aria-hidden="true"
+                />
+                <Input
+                  placeholder="Cari nama, jabatan, bidang..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className={cn(dashboardInputClass, "pl-10 pr-9")}
+                />
+                {searchQuery ? (
+                  <button
+                    type="button"
+                    aria-label="Hapus pencarian"
+                    onClick={() => setSearchQuery("")}
+                    className="absolute top-1/2 right-2.5 flex size-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  >
+                    <X className="size-3.5" />
+                  </button>
+                ) : null}
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
+                <div className="w-full sm:w-48">
+                  <Select
+                    value={selectedKategori}
+                    onValueChange={(value) => {
+                      if (value) {
+                        setSelectedKategori(value as "ALL" | KategoriPengurus);
+                      }
+                    }}
+                  >
+                    <SelectTrigger
+                      aria-label="Filter kategori kepengurusan"
+                      className={cn(dashboardSelectTriggerClass, "w-full")}
+                    >
+                      <SelectValue placeholder="Semua Kategori" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="ALL">
+                        Semua Kategori ({stats.total})
+                      </SelectItem>
+                      <SelectItem value="INTI">
+                        Pimpinan Inti ({stats.inti})
+                      </SelectItem>
+                      <SelectItem value="BIDANG">
+                        Bidang ({stats.bidang})
+                      </SelectItem>
+                      <SelectItem value="PENASEHAT">
+                        Penasehat ({stats.penasehat})
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
                 <div className="w-full sm:w-56">
                   <SearchableSelect
                     value={selectedPeriodeUuid}
@@ -526,29 +490,6 @@ export default function PengurusCMSPage() {
                     searchPlaceholder="Cari periode..."
                     triggerClassName={cn(dashboardSelectTriggerClass, "w-full")}
                   />
-                </div>
-
-                <div className="relative min-w-0 flex-1 sm:w-60 sm:flex-initial">
-                  <Search
-                    className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground/75"
-                    aria-hidden="true"
-                  />
-                  <Input
-                    placeholder="Cari nama, jabatan, bidang..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className={cn(dashboardInputClass, "pl-10 pr-9")}
-                  />
-                  {searchQuery ? (
-                    <button
-                      type="button"
-                      aria-label="Hapus pencarian"
-                      onClick={() => setSearchQuery("")}
-                      className="absolute top-1/2 right-2.5 flex size-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                    >
-                      <X className="size-3.5" />
-                    </button>
-                  ) : null}
                 </div>
 
                 {hasActiveStrukturFilters && (
@@ -567,7 +508,7 @@ export default function PengurusCMSPage() {
                 <div
                   role="group"
                   aria-label="Mode tampilan struktur"
-                  className="inline-flex h-10 items-center rounded-full bg-dashboard-surface p-1 dark:bg-muted/60"
+                  className="inline-flex h-10 items-center rounded-full bg-dashboard-surface p-1"
                 >
                   <button
                     type="button"
@@ -621,7 +562,7 @@ export default function PengurusCMSPage() {
               }}
             />
           ) : (
-            <div className="overflow-hidden rounded-2xl border border-black/[0.04] bg-card dark:border-border/60">
+            <div className="overflow-hidden rounded-2xl border border-black/[0.04] bg-card dark:border-transparent">
               <Table>
                 <TableHeader className="bg-dashboard-surface/60 dark:bg-muted/30">
                   <TableRow className="border-b border-border/50 hover:bg-transparent">
@@ -649,7 +590,7 @@ export default function PengurusCMSPage() {
                     <TableRow className="hover:bg-transparent">
                       <TableCell colSpan={5} className="py-16 text-center">
                         <div className="flex flex-col items-center justify-center gap-2 text-muted-foreground">
-                          <div className="flex size-12 items-center justify-center rounded-2xl bg-dashboard-surface text-muted-foreground/70 dark:bg-muted/60">
+                          <div className="flex size-12 items-center justify-center rounded-2xl bg-dashboard-surface text-muted-foreground/70">
                             <Users className="size-5" aria-hidden="true" />
                           </div>
                           <p className="mt-1 text-sm font-semibold text-foreground">
@@ -687,7 +628,7 @@ export default function PengurusCMSPage() {
                         >
                           <TableCell className="py-3.5 pl-5">
                             <div className="flex items-center gap-3">
-                              <div className="relative size-9 shrink-0 overflow-hidden rounded-full bg-dashboard-surface dark:bg-muted/60">
+                              <div className="relative size-9 shrink-0 overflow-hidden rounded-full bg-dashboard-surface">
                                 <Image
                                   src={item.foto}
                                   alt={item.nama}
@@ -802,7 +743,7 @@ export default function PengurusCMSPage() {
           aria-label="Periode Kepengurusan"
           className="space-y-4"
         >
-          <div className="overflow-hidden rounded-2xl border border-black/[0.04] bg-card dark:border-border/60">
+          <div className="overflow-hidden rounded-2xl border border-black/[0.04] bg-card dark:border-transparent">
             <Table>
               <TableHeader className="bg-dashboard-surface/60 dark:bg-muted/30">
                 <TableRow className="border-b border-border/50 hover:bg-transparent">
@@ -830,7 +771,7 @@ export default function PengurusCMSPage() {
                   <TableRow className="hover:bg-transparent">
                     <TableCell colSpan={5} className="py-16 text-center">
                       <div className="flex flex-col items-center justify-center gap-2 text-muted-foreground">
-                        <div className="flex size-12 items-center justify-center rounded-2xl bg-dashboard-surface text-muted-foreground/70 dark:bg-muted/60">
+                        <div className="flex size-12 items-center justify-center rounded-2xl bg-dashboard-surface text-muted-foreground/70">
                           <Calendar className="size-5" aria-hidden="true" />
                         </div>
                         <p className="mt-1 text-sm font-semibold text-foreground">

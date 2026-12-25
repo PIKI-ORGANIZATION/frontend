@@ -263,7 +263,7 @@ export function GaleriDetailDrawer({
           {/* 1. Media Preview Showcase */}
           <div
             className={cn(
-              "relative w-full overflow-hidden rounded-2xl border border-black/[0.04] bg-black dark:border-border/60",
+              "relative w-full overflow-hidden rounded-2xl border border-black/[0.04] bg-black dark:border-transparent",
               item.type === "INSTAGRAM" && igViewMode === "embed"
                 ? "aspect-4/5 max-h-[520px] sm:aspect-square"
                 : "aspect-video",

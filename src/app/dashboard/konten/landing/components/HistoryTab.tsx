@@ -271,7 +271,7 @@ export function HistoryTab({
       {/* Content Layout: Unified Card List (8 col) + Sticky Preview (4 col) */}
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
         {/* Kolom Kiri: Toolbar + Daftar Peristiwa */}
-        <section className="overflow-hidden rounded-2xl border border-black/[0.04] bg-card dark:border-border/60 lg:col-span-8">
+        <section className="overflow-hidden rounded-2xl border border-black/[0.04] bg-card dark:border-transparent lg:col-span-8">
           {/* Toolbar */}
           <div className="flex flex-col gap-2.5 border-b border-border/50 px-5 py-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
             <div className="flex flex-1 flex-wrap items-center gap-2.5 min-w-0">
@@ -285,7 +285,7 @@ export function HistoryTab({
                   placeholder="Cari tahun, peristiwa, kata kunci..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="h-10 rounded-xl border-transparent bg-dashboard-surface pl-10 text-[13.5px] placeholder:text-muted-foreground/80 focus-visible:border-primary/40 focus-visible:bg-card focus-visible:ring-0 dark:border-border/50 dark:bg-muted/50"
+                  className="h-10 rounded-xl border-transparent bg-dashboard-surface dark:border-transparent dark:bg-dashboard-surface pl-10 text-[13.5px] placeholder:text-muted-foreground/80 focus-visible:border-primary/40 focus-visible:bg-card dark:focus-visible:bg-card focus-visible:ring-0"
                 />
               </div>
 
@@ -520,7 +520,7 @@ export function HistoryTab({
           {activePreviewEvent ? (
             <HistoryPreviewCard event={activePreviewEvent} />
           ) : (
-            <div className="rounded-2xl border border-black/[0.04] bg-card p-10 text-center text-[13px] text-muted-foreground dark:border-border/60">
+            <div className="rounded-2xl border border-black/[0.04] bg-card p-10 text-center text-[13px] text-muted-foreground dark:border-transparent">
               Pilih tonggak sejarah untuk melihat simulasi kartu publik.
             </div>
           )}

@@ -47,7 +47,7 @@ export function GaleriMediaCard({ item, onSelect }: GaleriMediaCardProps) {
           onSelect(item);
         }
       }}
-      className="group relative border border-border/80 cursor-pointer overflow-hidden transition-all duration-300 flex flex-col h-full p-0 pt-0 gap-0"
+      className="group relative flex h-full cursor-pointer flex-col gap-0 overflow-hidden rounded-2xl border border-black/[0.04] bg-card p-0 pt-0 shadow-none transition-colors duration-200 hover:border-primary/35 dark:border-transparent"
       aria-label={`Lihat detail ${item.title}`}
     >
       {/* Media Thumbnail with Modern Web Guidance Aspect-Ratio & Lazy Load */}
@@ -142,7 +142,7 @@ export function GaleriMediaCard({ item, onSelect }: GaleriMediaCardProps) {
           </p>
         </div>
 
-        <div className="pt-2 border-t border-border/50 flex items-center justify-between text-[11px] text-muted-foreground font-mono">
+        <div className="flex items-center justify-between border-t border-border/40 pt-2.5 font-mono text-[11px] tabular-nums text-muted-foreground">
           <span className="flex items-center gap-1">
             <Calendar className="size-3" />
             {formatTanggalIndo(item.tanggal)}

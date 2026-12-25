@@ -67,7 +67,7 @@ export function DpcTab({
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedProvinsi, setSelectedProvinsi] = useState<string>("ALL");
   const [currentPage, setCurrentPage] = useState(1);
-  const pageSize = 10;
+  const [pageSize, setPageSize] = useState(10);
 
   const { data: dpcResponse, isLoading } = useDpcList({
     search: access.scope !== "DPC" ? searchTerm : undefined,
@@ -189,7 +189,7 @@ export function DpcTab({
   return (
     <div className="space-y-4">
       {access.scope === "DPD" && (
-        <div className="flex items-start gap-3 rounded-2xl border border-black/[0.04] bg-card px-4 py-3.5 text-[13px] text-muted-foreground dark:border-border/60">
+        <div className="flex items-start gap-3 rounded-2xl border border-black/[0.04] bg-card px-4 py-3.5 text-[13px] text-muted-foreground dark:border-transparent">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
           <p className="leading-relaxed">
             Menampilkan seluruh DPC di wilayah provinsi Anda (hanya baca).
@@ -199,7 +199,7 @@ export function DpcTab({
       )}
 
       {access.scope === "DPC" && (
-        <div className="flex items-start gap-3 rounded-2xl border border-black/[0.04] bg-card px-4 py-3.5 text-[13px] text-muted-foreground dark:border-border/60">
+        <div className="flex items-start gap-3 rounded-2xl border border-black/[0.04] bg-card px-4 py-3.5 text-[13px] text-muted-foreground dark:border-transparent">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
           <p className="leading-relaxed">
             {access.canEditDpc
@@ -210,7 +210,7 @@ export function DpcTab({
       )}
 
       {/* Unified Elevated Table Card */}
-      <section className="overflow-hidden rounded-2xl border border-black/[0.04] bg-card dark:border-border/60">
+      <section className="overflow-hidden rounded-2xl border border-black/[0.04] bg-card dark:border-transparent">
         {access.scope !== "DPC" && (
           <div className="flex flex-col items-stretch justify-between gap-3 border-b border-border/50 px-5 py-4 sm:flex-row sm:items-center">
             <div className="flex flex-1 flex-col items-stretch gap-2.5 sm:flex-row sm:items-center max-w-xl">
@@ -227,7 +227,7 @@ export function DpcTab({
                     setSearchTerm(e.target.value);
                     setCurrentPage(1);
                   }}
-                  className="h-10 rounded-xl border-transparent bg-dashboard-surface pl-10 text-[13.5px] placeholder:text-muted-foreground/80 focus-visible:border-primary/40 focus-visible:bg-card focus-visible:ring-0 dark:border-border/50 dark:bg-muted/50"
+                  className="h-10 rounded-xl border-transparent bg-dashboard-surface dark:border-transparent dark:bg-dashboard-surface pl-10 text-[13.5px] placeholder:text-muted-foreground/80 focus-visible:border-primary/40 focus-visible:bg-card dark:focus-visible:bg-card focus-visible:ring-0"
                 />
               </div>
 
@@ -244,7 +244,7 @@ export function DpcTab({
                     searchPlaceholder="Cari provinsi..."
                     emptyMessage="Provinsi tidak ditemukan"
                     icon={<Filter className="h-4 w-4 text-muted-foreground" />}
-                    triggerClassName="h-10 rounded-xl border-transparent bg-dashboard-surface px-3.5 text-[13.5px] font-medium hover:bg-muted/80 dark:border-border/50 dark:bg-muted/50"
+                    triggerClassName="h-10 rounded-xl border-transparent bg-dashboard-surface dark:border-transparent dark:bg-dashboard-surface px-3.5 text-[13.5px] font-medium hover:bg-muted/80"
                   />
                 </div>
               )}
@@ -462,6 +462,10 @@ export function DpcTab({
               totalItems={meta.total}
               pageSize={pageSize}
               onPageChange={setCurrentPage}
+              onPageSizeChange={(size) => {
+                setPageSize(size);
+                setCurrentPage(1);
+              }}
               isFetching={isLoading}
             />
           </div>

@@ -40,7 +40,7 @@ export function BidangProfesiIconPicker({
       {/* Input & live preview */}
       <div className="flex items-center gap-2.5">
         <div
-          className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-black/[0.06] bg-muted/40 text-primary dark:border-border/60 dark:bg-muted/25"
+          className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-black/[0.06] bg-muted/40 text-primary dark:border-transparent dark:bg-muted/25"
           aria-hidden="true"
         >
           <BidangProfesiIcon ikon={value} className="size-4.5" />
@@ -112,7 +112,7 @@ export function BidangProfesiIconPicker({
                 "flex h-9 items-center justify-center rounded-xl border transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50",
                 isSelected
                   ? "border-primary bg-primary/10 text-primary"
-                  : "border-black/[0.06] bg-background text-muted-foreground hover:bg-muted/50 hover:text-foreground dark:border-border/60",
+                  : "border-black/[0.06] bg-background text-muted-foreground hover:bg-muted/50 hover:text-foreground dark:border-transparent",
               )}
             >
               <IconComp className="size-4" aria-hidden="true" />

@@ -118,10 +118,12 @@ const CSS = `
 }
 .fa-stage .fa-faq {
   margin-top: 0;
-  border-top: 1px solid var(--border);
 }
 .fa-stage .fa-item {
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid color-mix(in oklab, var(--border) 45%, transparent);
+}
+.fa-stage .fa-item:last-child {
+  border-bottom: none;
 }
 .fa-stage .fa-row {
   appearance: none;
@@ -132,25 +134,30 @@ const CSS = `
   grid-template-columns: 1fr 22px;
   column-gap: 24px;
   align-items: center;
-  padding: 22px 0;
+  padding: 20px 0;
   cursor: pointer;
   color: var(--foreground);
   text-align: left;
-  opacity: 0.72;
-  transition: opacity 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  opacity: 0.82;
+  transition: opacity 0.25s cubic-bezier(0.22, 1, 0.36, 1), color 0.2s ease;
   font-family: inherit;
+  border-radius: 8px;
+}
+.fa-stage .fa-row:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 4px;
 }
 .fa-stage .fa-item.open .fa-row {
   opacity: 1;
 }
 .fa-stage .fa-item:not(.open):hover .fa-row {
-  opacity: 0.92;
+  opacity: 1;
 }
 .fa-stage .fa-q {
-  font-size: 18px;
-  font-weight: 500;
+  font-size: 16.5px;
+  font-weight: 600;
   letter-spacing: -0.01em;
-  line-height: 1.4;
+  line-height: 1.45;
 }
 .fa-stage .fa-icon {
   position: relative;

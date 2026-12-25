@@ -150,7 +150,7 @@ export function DateTimePickerField({
 
       <div
         className={cn(
-          "inline-flex shrink-0 items-center gap-1 rounded-xl border border-transparent bg-dashboard-surface px-2 dark:border-border/50 dark:bg-muted/50",
+          "inline-flex shrink-0 items-center gap-1 rounded-xl border border-transparent bg-dashboard-surface px-2 dark:border-transparent dark:bg-dashboard-surface",
           timeDisabled && "opacity-60",
           ariaInvalid && "border-destructive/65 bg-destructive/[0.04]",
         )}

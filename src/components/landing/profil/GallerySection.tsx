@@ -9,12 +9,11 @@ import {
   ArrowRight,
   Calendar,
   Camera,
+  ExternalLink,
   Film,
   MapPin,
   Play,
-  Sparkles,
   ZoomIn,
-  ExternalLink,
 } from "lucide-react";
 import { FaInstagram } from "react-icons/fa";
 import { toast } from "sonner";
@@ -135,7 +134,7 @@ function GalleryCard({ item, onSelect, variant }: GalleryCardProps) {
       }}
       aria-label={`Lihat dokumentasi ${item.title}`}
       className={cn(
-        "gallery-reveal group relative overflow-hidden rounded-2xl border border-border/70 bg-background cursor-pointer transition-all duration-300 hover:border-primary/40 hover:shadow-lg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary",
+        "gallery-reveal group relative cursor-pointer overflow-hidden rounded-2xl border border-black/[0.04] bg-background transition-colors duration-200 hover:border-primary/35 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary dark:border-transparent",
         isHero && "h-full min-h-[340px] sm:min-h-[420px] lg:min-h-[460px]",
         isCompact && "flex flex-col sm:flex-row lg:flex-row h-full",
         variant === "standard" && "flex flex-col h-full",
@@ -153,11 +152,10 @@ function GalleryCard({ item, onSelect, variant }: GalleryCardProps) {
           <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/15 transition-opacity duration-300 group-hover:from-black/90" />
 
           {/* Top Badges */}
-          <div className="absolute top-4 left-4 right-4 z-10 flex items-center justify-between gap-2">
+          <div className="absolute left-4 right-4 top-4 z-10 flex items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
               {item.featured && (
-                <Badge className="bg-primary text-primary-foreground border-0 text-xs font-medium px-2.5 py-1 gap-1 shadow-xs">
-                  <Sparkles className="h-3 w-3" />
+                <Badge className="rounded-full border-0 bg-primary px-3 py-1 text-xs font-medium text-primary-foreground">
                   Sorotan
                 </Badge>
               )}
@@ -491,7 +489,7 @@ export function GallerySection() {
               <div
                 role="tablist"
                 aria-label="Filter tipe media galeri beranda"
-                className="inline-flex items-center gap-1 rounded-full border border-border bg-background/80 p-1"
+                className="inline-flex items-center gap-1 rounded-full border border-black/[0.04] bg-dashboard-surface p-1.5 dark:border-transparent"
               >
                 {availableFilters.map((filter) => {
                   const isActive = effectiveFilter === filter.value;
@@ -503,9 +501,9 @@ export function GallerySection() {
                       aria-selected={isActive}
                       onClick={() => setActiveFilter(filter.value)}
                       className={cn(
-                        "rounded-full px-3.5 py-1.5 text-xs sm:text-sm font-medium transition-all cursor-pointer",
+                        "cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors sm:text-[13.5px]",
                         isActive
-                          ? "bg-primary text-primary-foreground shadow-2xs"
+                          ? "bg-primary text-primary-foreground"
                           : "text-muted-foreground hover:text-foreground",
                       )}
                     >
@@ -517,9 +515,12 @@ export function GallerySection() {
             )}
 
             <Link href="/galeri" className="hidden md:inline-flex">
-              <Button variant="ghost" className="group h-10 px-4 text-sm gap-2">
+              <Button
+                variant="ghost"
+                className="group h-10 cursor-pointer gap-2 rounded-full px-4 text-sm"
+              >
                 <span>Lihat Semua Galeri</span>
-                <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
               </Button>
             </Link>
           </div>
@@ -538,21 +539,24 @@ export function GallerySection() {
 
         {/* 3. Empty State (jika belum ada item PUBLISHED bertanda BERANDA) */}
         {!isLoading && filteredItems.length === 0 && (
-          <div className="rounded-2xl border border-dashed border-border bg-background/60 px-6 py-14 text-center flex flex-col items-center gap-3">
-            <div className="h-12 w-12 rounded-full bg-primary/10 text-primary flex items-center justify-center">
+          <div className="flex flex-col items-center gap-3 rounded-2xl border border-black/[0.04] bg-background px-6 py-14 text-center dark:border-transparent">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
               <Camera className="h-6 w-6" />
             </div>
             <h3 className="text-lg font-semibold text-foreground">
               Dokumentasi Beranda Belum Tersedia
             </h3>
-            <p className="text-sm text-muted-foreground max-w-md leading-relaxed">
+            <p className="max-w-md text-sm leading-relaxed text-muted-foreground">
               Foto, video kegiatan, dan arsip publikasi PIKI dapat Anda jelajahi
               langsung melalui halaman galeri lengkap.
             </p>
             <Link href="/galeri" className="mt-2">
-              <Button variant="outline" className="h-10 px-5 text-sm gap-2">
+              <Button
+                variant="ghost"
+                className="h-10 cursor-pointer gap-2 rounded-full bg-dashboard-surface px-5 text-sm font-medium hover:bg-muted"
+              >
                 <span>Jelajahi Arsip Galeri</span>
-                <ArrowRight className="w-4 h-4" />
+                <ArrowRight className="h-4 w-4" />
               </Button>
             </Link>
           </div>
@@ -627,13 +631,13 @@ export function GallerySection() {
 
         {/* Mobile CTA Button */}
         {!isLoading && filteredItems.length > 0 && (
-          <Link href="/galeri" className="mt-10 block md:hidden w-full">
+          <Link href="/galeri" className="mt-10 block w-full md:hidden">
             <Button
-              variant="outline"
-              className="w-full h-11 text-sm font-medium flex items-center justify-center gap-2"
+              variant="ghost"
+              className="flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-dashboard-surface text-sm font-medium hover:bg-muted"
             >
               <span>Lihat Semua Galeri</span>
-              <ArrowRight className="w-4 h-4" />
+              <ArrowRight className="h-4 w-4" />
             </Button>
           </Link>
         )}

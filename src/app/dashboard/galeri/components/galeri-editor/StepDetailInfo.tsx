@@ -42,7 +42,7 @@ interface StepDetailInfoProps {
 }
 
 const textareaClass =
-  "min-h-24 rounded-xl border-transparent bg-dashboard-surface px-3.5 py-2.5 text-[13.5px] leading-relaxed placeholder:text-muted-foreground/75 focus-visible:border-primary/40 focus-visible:bg-card focus-visible:ring-0 dark:border-border/50 dark:bg-muted/50";
+  "min-h-24 rounded-xl border-transparent bg-dashboard-surface dark:border-transparent dark:bg-dashboard-surface px-3.5 py-2.5 text-[13.5px] leading-relaxed placeholder:text-muted-foreground/75 focus-visible:border-primary/40 focus-visible:bg-card dark:focus-visible:bg-card focus-visible:ring-0";
 
 /** Langkah 2: Judul, Kategori Kegiatan, Tanggal Pelaksanaan, Lokasi, & Deskripsi. */
 export function StepDetailInfo({

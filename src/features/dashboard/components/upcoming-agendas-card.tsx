@@ -35,7 +35,7 @@ export function UpcomingAgendasCard({
         canAccessAgenda ? (
           <Link
             href="/dashboard/agenda"
-            className="flex h-10 w-full items-center justify-between rounded-xl bg-dashboard-surface px-4 text-[13px] font-medium text-foreground transition-colors hover:bg-muted/80 dark:bg-muted/60 dark:hover:bg-muted"
+            className="flex h-10 w-full items-center justify-between rounded-xl bg-dashboard-surface px-4 text-[13px] font-medium text-foreground transition-colors hover:bg-muted/80 dark:hover:bg-muted"
           >
             <span>Kelola seluruh agenda kegiatan</span>
             <ArrowRight

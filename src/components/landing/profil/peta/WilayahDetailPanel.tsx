@@ -101,7 +101,7 @@ export function WilayahDetailPanel({
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Cari DPC kabupaten / kota..."
             aria-label="Cari DPC kabupaten atau kota"
-            className="h-9 w-full rounded-full border border-border/80 bg-transparent pl-8.5 pr-8 text-xs text-foreground placeholder:text-muted-foreground outline-none transition-colors focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring/50"
+            className="h-9 w-full rounded-xl border border-transparent bg-dashboard-surface pl-8.5 pr-8 text-xs text-foreground placeholder:text-muted-foreground/75 outline-none transition-colors focus-visible:border-primary/40 focus-visible:bg-card dark:border-transparent dark:bg-card dark:focus-visible:border-primary/50"
           />
           {query && (
             <button

@@ -1,9 +1,9 @@
 "use client";
 
 import { useRef, useState } from "react";
-import Cookies from "js-cookie";
 import { ImagePlus, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { apiFetch } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NewsCover } from "@/components/news/NewsCover";
@@ -86,17 +86,17 @@ function resizeCover(file: File) {
 async function uploadCover(file: File) {
   const body = new FormData();
   body.append("file", file);
-  const token = Cookies.get("token");
-  const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/upload`, {
-    method: "POST",
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
-    body,
-  });
-  const payload = await response.json().catch(() => ({}));
-  if (!response.ok || !payload.url) {
-    throw new Error(payload.error || payload.message || "Gagal mengunggah sampul");
+  const payload = await apiFetch<{ url?: string; error?: string; message?: string }>(
+    "/upload",
+    {
+      method: "POST",
+      body,
+    },
+  );
+  if (!payload?.url) {
+    throw new Error(payload?.error || payload?.message || "Gagal mengunggah sampul");
   }
-  return payload.url as string;
+  return payload.url;
 }
 
 export function NewsCoverField({

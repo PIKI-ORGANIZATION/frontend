@@ -1,7 +1,5 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import Cookies from "js-cookie";
-
-const API_BASE = process.env.NEXT_PUBLIC_API_URL;
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { apiFetch, setSessionCookies } from "@/lib/api";
 
 // Type untuk respon GET /auth/me
 export interface ProfileResponse {
@@ -42,21 +40,10 @@ export const useGetProfile = () => {
   return useQuery<ProfileResponse, Error>({
     queryKey: ["profile"],
     queryFn: async () => {
-      const token = Cookies.get("token");
-      if (!token) throw new Error("Tidak ada token otorisasi");
-
-      const res = await fetch(`${API_BASE}/auth/me`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.message || "Gagal mengambil data profil");
-      }
-
-      return data.data; // Backend returns { message, data: { ... } }
+      const res = await apiFetch<{ message: string; data: ProfileResponse }>(
+        "/auth/me",
+      );
+      return res.data;
     },
   });
 };
@@ -71,27 +58,15 @@ export const useUpdateProfile = () => {
     Partial<ProfileResponse>
   >({
     mutationFn: async (payload) => {
-      const token = Cookies.get("token");
-      if (!token) throw new Error("Tidak ada token otorisasi");
-
-      const res = await fetch(`${API_BASE}/auth/profile`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
+      return apiFetch<{ message: string; data?: ProfileResponse }>(
+        "/auth/profile",
+        {
+          method: "POST",
+          body: JSON.stringify(payload),
         },
-        body: JSON.stringify(payload),
-      });
-
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.message || "Gagal memperbarui profil");
-      }
-
-      return data;
+      );
     },
     onSuccess: () => {
-      // Invalidate query "profile" agar otomatis me-refresh data
       queryClient.invalidateQueries({ queryKey: ["profile"] });
     },
   });
@@ -100,29 +75,25 @@ export const useUpdateProfile = () => {
 // 3. Ubah Password (POST /auth/change-password)
 export const useChangePassword = () => {
   return useMutation<
-    { message: string },
+    { message: string; accessToken?: string; expiresAt?: string },
     Error,
     { oldPassword: string; newPassword: string }
   >({
     mutationFn: async (payload) => {
-      const token = Cookies.get("token");
-      if (!token) throw new Error("Tidak ada token otorisasi");
-
-      const res = await fetch(`${API_BASE}/auth/change-password`, {
+      const res = await apiFetch<{
+        message: string;
+        accessToken?: string;
+        expiresAt?: string;
+      }>("/auth/change-password", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
         body: JSON.stringify(payload),
       });
 
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.message || "Gagal mengubah password");
+      // Simpan accessToken baru setelah sesi perangkat lain dicabut oleh server
+      if (res.accessToken) {
+        setSessionCookies(res.accessToken);
       }
-
-      return data;
+      return res;
     },
   });
 };

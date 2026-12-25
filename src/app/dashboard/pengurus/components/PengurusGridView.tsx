@@ -52,7 +52,7 @@ export function PengurusGridView({
         {Array.from({ length: 6 }).map((_, idx) => (
           <div
             key={idx}
-            className="flex flex-col gap-4 rounded-2xl border border-black/[0.04] bg-card p-5 dark:border-border/60"
+            className="flex flex-col gap-4 rounded-2xl border border-black/[0.04] bg-card p-5 dark:border-transparent"
           >
             <div className="flex items-center gap-3.5">
               <Skeleton className="size-14 shrink-0 rounded-full" />
@@ -78,8 +78,8 @@ export function PengurusGridView({
 
   if (items.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-black/[0.04] bg-card px-6 py-16 text-center dark:border-border/60">
-        <div className="flex size-12 items-center justify-center rounded-2xl bg-dashboard-surface text-muted-foreground/70 dark:bg-muted/60">
+      <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-black/[0.04] bg-card px-6 py-16 text-center dark:border-transparent">
+        <div className="flex size-12 items-center justify-center rounded-2xl bg-dashboard-surface text-muted-foreground/70">
           <Users className="size-5" aria-hidden="true" />
         </div>
         <p className="mt-1 text-sm font-semibold text-foreground">
@@ -107,13 +107,13 @@ export function PengurusGridView({
             key={item.id}
             onClick={() => onSelect(item)}
             className={cn(
-              "@container group relative flex cursor-pointer select-none flex-col justify-between gap-4 rounded-2xl border border-black/[0.04] bg-card p-5 transition-colors hover:border-primary/30 dark:border-border/60",
+              "@container group relative flex cursor-pointer select-none flex-col justify-between gap-4 rounded-2xl border border-black/[0.04] bg-card p-5 transition-colors hover:border-primary/30 dark:border-transparent",
               isInspected && "border-primary/45 bg-primary/[0.03]",
             )}
           >
             {/* Header: Avatar & Identitas */}
             <div className="flex items-start gap-3.5">
-              <Avatar className="size-14 shrink-0 border border-black/[0.05] dark:border-border/60">
+              <Avatar className="size-14 shrink-0 border border-black/[0.05] dark:border-transparent">
                 <AvatarImage
                   src={item.foto}
                   alt={item.nama}

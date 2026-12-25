@@ -15,6 +15,7 @@ import {
   KeyRound,
   HelpCircle,
   Briefcase,
+  ShieldCheck,
 } from "lucide-react";
 import { UserPayload } from "@/lib/utils";
 import {
@@ -81,47 +82,125 @@ export function isSubItemActive(
   return pathname.startsWith(subUrl + "/");
 }
 
-// Admin Navigation Groups (Standar CMS Nasional PIKI)
+// Admin Navigation Groups (Arsitektur Datar 4 Grup — Standar Dashboard Modern)
 export const adminNavGroups: NavGroupData[] = [
   {
-    heading: "Overview",
+    heading: "Utama",
     items: [
       {
         id: "dashboard",
-        title: "Dashboard Satu Data",
+        title: "Satu Data",
         icon: LayoutDashboard,
         url: "/dashboard",
       },
     ],
   },
   {
-    heading: "Manajemen",
+    heading: "Keanggotaan",
     items: [
       {
-        id: "manajemen-keanggotaan",
-        title: "Manajemen Keanggotaan",
+        id: "anggota",
+        title: "Anggota",
         icon: Users,
-        items: [
-          {
-            title: "Daftar Anggota",
-            url: "/dashboard/anggota",
-            icon: Users,
-            requiredPermissions: [
-              "ANGGOTA_READ",
-              "SENIOR_READ",
-              "MANAGE_ALL_CABANG",
-            ],
-          },
-          {
-            title: "Verifikasi Pendaftar",
-            url: "/dashboard/verifikasi",
-            icon: UserCheck,
-            requiredPermissions: ["REGISTRASI_APPROVE"],
-          },
+        url: "/dashboard/anggota",
+        requiredPermissions: [
+          "ANGGOTA_READ",
+          "SENIOR_READ",
+          "MANAGE_ALL_CABANG",
         ],
       },
       {
-        id: "manajemen-wilayah",
+        id: "verifikasi",
+        title: "Verifikasi Pendaftar",
+        icon: UserCheck,
+        url: "/dashboard/verifikasi",
+        requiredPermissions: ["REGISTRASI_APPROVE"],
+      },
+      {
+        id: "pengurus",
+        title: "Kepengurusan",
+        icon: UserCog,
+        url: "/dashboard/pengurus",
+        requiredPermissions: [
+          "STRUKTUR_READ",
+          "STRUKTUR_UPDATE",
+          "MANAGE_ALL_CABANG",
+        ],
+      },
+    ],
+  },
+  {
+    heading: "Publikasi",
+    items: [
+      {
+        id: "berita",
+        title: "Berita",
+        icon: FileText,
+        url: "/dashboard/berita",
+        requiredPermissions: [
+          "NEWS_UTAMA_READ",
+          "NEWS_UTAMA_CREATE",
+          "NEWS_UTAMA_UPDATE",
+          "MANAGE_ALL_CABANG",
+        ],
+      },
+      {
+        id: "program-kerja",
+        title: "Program Kerja",
+        icon: Calendar,
+        url: "/dashboard/program-kerja",
+        requiredPermissions: ["PROGRAM_MANAGE", "MANAGE_ALL_CABANG"],
+      },
+      {
+        id: "agenda",
+        title: "Agenda",
+        icon: BookOpen,
+        url: "/dashboard/agenda",
+        requiredPermissions: ["AGENDA_MANAGE", "MANAGE_ALL_CABANG"],
+      },
+      {
+        id: "galeri",
+        title: "Galeri",
+        icon: ImageIcon,
+        url: "/dashboard/galeri",
+        requiredPermissions: [
+          "GALERI_MANAGE",
+          "GALERI_READ",
+          "MANAGE_ALL_CABANG",
+        ],
+      },
+      {
+        id: "landing-page",
+        title: "Halaman Beranda",
+        icon: Globe,
+        url: "/dashboard/konten/landing",
+        requiredPermissions: [
+          "SEJARAH_MANAGE",
+          "APP_SETTING_MANAGE",
+          "MANAGE_ALL_CABANG",
+        ],
+      },
+      {
+        id: "faq",
+        title: "FAQ",
+        icon: HelpCircle,
+        url: "/dashboard/faq",
+        requiredPermissions: [
+          "FAQ_READ",
+          "FAQ_CREATE",
+          "FAQ_UPDATE",
+          "FAQ_ARCHIVE",
+          "FAQ_MANAGE",
+          "MANAGE_ALL_CABANG",
+        ],
+      },
+    ],
+  },
+  {
+    heading: "Master & Akses",
+    items: [
+      {
+        id: "wilayah",
         title: "Wilayah & Cabang",
         icon: Network,
         url: "/dashboard/wilayah",
@@ -132,88 +211,34 @@ export const adminNavGroups: NavGroupData[] = [
         ],
       },
       {
-        id: "manajemen-akun",
-        title: "Manajemen Akun",
-        icon: KeyRound,
-        url: "/dashboard/akun",
-        requiredPermissions: ["AKUN_CREATE", "AKUN_UPDATE"],
+        id: "bidang-profesi",
+        title: "Bidang Profesi",
+        icon: Briefcase,
+        url: "/dashboard/bidang-profesi",
+        requiredPermissions: ["BIDANG_PROFESI_MANAGE", "MANAGE_ALL_CABANG"],
       },
       {
-        id: "manajemen-konten",
-        title: "Manajemen Konten",
-        icon: FileText,
-        items: [
-          {
-            title: "CMS Landing Page",
-            url: "/dashboard/konten/landing",
-            icon: Globe,
-            requiredPermissions: [
-              "SEJARAH_MANAGE",
-              "APP_SETTING_MANAGE",
-              "MANAGE_ALL_CABANG",
-            ],
-          },
-          {
-            title: "CMS Berita",
-            url: "/dashboard/berita",
-            icon: FileText,
-            requiredPermissions: [
-              "NEWS_UTAMA_READ",
-              "NEWS_UTAMA_CREATE",
-              "NEWS_UTAMA_UPDATE",
-            ],
-          },
-          {
-            title: "CMS Data Pengurus",
-            url: "/dashboard/pengurus",
-            icon: UserCog,
-            requiredPermissions: [
-              "STRUKTUR_READ",
-              "STRUKTUR_UPDATE",
-              "MANAGE_ALL_CABANG",
-            ],
-          },
-          {
-            title: "CMS Galeri",
-            url: "/dashboard/galeri",
-            icon: ImageIcon,
-            requiredPermissions: [
-              "GALERI_MANAGE",
-              "GALERI_READ",
-              "MANAGE_ALL_CABANG",
-            ],
-          },
-          {
-            title: "CMS FAQ",
-            url: "/dashboard/faq",
-            icon: HelpCircle,
-            requiredPermissions: [
-              "FAQ_READ",
-              "FAQ_CREATE",
-              "FAQ_UPDATE",
-              "FAQ_ARCHIVE",
-              "FAQ_MANAGE",
-              "MANAGE_ALL_CABANG",
-            ],
-          },
-          {
-            title: "CMS Program Kerja",
-            url: "/dashboard/program-kerja",
-            icon: Calendar,
-            requiredPermissions: ["PROGRAM_MANAGE", "MANAGE_ALL_CABANG"],
-          },
-          {
-            title: "CMS Agenda",
-            url: "/dashboard/agenda",
-            icon: BookOpen,
-            requiredPermissions: ["AGENDA_MANAGE", "MANAGE_ALL_CABANG"],
-          },
-          {
-            title: "CMS Bidang Profesi",
-            url: "/dashboard/bidang-profesi",
-            icon: Briefcase,
-            requiredPermissions: ["BIDANG_PROFESI_MANAGE", "MANAGE_ALL_CABANG"],
-          },
+        id: "akun",
+        title: "Akun Admin",
+        icon: KeyRound,
+        url: "/dashboard/akun",
+        requiredPermissions: [
+          "AKUN_READ",
+          "AKUN_CREATE",
+          "AKUN_UPDATE",
+          "MANAGE_ALL_CABANG",
+        ],
+      },
+      {
+        id: "role",
+        title: "Role & Hak Akses",
+        icon: ShieldCheck,
+        url: "/dashboard/role",
+        requiredPermissions: [
+          "ROLE_READ",
+          "ROLE_CREATE",
+          "ROLE_UPDATE",
+          "MANAGE_ALL_CABANG",
         ],
       },
     ],

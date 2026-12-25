@@ -47,9 +47,9 @@ const STATUS_KEPENGURUSAN_OPTIONS = [
 ];
 
 const SELECT_TRIGGER_CLASS =
-  "h-10 rounded-xl border-transparent bg-dashboard-surface px-3.5 text-[13.5px] dark:border-border/50 dark:bg-muted/50";
+  "h-10 rounded-xl border-transparent bg-dashboard-surface dark:border-transparent dark:bg-dashboard-surface px-3.5 text-[13.5px]";
 const INPUT_CLASS =
-  "h-10 rounded-xl border-transparent bg-dashboard-surface px-3.5 text-[13.5px] focus-visible:border-primary/40 focus-visible:bg-card focus-visible:ring-0 dark:border-border/50 dark:bg-muted/50";
+  "h-10 rounded-xl border-transparent bg-dashboard-surface dark:border-transparent dark:bg-dashboard-surface px-3.5 text-[13.5px] focus-visible:border-primary/40 focus-visible:bg-card dark:focus-visible:bg-card focus-visible:ring-0";
 
 function DpdFormInner({
   dpd,

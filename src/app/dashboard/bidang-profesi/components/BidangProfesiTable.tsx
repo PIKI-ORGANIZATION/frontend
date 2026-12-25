@@ -150,7 +150,7 @@ export function BidangProfesiTable({
                   {/* Bidang Profesi */}
                   <TableCell className="py-3.5 align-middle">
                     <div className="flex items-center gap-3">
-                      <div className="relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-black/[0.05] bg-muted/40 text-primary dark:border-border/60 dark:bg-muted/25">
+                      <div className="relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-black/[0.05] bg-muted/40 text-primary dark:border-transparent dark:bg-muted/25">
                         {item.ikon?.trim() ? (
                           <BidangProfesiIcon
                             ikon={item.ikon}
