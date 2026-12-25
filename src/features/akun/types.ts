@@ -1,4 +1,5 @@
 import { RoleItem } from "@/features/wilayah/types";
+import type { SumberPendaftaran } from "@/hooks/api/useAnggota";
 
 export type StatusAkun = "ACTIVE" | "INACTIVE";
 
@@ -14,6 +15,7 @@ export interface AkunItem {
   email: string;
   username: string;
   statusAkun: StatusAkun;
+  sumberPendaftaran?: SumberPendaftaran;
   cabangUuid?: string | null;
   anggotaUuid?: string | null;
   anggota?: AkunAnggotaSummary | null;

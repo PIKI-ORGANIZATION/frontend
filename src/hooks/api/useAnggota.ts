@@ -1,6 +1,39 @@
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { apiFetch, ApiError } from "@/lib/api";
 
+export type SumberPendaftaran =
+  | "WEB_REGISTRASI"
+  | "CMS_MANUAL"
+  | "CMS_BULK_IMPORT";
+
+export function getSumberPendaftaranMeta(source?: string | null): {
+  label: string;
+  shortLabel: string;
+  description: string;
+} {
+  switch (source) {
+    case "CMS_MANUAL":
+      return {
+        label: "Input Manual CMS",
+        shortLabel: "Input CMS",
+        description: "Ditambahkan satu per satu oleh admin melalui CMS",
+      };
+    case "CMS_BULK_IMPORT":
+      return {
+        label: "Import Massal CMS",
+        shortLabel: "Import Massal",
+        description: "Dibuat secara massal melalui unggah Excel / CSV",
+      };
+    case "WEB_REGISTRASI":
+    default:
+      return {
+        label: "Registrasi Website",
+        shortLabel: "Web Registrasi",
+        description: "Daftar mandiri melalui formulir pendaftaran publik",
+      };
+  }
+}
+
 export interface AnggotaItem {
   uuid: string;
   namaLengkap: string;
@@ -8,10 +41,18 @@ export interface AnggotaItem {
   provinsi: string;
   kotaDomisili: string;
   statusKeanggotaan: string;
+  sumberPendaftaran?: SumberPendaftaran;
+  importBatchId?: string | null;
+  importBatch?: {
+    id: string;
+    fileName: string;
+    createdAt: string;
+  } | null;
   noKta?: string;
   statusKta?: string;
   akun?: {
     email: string;
+    sumberPendaftaran?: SumberPendaftaran;
     registrasiList?: {
       id?: string;
       dpd?: string | null;
@@ -19,6 +60,7 @@ export interface AnggotaItem {
       kode_provinsi?: string | null;
       kode_kabupaten?: string | null;
       statusVerifikasi?: string | null;
+      sumberPendaftaran?: SumberPendaftaran;
     } | null;
   };
   cabang?: {
@@ -39,6 +81,8 @@ export interface DaftarAnggotaParams {
   cabangUuid?: string;
   statusKta?: string;
   statusKeanggotaan?: string;
+  sumberPendaftaran?: SumberPendaftaran;
+  importBatchId?: string;
   approvalStatus?: "pending" | "approved";
   kodeProvinsi?: string;
   provinsi?: string;
@@ -72,6 +116,10 @@ export function useGetDaftarAnggota(
         queryParams.append("statusKta", params.statusKta);
       if (params?.statusKeanggotaan)
         queryParams.append("statusKeanggotaan", params.statusKeanggotaan);
+      if (params?.sumberPendaftaran)
+        queryParams.append("sumberPendaftaran", params.sumberPendaftaran);
+      if (params?.importBatchId)
+        queryParams.append("importBatchId", params.importBatchId);
       if (params?.approvalStatus)
         queryParams.append("approvalStatus", params.approvalStatus);
       if (params?.kodeProvinsi)

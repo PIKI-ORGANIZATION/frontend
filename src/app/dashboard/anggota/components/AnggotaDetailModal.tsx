@@ -15,7 +15,10 @@ import {
   StatusDotPill,
   type StatusPillTone,
 } from "@/components/dashboard/ui/dashboard-sheet";
-import { useGetAnggotaDetail } from "@/hooks/api/useAnggota";
+import {
+  getSumberPendaftaranMeta,
+  useGetAnggotaDetail,
+} from "@/hooks/api/useAnggota";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { hasPermission, isSuperAdmin } from "@/lib/rbac";
 import { AssignAdminCabangDialog } from "./AssignAdminCabangDialog";
@@ -288,6 +291,22 @@ export function AnggotaDetailModal({ uuid, onClose }: AnggotaDetailModalProps) {
                 value={formatDate(anggota.tglAktivasiKta)}
                 mono
               />
+              <DetailField
+                label="Sumber Pendaftaran"
+                value={
+                  getSumberPendaftaranMeta(
+                    anggota.sumberPendaftaran ||
+                      anggota.registrasi?.sumberPendaftaran,
+                  ).label
+                }
+              />
+              {anggota.importBatch && (
+                <DetailField
+                  label="Batch Import"
+                  value={`${anggota.importBatch.fileName} (#${String(anggota.importBatch.id).slice(0, 8)})`}
+                  className="sm:col-span-2"
+                />
+              )}
               {anggota.registrasi && (
                 <DetailField
                   label="Status Verifikasi"

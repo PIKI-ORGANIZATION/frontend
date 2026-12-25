@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState, useMemo, useCallback } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   ColumnDef,
   SortingState,
@@ -32,21 +34,40 @@ import {
   DashboardPageHeader,
   DashboardPageShell,
 } from "@/components/dashboard/ui/dashboard-primitives";
-import { useGetDaftarAnggota, AnggotaItem } from "@/hooks/api/useAnggota";
+import {
+  useGetDaftarAnggota,
+  AnggotaItem,
+  SumberPendaftaran,
+  getSumberPendaftaranMeta,
+} from "@/hooks/api/useAnggota";
 import { useCabangList } from "@/features/wilayah/hooks/useWilayah";
 import { useDebounce } from "@/hooks/useDebounce";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { apiFetch } from "@/lib/api";
 import { exportAnggotaToCsv } from "@/lib/export-anggota-csv";
-import { canAccessDashboardPath } from "@/lib/rbac";
+import {
+  canAccessDashboardPath,
+  hasAnyPermission,
+  isSuperAdmin,
+} from "@/lib/rbac";
 import { collatorSortFn, dateSortFn } from "@/lib/table-sorting";
 import { AccessDeniedState } from "@/components/dashboard/AccessDeniedState";
 import { AnggotaDetailModal } from "./AnggotaDetailModal";
+import { TambahAnggotaSheet } from "./TambahAnggotaSheet";
 import {
   SkeletonTablePage,
   SkeletonTableRows,
 } from "@/components/ui/skeleton-presets";
-import { Building2, Download, Loader2, Users, X } from "lucide-react";
+import {
+  Building2,
+  Download,
+  FileSpreadsheet,
+  Filter,
+  Loader2,
+  UserPlus,
+  Users,
+  X,
+} from "lucide-react";
 import { format } from "date-fns";
 import { id as localeId } from "date-fns/locale";
 
@@ -54,20 +75,41 @@ const COLUMN_LABELS: Record<string, string> = {
   namaLengkap: "Anggota",
   noKta: "No. KTA",
   cabang: "Wilayah / Cabang",
+  sumberPendaftaran: "Sumber",
   statusKta: "Status KTA",
   insert_at: "Terdaftar",
 };
 
+const SUMBER_OPTIONS = [
+  { value: "ALL", label: "Semua Sumber" },
+  { value: "WEB_REGISTRASI", label: "Registrasi Website" },
+  { value: "CMS_MANUAL", label: "Input Manual CMS" },
+  { value: "CMS_BULK_IMPORT", label: "Import Massal CMS" },
+];
+
 export function DaftarAnggotaView() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const { user, isReady } = useCurrentUser();
   const canView = canAccessDashboardPath("/dashboard/anggota", user);
+  const canCreateManual =
+    isSuperAdmin(user) ||
+    hasAnyPermission(user, ["ANGGOTA_CREATE", "SENIOR_CREATE"]);
+  const canBulkImport = canAccessDashboardPath(
+    "/dashboard/anggota/import",
+    user,
+  );
+  const importBatchIdParam = searchParams.get("importBatchId") || undefined;
+
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedAnggotaUuid, setSelectedAnggotaUuid] = useState<string | null>(
     null,
   );
+  const [tambahOpen, setTambahOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [selectedCabang, setSelectedCabang] = useState<string>("ALL");
+  const [selectedSumber, setSelectedSumber] = useState<string>("ALL");
   const [sorting, setSorting] = useState<SortingState>([]);
   const [rowSelection, setRowSelection] = useState<Record<string, boolean>>({});
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
@@ -122,11 +164,18 @@ export function DaftarAnggotaView() {
     setRowSelection({});
   }
 
+  const activeSumberParam =
+    selectedSumber !== "ALL"
+      ? (selectedSumber as SumberPendaftaran)
+      : undefined;
+
   const { data, isLoading, error } = useGetDaftarAnggota(
     {
       search: debouncedSearch,
       cabangUuid: activeCabangParam,
       statusKta: statusKtaParam,
+      sumberPendaftaran: activeSumberParam,
+      importBatchId: importBatchIdParam,
       currentPage,
       pageSize,
     },
@@ -139,15 +188,21 @@ export function DaftarAnggotaView() {
   const hasActiveFilters =
     statusFilter.size > 0 ||
     searchTerm.length > 0 ||
+    selectedSumber !== "ALL" ||
+    Boolean(importBatchIdParam) ||
     (canFilterCabang && selectedCabang !== "ALL");
 
   const resetAllFilters = useCallback(() => {
     setSearchTerm("");
     setStatusFilter(new Set());
     setSelectedCabang("ALL");
+    setSelectedSumber("ALL");
     setCurrentPage(1);
     setRowSelection({});
-  }, []);
+    if (importBatchIdParam) {
+      router.replace("/dashboard/anggota", { scroll: false });
+    }
+  }, [importBatchIdParam, router]);
 
   // Definisi Kolom TanStack Table
   const columns = useMemo<ColumnDef<AnggotaItem>[]>(
@@ -294,6 +349,27 @@ export function DaftarAnggotaView() {
                 </span>
               )}
             </div>
+          );
+        },
+      },
+      {
+        accessorKey: "sumberPendaftaran",
+        sortingFn: collatorSortFn,
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title="Sumber" />
+        ),
+        cell: ({ row }) => {
+          const source =
+            row.original.sumberPendaftaran ||
+            row.original.akun?.registrasiList?.sumberPendaftaran;
+          const meta = getSumberPendaftaranMeta(source);
+          return (
+            <span
+              title={meta.description}
+              className="inline-flex items-center rounded-full bg-dashboard-surface px-2.5 py-1 text-xs font-medium text-foreground/80 dark:bg-muted/60"
+            >
+              {meta.shortLabel}
+            </span>
           );
         },
       },
@@ -449,6 +525,10 @@ export function DaftarAnggotaView() {
         if (activeCabangParam)
           queryParams.append("cabangUuid", activeCabangParam);
         if (statusKtaParam) queryParams.append("statusKta", statusKtaParam);
+        if (activeSumberParam)
+          queryParams.append("sumberPendaftaran", activeSumberParam);
+        if (importBatchIdParam)
+          queryParams.append("importBatchId", importBatchIdParam);
         queryParams.append("currentPage", String(page));
         queryParams.append("pageSize", String(batchSize));
 
@@ -483,7 +563,14 @@ export function DaftarAnggotaView() {
     } finally {
       setIsExportingAll(false);
     }
-  }, [debouncedSearch, activeCabangParam, statusKtaParam, selectedCabangLabel]);
+  }, [
+    debouncedSearch,
+    activeCabangParam,
+    statusKtaParam,
+    activeSumberParam,
+    importBatchIdParam,
+    selectedCabangLabel,
+  ]);
 
   const statusOptions = [
     { label: "Aktif", value: "ACTIVE" },
@@ -551,26 +638,58 @@ export function DaftarAnggotaView() {
           </>
         }
         actions={
-          <Button
-            type="button"
-            size="sm"
-            disabled={
-              isExportingAll || isLoading || (pagination?.total ?? 0) === 0
-            }
-            onClick={handleExportFilteredAll}
-            className="h-10 gap-2 rounded-full bg-primary px-4 text-[13.5px] font-medium text-primary-foreground hover:bg-primary/90 cursor-pointer"
-          >
-            {isExportingAll ? (
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            ) : (
-              <Download className="h-4 w-4" aria-hidden="true" />
+          <div className="flex flex-wrap items-center gap-2">
+            {canCreateManual && (
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => setTambahOpen(true)}
+                className="h-10 gap-2 rounded-full bg-primary px-4 text-[13.5px] font-medium text-primary-foreground hover:bg-primary/90 cursor-pointer"
+              >
+                <UserPlus className="h-4 w-4" aria-hidden="true" />
+                <span>Tambah Anggota</span>
+              </Button>
             )}
-            <span>
-              {selectedCabangLabel
-                ? `Export CSV (${selectedCabangLabel})`
-                : "Export CSV"}
-            </span>
-          </Button>
+            {canBulkImport && (
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                nativeButton={false}
+                render={
+                  <Link
+                    href="/dashboard/anggota/import"
+                    className="inline-flex items-center gap-2"
+                  />
+                }
+                className="h-10 rounded-full bg-card px-4 text-[13.5px] font-medium text-foreground hover:bg-muted border border-black/[0.04] dark:border-transparent cursor-pointer"
+              >
+                <FileSpreadsheet className="h-4 w-4 text-primary" aria-hidden="true" />
+                <span>Import Excel / CSV</span>
+              </Button>
+            )}
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              disabled={
+                isExportingAll || isLoading || (pagination?.total ?? 0) === 0
+              }
+              onClick={handleExportFilteredAll}
+              className="h-10 gap-2 rounded-full bg-card px-4 text-[13.5px] font-medium text-foreground hover:bg-muted border border-black/[0.04] dark:border-transparent cursor-pointer"
+            >
+              {isExportingAll ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Download className="h-4 w-4" aria-hidden="true" />
+              )}
+              <span>
+                {selectedCabangLabel
+                  ? `Export CSV (${selectedCabangLabel})`
+                  : "Export CSV"}
+              </span>
+            </Button>
+          </div>
         }
       />
 
@@ -606,6 +725,22 @@ export function DaftarAnggotaView() {
               </div>
             )}
 
+            <div className="w-full sm:w-48">
+              <SearchableSelect
+                value={selectedSumber}
+                onValueChange={(val) => {
+                  setSelectedSumber(val);
+                  setCurrentPage(1);
+                  setRowSelection({});
+                }}
+                options={SUMBER_OPTIONS}
+                placeholder="Semua Sumber"
+                searchPlaceholder="Cari sumber data..."
+                icon={<Filter className="size-4 text-muted-foreground" />}
+                triggerClassName="h-10 rounded-xl border-transparent bg-dashboard-surface dark:border-transparent dark:bg-dashboard-surface px-3.5 text-[13.5px] font-medium hover:bg-muted/80"
+              />
+            </div>
+
             <DataTableFacetedFilter
               title="Status KTA"
               options={statusOptions}
@@ -617,6 +752,25 @@ export function DaftarAnggotaView() {
               }}
             />
           </DataTableToolbar>
+
+          {importBatchIdParam && (
+            <div className="mt-3 flex items-center justify-between gap-2 rounded-xl bg-primary/[0.06] px-3.5 py-2 text-xs">
+              <span className="text-foreground">
+                Menampilkan anggota dari Batch Import{" "}
+                <span className="font-mono font-semibold text-primary">
+                  #{importBatchIdParam.slice(0, 8)}
+                </span>
+              </span>
+              <button
+                type="button"
+                onClick={() => router.replace("/dashboard/anggota", { scroll: false })}
+                className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-medium text-muted-foreground hover:bg-card hover:text-foreground cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+                Tampilkan Semua
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Contextual Bulk Selection Bar */}
@@ -780,6 +934,11 @@ export function DaftarAnggotaView() {
         uuid={selectedAnggotaUuid}
         onClose={() => setSelectedAnggotaUuid(null)}
       />
+
+      {/* Slide-Over Drawer Input Anggota Satuan (CMS_MANUAL) */}
+      {canCreateManual && (
+        <TambahAnggotaSheet open={tambahOpen} onOpenChange={setTambahOpen} />
+      )}
     </DashboardPageShell>
   );
 }

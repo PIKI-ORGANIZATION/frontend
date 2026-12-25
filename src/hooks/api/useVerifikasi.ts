@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api";
+import type { SumberPendaftaran } from "./useAnggota";
 
 export interface RegistrasiItem {
   id: string;
@@ -8,6 +9,8 @@ export interface RegistrasiItem {
   noWa: string;
   statusVerifikasi: string;
   statusPembayaran?: string | null;
+  sumberPendaftaran?: SumberPendaftaran;
+  importBatchId?: string | null;
   dpd?: string | null;
   dpc?: string | null;
   kode_provinsi?: string | null;
@@ -19,7 +22,7 @@ export interface RegistrasiItem {
     provinsi: string;
   } | null;
   created_at: string;
-  fileKtpUrl: string;
+  fileKtpUrl?: string | null;
   buktiBayarUrl?: string | null;
   catatanVerifikasi?: string | null;
   tglVerifikasi?: string | null;

@@ -19,6 +19,7 @@ import {
   type StatusPillTone,
 } from "@/components/dashboard/ui/dashboard-sheet";
 import { RegistrasiItem } from "@/hooks/api/useVerifikasi";
+import { getSumberPendaftaranMeta } from "@/hooks/api/useAnggota";
 import { format } from "date-fns";
 import { id as localeId } from "date-fns/locale";
 
@@ -264,6 +265,12 @@ export function ReviewModal({
                 label="Tanggal Mendaftar"
                 value={formatDateTime(selectedItem.created_at)}
                 mono
+              />
+              <DetailField
+                label="Sumber Pendaftaran"
+                value={
+                  getSumberPendaftaranMeta(selectedItem.sumberPendaftaran).label
+                }
               />
               {selectedItem.tglVerifikasi && (
                 <DetailField

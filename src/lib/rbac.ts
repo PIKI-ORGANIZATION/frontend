@@ -122,6 +122,11 @@ export const DASHBOARD_ROUTE_POLICIES: readonly DashboardRoutePolicy[] = [
     requiredPermissions: [],
   },
   {
+    pattern: "/dashboard/anggota/import",
+    requireSuperAdmin: true,
+    requiredPermissions: ["ANGGOTA_CREATE", "MANAGE_ALL_CABANG"],
+  },
+  {
     pattern: "/dashboard/anggota",
     requiredPermissions: ["ANGGOTA_READ", "SENIOR_READ", "MANAGE_ALL_CABANG"],
   },

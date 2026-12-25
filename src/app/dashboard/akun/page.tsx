@@ -68,6 +68,7 @@ import {
   useRolesList,
 } from "@/features/wilayah/hooks/useWilayah";
 import { formatRoleDisplayName } from "@/features/role/role-permissions.config";
+import { getSumberPendaftaranMeta } from "@/hooks/api/useAnggota";
 import { AkunEditorDialog } from "./components/AkunEditorDialog";
 
 type StatusTab = "ALL" | StatusAkun;
@@ -461,6 +462,23 @@ export default function ManajemenAkunPage() {
                                   ? item.anggota?.namaLengkap || "Anggota"
                                   : "Admin non-anggota"}
                               </span>
+                              {item.sumberPendaftaran && (
+                                <>
+                                  <span
+                                    className="text-border"
+                                    aria-hidden="true"
+                                  >
+                                    ·
+                                  </span>
+                                  <span className="shrink-0">
+                                    {
+                                      getSumberPendaftaranMeta(
+                                        item.sumberPendaftaran,
+                                      ).shortLabel
+                                    }
+                                  </span>
+                                </>
+                              )}
                             </div>
                           </div>
                         </div>
