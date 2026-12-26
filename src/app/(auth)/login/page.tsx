@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect, useRef, Suspense } from "react";
-import { FlutedGlass } from "@paper-design/shaders-react";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -9,6 +8,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import Link from "next/link";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { InteractiveGridPattern } from "@/components/ui/interactive-grid-pattern";
 import { setSessionCookies } from "@/lib/api";
 import { cn, decodeToken } from "@/lib/utils";
 import { isDashboardAdmin } from "@/lib/rbac";
@@ -226,9 +226,9 @@ export default function LoginPage() {
 
   return (
     <section className="min-h-[calc(100vh-140px)] bg-white p-2.5 sm:p-3 text-black antialiased [font-synthesis:none] dark:bg-[#050505] dark:text-white">
-      <div className="grid min-h-[calc(100vh-1.5rem)] gap-4 sm:gap-6 lg:grid-cols-[0.94fr_1.06fr]">
+      <div className="grid min-h-[calc(100vh-1.5rem)] gap-4 lg:gap-0 lg:grid-cols-[0.94fr_1.06fr]">
         {/* Left Side - Login Form */}
-        <div className="relative flex min-h-[60vh] sm:min-h-[500px] lg:min-h-0 items-center justify-center rounded-2xl lg:rounded-md border border-black/10 bg-white px-4 py-8 sm:px-10 sm:py-16 lg:px-14 lg:py-20 xl:px-20 dark:border-white/5 dark:bg-[#0a0a0c]">
+        <div className="relative flex min-h-[60vh] sm:min-h-[500px] lg:min-h-0 items-center justify-center rounded-2xl lg:rounded-l-md lg:rounded-r-none bg-white px-4 py-8 sm:px-10 sm:py-16 lg:px-14 lg:py-20 xl:px-20 dark:bg-[#0a0a0c]">
           <div className="mx-auto w-full max-w-[460px]">
             <AuthBreadcrumb
               crumbs={[{ label: "Login" }]}
@@ -429,33 +429,34 @@ export default function LoginPage() {
         </div>
 
         {/* Right Side - Marketing Testimonial and Mockup */}
-        <div className="relative flex min-h-[420px] sm:min-h-[550px] lg:min-h-0 flex-col overflow-hidden rounded-2xl lg:rounded-md bg-linear-to-b from-black to-white p-6 text-white dark:to-[#050505] sm:p-10 md:p-12 lg:p-16">
-          {/* Background Shader */}
-          <div className="absolute inset-0 z-0 pointer-events-none">
-            <FlutedGlass
-              size={0.89}
-              shape="lines"
-              angle={0}
-              distortionShape="prism"
-              distortion={0.5}
-              shift={0}
-              blur={0}
-              edges={0.25}
-              stretch={0}
-              scale={1.11}
-              fit="cover"
-              highlights={0.1}
-              shadows={0.2}
-              grainMixer={0.1}
-              grainOverlay={0.1}
-              colorBack="#00000000"
-              colorHighlight="#FFFFFF"
-              colorShadow="#000000"
-              className="w-full h-full bg-transparent"
+        <div className="relative flex min-h-[420px] sm:min-h-[550px] lg:min-h-0 flex-col overflow-hidden rounded-2xl lg:rounded-r-md lg:rounded-l-none bg-linear-to-b from-black to-white p-6 text-white dark:to-[#050505] sm:p-10 md:p-12 lg:p-16">
+          {/* Interactive Grid Background (seimbang & halus) */}
+          <div className="absolute inset-0 z-0 overflow-hidden">
+            <InteractiveGridPattern
+              width={40}
+              height={40}
+              squares={[32, 32]}
+              className={cn(
+                "inset-0 h-full w-full border-0 opacity-70 [mask-image:radial-gradient(90%_80%_at_50%_45%,white_45%,transparent_100%)]",
+              )}
             />
           </div>
 
-          <div className="relative z-10 h-full w-full">
+          {/* 4-Corner Vignette Dark Overlay (pojok kiri/kanan atas & bawah) */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-[1]"
+            style={{
+              backgroundImage: [
+                "radial-gradient(circle at 0% 0%, rgba(0, 0, 0, 0.58) 0%, transparent 45%)",
+                "radial-gradient(circle at 100% 0%, rgba(0, 0, 0, 0.58) 0%, transparent 45%)",
+                "radial-gradient(circle at 0% 100%, rgba(0, 0, 0, 0.58) 0%, transparent 45%)",
+                "radial-gradient(circle at 100% 100%, rgba(0, 0, 0, 0.58) 0%, transparent 45%)",
+              ].join(", "),
+            }}
+          />
+
+          <div className="pointer-events-none relative z-10 h-full w-full">
             <div className="max-w-[460px] lg:pt-12">
               <motion.div
                 initial={

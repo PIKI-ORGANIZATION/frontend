@@ -10,6 +10,7 @@ import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { stripHtmlPreview } from "@/app/dashboard/bidang-profesi/components/bidang-profesi.constants";
 import { getSafeImageSrc } from "@/features/galeri/types";
 import { usePublicProgramKerjaList } from "@/hooks/api/useProgramKerja";
+import { BlurRevealText, ScrollReveal } from "@/components/ui/blur-reveal-text";
 
 interface DisplayProgramItem {
   id: string;
@@ -63,7 +64,8 @@ const FALLBACK_IMAGES = [
 ];
 
 export function ProgramSection() {
-  const containerRef = useRef<HTMLDivElement>(null);
+  const containerRef = useRef<HTMLElement>(null);
+  const innerRef = useRef<HTMLDivElement>(null);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
   const query = usePublicProgramKerjaList({
@@ -95,48 +97,96 @@ export function ProgramSection() {
 
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
-    if (!containerRef.current) return;
+    const section = containerRef.current;
+    const inner = innerRef.current;
+    if (!section || !inner) return;
 
-    const ctx = gsap.context(() => {
+    const mm = gsap.matchMedia();
+    mm.add("(prefers-reduced-motion: no-preference)", () => {
       gsap.fromTo(
-        ".program-item",
-        { y: 60, opacity: 0 },
+        ".program-row",
+        { y: 36, opacity: 0 },
         {
           y: 0,
           opacity: 1,
-          stagger: 0.15,
-          duration: 0.8,
+          stagger: 0.1,
+          duration: 0.75,
           ease: "power3.out",
+          force3D: true,
           scrollTrigger: {
-            trigger: containerRef.current,
+            trigger: section,
             start: "top 75%",
+            once: true,
+            invalidateOnRefresh: true,
           },
         },
       );
-    }, containerRef);
+    });
 
-    return () => ctx.revert();
-  }, []);
+    // Desktop: saat bagian bawah Program Kerja mencapai bawah viewport, pin
+    // perlahan agar section Berita di bawahnya naik menimpa secara parallax.
+    mm.add(
+      "(min-width: 768px) and (prefers-reduced-motion: no-preference)",
+      () => {
+        ScrollTrigger.create({
+          trigger: section,
+          start: "bottom bottom",
+          end: () => `+=${Math.round(window.innerHeight * 0.85)}`,
+          pin: true,
+          pinSpacing: false,
+          invalidateOnRefresh: true,
+        });
+
+        gsap.to(inner, {
+          opacity: 0.45,
+          scale: 0.965,
+          ease: "none",
+          force3D: true,
+          scrollTrigger: {
+            trigger: section,
+            start: "bottom bottom",
+            end: () => `+=${Math.round(window.innerHeight * 0.85)}`,
+            scrub: true,
+            invalidateOnRefresh: true,
+          },
+        });
+      },
+    );
+
+    ScrollTrigger.refresh();
+    return () => mm.revert();
+  }, [programs.length]);
 
   return (
     <section
       ref={containerRef}
-      className="relative w-full py-16 md:py-32 bg-card"
+      className="relative z-0 w-full py-16 md:py-32 bg-card"
     >
-      <div className="max-w-7xl mx-auto px-6 lg:px-12">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 md:gap-8 mb-12 md:mb-20 program-item">
+      <div
+        ref={innerRef}
+        className="max-w-7xl mx-auto px-6 lg:px-12 will-change-transform"
+      >
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 md:gap-8 mb-12 md:mb-20">
           <div className="max-w-2xl">
-            <p className="text-xs md:text-sm font-semibold tracking-widest uppercase text-primary mb-3 md:mb-4">
-              Agenda Strategis
-            </p>
-            <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight">
-              Program Kerja Utama
-            </h2>
+            <ScrollReveal y={14}>
+              <p className="text-xs md:text-sm font-semibold tracking-widest uppercase text-primary mb-3 md:mb-4">
+                Program Kerja
+              </p>
+            </ScrollReveal>
+            <BlurRevealText
+              as="h2"
+              text="Program Kerja Utama"
+              className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight"
+            />
           </div>
-          <div className="flex flex-col items-start gap-4 md:items-end">
+          <ScrollReveal
+            delay={0.14}
+            y={14}
+            className="flex flex-col items-start gap-4 md:items-end"
+          >
             <p className="text-base md:text-lg text-muted-foreground max-w-md font-light leading-relaxed md:text-right">
-              Langkah konkrit yang kami lakukan untuk memberikan dampak positif
-              secara berkesinambungan.
+              Program kerja prioritas yang dijalankan pengurus pusat bersama
+              DPD dan DPC di berbagai daerah.
             </p>
             <Link
               href="/program-kerja"
@@ -145,7 +195,7 @@ export function ProgramSection() {
               <span>Lihat Semua Program Kerja</span>
               <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
-          </div>
+          </ScrollReveal>
         </div>
 
         <div className="flex flex-col border-t border-border/50">
@@ -153,7 +203,7 @@ export function ProgramSection() {
             <Link
               key={program.id}
               href={program.href}
-              className="program-item group relative border-b border-border/50 py-8 md:py-14 flex flex-col md:flex-row md:items-center justify-between gap-6 md:gap-8 cursor-pointer"
+              className="program-row group relative border-b border-border/50 py-8 md:py-14 flex flex-col md:flex-row md:items-center justify-between gap-6 md:gap-8 cursor-pointer"
               onMouseEnter={() => setHoveredIndex(i)}
               onMouseLeave={() => setHoveredIndex(null)}
             >

@@ -34,8 +34,8 @@ export default function Home() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      {/* Hero Section  */}
-      <div className="sticky top-0 h-dvh w-full z-0 flex flex-col">
+      {/* Hero Section */}
+      <div className="min-h-dvh w-full z-0 flex flex-col lg:sticky lg:top-0 lg:h-dvh">
         <LandingHero />
       </div>
 

@@ -12,6 +12,7 @@ import {
   Target,
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { BlurRevealText } from "@/components/ui/blur-reveal-text";
 import { StatusDotPill } from "@/components/dashboard/ui/dashboard-sheet";
 import {
   STATUS_PROGRAM_META,
@@ -104,9 +105,13 @@ export function ProgramKerjaDetailView({ slug }: { slug: string }) {
                 />
               </div>
 
-              <h1 className="text-3xl font-bold leading-tight tracking-tight text-foreground sm:text-4xl lg:text-[42px]">
-                {program.namaProgram}
-              </h1>
+              <BlurRevealText
+                as="h1"
+                trigger="mount"
+                text={program.namaProgram}
+                delay={0.05}
+                className="text-3xl font-bold leading-tight tracking-tight text-foreground sm:text-4xl lg:text-[42px]"
+              />
 
               <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted-foreground">
                 <span className="inline-flex items-center gap-1.5">

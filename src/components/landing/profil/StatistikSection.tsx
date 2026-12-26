@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef, useEffect, useState, useCallback } from "react";
-import { motion, useInView, useReducedMotion } from "framer-motion";
+import { useInView, useReducedMotion } from "framer-motion";
+import { BlurRevealText, ScrollReveal } from "@/components/ui/blur-reveal-text";
 import { usePublicWilayahStats } from "./peta/usePublicWilayahStats";
 import { useIndonesiaGeo } from "./peta/useIndonesiaGeo";
 import { IndonesiaMapCanvas } from "./peta/IndonesiaMapCanvas";
@@ -103,30 +104,25 @@ export function StatistikSection() {
         {/* 1. Split Editorial Header: Judul Kiri · Statistik Kanan */}
         <div className="flex flex-col gap-8 border-b border-border/60 pb-8 lg:flex-row lg:items-end lg:justify-between md:pb-10">
           <div className="max-w-xl">
-            <motion.h2
+            <BlurRevealText
+              as="h2"
               id="jejak-langkah-heading"
-              initial={{ opacity: 0, y: 12 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: 0.06 }}
+              text="Jejak Langkah PIKI"
               className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl lg:text-5xl"
-            >
-              Jejak Langkah PIKI
-            </motion.h2>
-            <motion.p
-              initial={{ opacity: 0, y: 12 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: 0.12 }}
-              className="mt-3 text-sm leading-relaxed text-muted-foreground sm:text-base"
-            >
-              Persebaran anggota Persatuan Intelegensia Kristen Indonesia dari
-              tingkat DPD provinsi hingga DPC kabupaten/kota di seluruh
-              nusantara.
-            </motion.p>
+            />
+            <ScrollReveal delay={0.14} y={14}>
+              <p className="mt-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
+                Sebaran anggota PIKI dari tingkat DPD provinsi hingga DPC
+                kabupaten/kota di seluruh Indonesia.
+              </p>
+            </ScrollReveal>
           </div>
 
-          <div className="grid grid-cols-3 gap-6 sm:gap-10 lg:shrink-0 lg:border-l lg:border-border/60 lg:pl-10">
+          <ScrollReveal
+            delay={0.18}
+            y={16}
+            className="grid grid-cols-3 gap-6 sm:gap-10 lg:shrink-0 lg:border-l lg:border-border/60 lg:pl-10"
+          >
             <InlineStat
               end={dataset.summary.totalAnggota}
               label="Total Anggota"
@@ -139,10 +135,11 @@ export function StatistikSection() {
               end={dataset.summary.totalDpcAktif}
               label="DPC Kab / Kota"
             />
-          </div>
+          </ScrollReveal>
         </div>
 
         {/* 2. Peta Frameless (Full-Width di Mode Nasional, Split Editorial saat Drill-Down DPD) */}
+        <ScrollReveal delay={0.12} y={24}>
         {activeDpd ? (
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
             <div className="lg:col-span-7">
@@ -193,6 +190,7 @@ export function StatistikSection() {
             onPrefetchProvince={prefetchProvince}
           />
         )}
+        </ScrollReveal>
       </div>
     </section>
   );

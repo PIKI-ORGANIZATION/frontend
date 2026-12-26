@@ -1,6 +1,14 @@
 "use client";
 
-import React, { Suspense, useEffect, useMemo, useState } from "react";
+import React, {
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -31,18 +39,23 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { logoutSession } from "@/lib/api";
-import { UserPayload } from "@/lib/utils";
+import { cn, UserPayload } from "@/lib/utils";
 import {
   canAccessDashboardPath,
   hasRole,
   isSuperAdmin,
   ROLE_GROUPS,
 } from "@/lib/rbac";
-import ModalSearchMenu from "./ModalSearcMenu";
+import ModalSearchMenu, { type OriginRect } from "./ModalSearcMenu";
 import { getSearchableNavItems } from "./dashboard-nav.config";
 
 function AccessDeniedNotice() {
@@ -72,6 +85,16 @@ function AccessDeniedNotice() {
   return null;
 }
 
+const emptySubscribe = () => () => {};
+
+function useIsMacOS() {
+  return useSyncExternalStore(
+    emptySubscribe,
+    () => /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent),
+    () => true,
+  );
+}
+
 interface DashboardHeaderProps {
   user?: UserPayload | null;
 }
@@ -83,6 +106,28 @@ export function DashboardHeader({ user }: DashboardHeaderProps) {
   const [showLogoutDialog, setShowLogoutDialog] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [searchOriginRect, setSearchOriginRect] = useState<OriginRect | null>(
+    null,
+  );
+  const searchTriggerRef = useRef<HTMLSpanElement>(null);
+  const isMacOS = useIsMacOS();
+
+  const captureSearchOrigin = useCallback(() => {
+    const rect = searchTriggerRef.current?.getBoundingClientRect();
+    if (!rect || (rect.width === 0 && rect.height === 0)) return;
+    setSearchOriginRect({
+      left: rect.left,
+      top: rect.top,
+      width: rect.width,
+      height: rect.height,
+    });
+  }, []);
+
+  const openSearchModal = useCallback(() => {
+    captureSearchOrigin();
+    setSearchQuery("");
+    setIsSearchOpen(true);
+  }, [captureSearchOrigin]);
 
   const allSearchableItems = useMemo(() => getSearchableNavItems(user), [user]);
 
@@ -96,18 +141,23 @@ export function DashboardHeader({ user }: DashboardHeaderProps) {
     );
   }, [allSearchableItems, searchQuery]);
 
-  // Global Cmd+K / Ctrl+K shortcut for Command Palette
+  // Global Cmd+K / Ctrl+K shortcut for Command Palette (selalu dari titik ikon Search)
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       if (e.key === "k" && (e.metaKey || e.ctrlKey)) {
         e.preventDefault();
-        setSearchQuery("");
-        setIsSearchOpen((open) => !open);
+        captureSearchOrigin();
+        if (isSearchOpen) {
+          setIsSearchOpen(false);
+        } else {
+          setSearchQuery("");
+          setIsSearchOpen(true);
+        }
       }
     };
     document.addEventListener("keydown", down);
     return () => document.removeEventListener("keydown", down);
-  }, []);
+  }, [captureSearchOrigin, isSearchOpen]);
 
   const primaryAdminRole =
     user?.roles?.find(
@@ -352,22 +402,51 @@ export function DashboardHeader({ user }: DashboardHeaderProps) {
           </Breadcrumb>
         </div>
 
-        {/* Right: Quick Search (⌘K), Theme Toggle & Profile */}
+        {/* Right: Quick Search (⌘K / Ctrl+K), Theme Toggle & Profile */}
         <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            onClick={() => {
-              setSearchQuery("");
-              setIsSearchOpen(true);
-            }}
-            title="Cari fitur / menu (⌘K)"
-            aria-label="Cari fitur atau menu (⌘K)"
-            className="h-10 w-10 shrink-0 rounded-full border-0 bg-card text-muted-foreground hover:bg-card/80 hover:text-foreground cursor-pointer"
-          >
-            <Search className="h-[18px] w-[18px]" aria-hidden="true" />
-          </Button>
+          <span ref={searchTriggerRef} className="inline-flex shrink-0">
+            <Tooltip disabled={isSearchOpen}>
+              <TooltipTrigger
+                delay={120}
+                render={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    onClick={openSearchModal}
+                    aria-label={
+                      isMacOS
+                        ? "Cari menu atau fitur (Command+K)"
+                        : "Cari menu atau fitur (Ctrl+K)"
+                    }
+                    className={cn(
+                      "h-10 w-10 shrink-0 rounded-full border-0 bg-card text-muted-foreground hover:bg-card/80 hover:text-foreground cursor-pointer transition-[transform,opacity,background-color,color] duration-300",
+                      isSearchOpen && "scale-90 opacity-40",
+                    )}
+                  />
+                }
+              >
+                <Search className="h-[18px] w-[18px]" aria-hidden="true" />
+              </TooltipTrigger>
+              <TooltipContent side="bottom" sideOffset={8} className="gap-2">
+                <span>Cari menu</span>
+                <span className="inline-flex items-center gap-0.5">
+                  <kbd
+                    data-slot="kbd"
+                    className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-[5px] bg-background/18 px-1 font-mono text-[10px] font-medium text-background/95"
+                  >
+                    {isMacOS ? "⌘" : "Ctrl"}
+                  </kbd>
+                  <kbd
+                    data-slot="kbd"
+                    className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-[5px] bg-background/18 px-1 font-mono text-[10px] font-medium text-background/95"
+                  >
+                    K
+                  </kbd>
+                </span>
+              </TooltipContent>
+            </Tooltip>
+          </span>
 
           <ThemeToggle
             variant="dropdown"
@@ -481,14 +560,15 @@ export function DashboardHeader({ user }: DashboardHeaderProps) {
       </header>
 
       {/* Search Command Palette Overlay */}
-      {isSearchOpen && (
-        <ModalSearchMenu
-          setIsSearchOpen={setIsSearchOpen}
-          setSearchQuery={setSearchQuery}
-          searchQuery={searchQuery}
-          filteredSearchItems={filteredSearchItems}
-        />
-      )}
+      <ModalSearchMenu
+        open={isSearchOpen}
+        setIsSearchOpen={setIsSearchOpen}
+        setSearchQuery={setSearchQuery}
+        searchQuery={searchQuery}
+        filteredSearchItems={filteredSearchItems}
+        triggerRef={searchTriggerRef}
+        originRect={searchOriginRect}
+      />
 
       {/* Logout Confirmation Dialog */}
       <ConfirmDialog

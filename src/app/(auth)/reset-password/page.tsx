@@ -231,7 +231,8 @@ function ResetPasswordContent() {
 
       setIsSuccess(true);
       toast.success(
-        res?.message || "Kata sandi berhasil diperbarui. Silakan masuk kembali.",
+        res?.message ||
+          "Kata sandi berhasil diperbarui. Silakan masuk kembali.",
       );
     } catch (err) {
       const message =
@@ -387,14 +388,14 @@ function ResetPasswordContent() {
               <h1 className="text-3xl font-medium tracking-tight text-black dark:text-white sm:text-4xl">
                 Buat Password Baru
               </h1>
-              <p className="mt-2 text-sm leading-relaxed text-black/60 dark:text-white/60">
-                Tetapkan kata sandi baru yang kuat dan mudah Anda ingat untuk
-                mengamankan akun PIKI Anda.
-              </p>
             </div>
 
             {serverError && (
-              <div ref={alertRef} tabIndex={-1} className="mt-6 space-y-2 outline-none">
+              <div
+                ref={alertRef}
+                tabIndex={-1}
+                className="mt-6 space-y-2 outline-none"
+              >
                 <FormAlert
                   variant="error"
                   title={serverError.title}
@@ -422,7 +423,7 @@ function ResetPasswordContent() {
               className={cn("space-y-5", serverError ? "mt-6" : "mt-8")}
             >
               {/* Kata Sandi Baru */}
-              <div className="space-y-2">
+              <div className="space-y-2 ">
                 <Label htmlFor={`${fieldId}-password`}>
                   Kata Sandi Baru{" "}
                   <span aria-hidden="true" className="text-destructive">
@@ -433,7 +434,7 @@ function ResetPasswordContent() {
                 {/* Panduan syarat diletakkan di atas input (tidak tertutup keyboard/autofill) */}
                 <div
                   id={passRulesId}
-                  className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground"
+                  className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground mt-2"
                 >
                   <span
                     className={cn(
@@ -445,7 +446,9 @@ function ResetPasswordContent() {
                     <Check
                       className={cn(
                         "size-3.5",
-                        strength.checks.minLength ? "opacity-100" : "opacity-35",
+                        strength.checks.minLength
+                          ? "opacity-100"
+                          : "opacity-35",
                       )}
                       aria-hidden="true"
                     />
@@ -605,14 +608,14 @@ function ResetPasswordContent() {
               </div>
 
               {/* Konfirmasi Kata Sandi */}
-              <div className="space-y-2">
+              <div className="space-y-2 ">
                 <Label htmlFor={`${fieldId}-confirm`}>
                   Konfirmasi Kata Sandi{" "}
                   <span aria-hidden="true" className="text-destructive">
                     *
                   </span>
                 </Label>
-                <div className="relative">
+                <div className="relative mt-2">
                   <Lock
                     className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
                     aria-hidden="true"

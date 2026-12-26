@@ -1,8 +1,11 @@
 "use client";
 
 import { ReactNode } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import { cn } from "@/lib/utils";
-import { motion } from "framer-motion";
+import { BlurRevealText } from "@/components/ui/blur-reveal-text";
+
+const EASE = [0.2, 0.7, 0.2, 1] as const;
 
 interface PageHeaderProps {
   eyebrow: ReactNode;
@@ -21,6 +24,8 @@ export function PageHeader({
   border = false,
   className,
 }: PageHeaderProps) {
+  const prefersReducedMotion = useReducedMotion();
+
   return (
     <div
       className={cn(
@@ -31,29 +36,30 @@ export function PageHeader({
       )}
     >
       <motion.div
-        initial={{ opacity: 0, y: 10 }}
+        initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
+        transition={{ duration: 0.6, ease: EASE }}
         className={cn(
-          "text-sm font-semibold tracking-widest uppercase text-primary flex items-center gap-2",
+          "text-xs sm:text-sm font-semibold tracking-widest uppercase text-primary flex items-center gap-2",
           align === "center" && "justify-center",
         )}
       >
         {eyebrow}
       </motion.div>
-      <motion.h1
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, delay: 0.1 }}
-        className="text-5xl md:text-6xl lg:text-7xl font-bold tracking-tight"
-      >
-        {title}
-      </motion.h1>
+
+      <BlurRevealText
+        as="h1"
+        trigger="mount"
+        text={title}
+        delay={0.05}
+        className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold tracking-tight"
+      />
+
       <motion.p
-        initial={{ opacity: 0, y: 10 }}
+        initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, delay: 0.2 }}
-        className="text-lg md:text-xl text-muted-foreground font-light max-w-2xl mt-2 leading-relaxed"
+        transition={{ duration: 0.7, delay: 0.22, ease: EASE }}
+        className="text-base sm:text-lg md:text-xl text-muted-foreground font-light max-w-2xl mt-1 leading-relaxed"
       >
         {description}
       </motion.p>

@@ -3,8 +3,8 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
 import { motion, useReducedMotion } from "motion/react";
-import { FlutedGlass } from "@paper-design/shaders-react";
 import { Check, ShieldCheck } from "lucide-react";
+import { InteractiveGridPattern } from "@/components/ui/interactive-grid-pattern";
 import { cn } from "@/lib/utils";
 
 export interface AuthRecoveryStep {
@@ -28,41 +28,40 @@ export function AuthSplitLayout({
 
   return (
     <section className="min-h-[calc(100vh-140px)] bg-white p-2.5 text-black antialiased [font-synthesis:none] dark:bg-[#050505] dark:text-white sm:p-3">
-      <div className="grid min-h-[calc(100vh-1.5rem)] gap-4 sm:gap-6 lg:grid-cols-[0.94fr_1.06fr]">
-        {/* Left Side — Focused Form Column (selaras dengan halaman Login) */}
-        <div className="relative flex min-h-[60vh] items-center justify-center rounded-2xl border border-black/10 bg-white px-4 py-8 dark:border-white/5 dark:bg-[#0a0a0c] sm:min-h-[540px] sm:px-10 sm:py-16 lg:min-h-0 lg:rounded-md lg:px-14 lg:py-20 xl:px-20">
+      <div className="grid min-h-[calc(100vh-1.5rem)] gap-4 lg:gap-0 lg:grid-cols-[0.94fr_1.06fr]">
+        {/* Left Side — Focused Form Column (tanpa border, menyatu dengan panel kanan) */}
+        <div className="relative flex min-h-[60vh] items-center justify-center rounded-2xl bg-white px-4 py-8 dark:bg-[#0a0a0c] sm:min-h-[540px] sm:px-10 sm:py-16 lg:min-h-0 lg:rounded-l-md lg:rounded-r-none lg:px-14 lg:py-20 xl:px-20">
           <div className="mx-auto w-full max-w-[460px]">{children}</div>
         </div>
 
         {/* Right Side — Editorial Brand & Recovery Flow Panel */}
-        <div className="relative flex min-h-[380px] flex-col justify-between overflow-hidden rounded-2xl bg-linear-to-b from-black via-[#0a1220] to-[#05070c] p-6 text-white sm:min-h-[460px] sm:p-10 md:p-12 lg:min-h-0 lg:rounded-md lg:p-16">
-          {/* Background Shader (identik dengan Login) */}
-          <div className="pointer-events-none absolute inset-0 z-0">
-            <FlutedGlass
-              size={0.89}
-              shape="lines"
-              angle={0}
-              distortionShape="prism"
-              distortion={0.5}
-              shift={0}
-              blur={0}
-              edges={0.25}
-              stretch={0}
-              scale={1.11}
-              fit="cover"
-              highlights={0.1}
-              shadows={0.2}
-              grainMixer={0.1}
-              grainOverlay={0.1}
-              colorBack="#00000000"
-              colorHighlight="#FFFFFF"
-              colorShadow="#000000"
-              className="h-full w-full bg-transparent"
+        <div className="relative flex min-h-[380px] flex-col justify-between overflow-hidden rounded-2xl bg-linear-to-b from-black to-white p-6 text-white dark:to-[#050505] sm:min-h-[460px] sm:p-10 md:p-12 lg:min-h-0 lg:rounded-l-none lg:rounded-r-md lg:p-16">
+          {/* Interactive Grid Background (seimbang & halus, identik dengan Login) */}
+          <div className="absolute inset-0 z-0 overflow-hidden">
+            <InteractiveGridPattern
+              width={40}
+              height={40}
+              squares={[32, 32]}
+              className="inset-0 h-full w-full border-0 opacity-70 [mask-image:radial-gradient(90%_80%_at_50%_45%,white_45%,transparent_100%)]"
             />
           </div>
 
+          {/* 4-Corner Vignette Dark Overlay */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-[1]"
+            style={{
+              backgroundImage: [
+                "radial-gradient(circle at 0% 0%, rgba(0, 0, 0, 0.58) 0%, transparent 45%)",
+                "radial-gradient(circle at 100% 0%, rgba(0, 0, 0, 0.58) 0%, transparent 45%)",
+                "radial-gradient(circle at 0% 100%, rgba(0, 0, 0, 0.58) 0%, transparent 45%)",
+                "radial-gradient(circle at 100% 100%, rgba(0, 0, 0, 0.58) 0%, transparent 45%)",
+              ].join(", "),
+            }}
+          />
+
           {/* Top: Brand Header & Motto */}
-          <div className="relative z-10 max-w-[460px] lg:pt-8">
+          <div className="pointer-events-none relative z-10 max-w-[460px] lg:pt-8">
             <motion.div
               initial={
                 prefersReducedMotion

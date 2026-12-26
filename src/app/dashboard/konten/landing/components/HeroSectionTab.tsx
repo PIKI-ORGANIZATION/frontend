@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { ArrowRight, Loader2, RotateCcw } from "lucide-react";
+import { ArrowUpRight, Loader2, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -47,7 +47,10 @@ export function HeroSectionTab({
       return;
     }
 
-    const updated = { ...draft, updatedAt: new Date().toISOString() };
+    const updated = {
+      ...draft,
+      updatedAt: new Date().toISOString(),
+    };
     await onSave(updated);
     setLocalDraft(null);
     toast.success("Pengaturan Hero Section berhasil disimpan.");
@@ -107,7 +110,7 @@ export function HeroSectionTab({
                     htmlFor="hero-highlight"
                     className="text-[13px] font-medium text-foreground"
                   >
-                    Aksen Sorotan (Biru){" "}
+                    Aksen Sorotan{" "}
                     <span className="text-destructive">*</span>
                   </Label>
                   <Input
@@ -276,30 +279,29 @@ export function HeroSectionTab({
               </div>
             }
           >
-            <div className="space-y-4">
-              <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
+            <div className="rounded-xl bg-dashboard-surface p-5 text-center space-y-4">
+              <p className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                 {draft.eyebrow || "Persatuan Intelegensia Kristen Indonesia"}
               </p>
 
-              <h3 className="text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-3xl">
-                {draft.title || "Sistem Informasi"}
-                <br />
+              <h3 className="text-2xl font-bold leading-[1.1] tracking-tight text-foreground sm:text-3xl">
+                {draft.title || "Sistem Informasi"}{" "}
                 <span className="text-primary">
                   {draft.highlight || "KTA Digital"}
                 </span>
               </h3>
 
-              <p className="line-clamp-4 text-[13px] leading-relaxed text-muted-foreground">
+              <p className="mx-auto max-w-md line-clamp-3 text-[13px] leading-relaxed text-muted-foreground">
                 {draft.subtitle || "Platform keanggotaan terpadu organisasi."}
               </p>
 
-              <div className="flex flex-wrap items-center gap-2 pt-2">
-                <span className="inline-flex h-9 items-center gap-1.5 rounded-full bg-primary px-4 text-xs font-medium text-primary-foreground">
-                  <span>{draft.primaryCtaText || "Daftar Anggota"}</span>
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              <div className="flex flex-wrap items-center justify-center gap-5 pt-1">
+                <span className="inline-flex h-9 items-center rounded-[8px] bg-foreground px-4 text-xs font-medium text-background">
+                  {draft.primaryCtaText || "Daftar Anggota"}
                 </span>
-                <span className="inline-flex h-9 items-center rounded-full bg-dashboard-surface px-4 text-xs font-medium text-foreground dark:bg-muted">
-                  {draft.secondaryCtaText || "Masuk Portal"}
+                <span className="inline-flex items-center gap-1 border-b border-foreground/45 pb-0.5 text-xs font-medium text-foreground">
+                  <span>{draft.secondaryCtaText || "Masuk Portal"}</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </span>
               </div>
             </div>

@@ -11,6 +11,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
+import { ScrollReveal } from "@/components/ui/blur-reveal-text";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePublicGaleri } from "@/features/galeri/hooks/useGaleri";
 import { getSafeImageSrc } from "@/features/galeri/types";
@@ -183,14 +184,14 @@ export default function GaleriPage() {
           align="center"
           eyebrow="Arsip Dokumentasi"
           title="Galeri & Dokumentasi"
-          description="Jelajahi dokumentasi perjalanan, kegiatan, dan kontribusi PIKI dalam membangun bangsa serta melayani gereja. Setiap foto dan video mengabadikan langkah, kolaborasi, dan karya nyata organisasi."
+          description="Arsip foto dan video kegiatan kongres, diskusi publik, serta pelantikan pengurus PIKI di berbagai daerah."
         />
       </section>
 
       {/* 2. Spotlight Highlight Banner */}
       {spotlightItem ? (
         <section className="mb-4 w-full px-0 sm:px-4 md:px-8">
-          <div className="mx-auto w-full max-w-[1650px]">
+          <ScrollReveal delay={0.1} y={24} className="mx-auto w-full max-w-[1650px]">
             <GaleriSpotlight
               item={spotlightItem}
               images={spotlightHeroImages}
@@ -198,7 +199,7 @@ export default function GaleriPage() {
               onShare={handleShare}
               hasCopied={hasCopied}
             />
-          </div>
+          </ScrollReveal>
         </section>
       ) : null}
 

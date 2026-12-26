@@ -85,12 +85,14 @@ export default function ForgotPasswordPage() {
       },
       {
         label: "Buka Tautan di Inbox",
-        description: "Klik tombol Atur Ulang Kata Sandi pada email dari DPP PIKI.",
+        description:
+          "Klik tombol Atur Ulang Kata Sandi pada email dari DPP PIKI.",
         status: submittedEmail ? "current" : "upcoming",
       },
       {
         label: "Buat Kata Sandi Baru",
-        description: "Tetapkan kata sandi baru minimal 8 karakter untuk masuk kembali.",
+        description:
+          "Tetapkan kata sandi baru minimal 8 karakter untuk masuk kembali.",
         status: "upcoming",
       },
     ],
@@ -102,11 +104,14 @@ export default function ForgotPasswordPage() {
     setIsSubmitting(true);
 
     try {
-      const res = await apiFetch<{ message?: string }>("/auth/forgot-password", {
-        method: "POST",
-        skipAuth: true,
-        body: JSON.stringify({ email: targetEmail }),
-      });
+      const res = await apiFetch<{ message?: string }>(
+        "/auth/forgot-password",
+        {
+          method: "POST",
+          skipAuth: true,
+          body: JSON.stringify({ email: targetEmail }),
+        },
+      );
 
       setSubmittedEmail(targetEmail);
       setCooldownSeconds(DEFAULT_COOLDOWN_SECONDS);
@@ -114,7 +119,8 @@ export default function ForgotPasswordPage() {
       toast.success(
         isResend
           ? "Permintaan pengiriman ulang telah diproses."
-          : res?.message || "Instruksi reset password telah dikirim ke email Anda.",
+          : res?.message ||
+              "Instruksi reset password telah dikirim ke email Anda.",
       );
     } catch (err) {
       if (err instanceof ApiError && err.status === 429) {
@@ -206,8 +212,8 @@ export default function ForgotPasswordPage() {
                 Lupa Password?
               </h1>
               <p className="mt-2 text-sm leading-relaxed text-black/60 dark:text-white/60">
-                Masukkan alamat email akun PIKI Anda. Kami akan mengirimkan
-                tautan aman untuk mengatur ulang kata sandi.
+                Masukkan alamat email akun anda. Gunakan email yang sama saat
+                pendaftaran anggota atau akun admin.
               </p>
             </div>
 
@@ -230,15 +236,13 @@ export default function ForgotPasswordPage() {
             >
               <div className="space-y-2">
                 <Label htmlFor={`${fieldId}-email`}>
-                  Alamat Email <span aria-hidden="true" className="text-destructive">*</span>
+                  Alamat Email{" "}
+                  <span aria-hidden="true" className="text-destructive">
+                    *
+                  </span>
                 </Label>
-                <p
-                  id={emailHintId}
-                  className="text-xs text-muted-foreground"
-                >
-                  Gunakan email yang sama saat pendaftaran anggota atau akun admin.
-                </p>
-                <div className="relative">
+
+                <div className="relative mt-2">
                   <Mail
                     className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
                     aria-hidden="true"
@@ -351,7 +355,10 @@ export default function ForgotPasswordPage() {
                 mengirimkan tautan pengaturan ulang kata sandi ke:
               </p>
               <div className="mt-3 inline-flex max-w-full items-center gap-2 rounded-xl bg-dashboard-surface px-3.5 py-2 text-[13.5px] font-medium text-foreground dark:bg-white/[0.06]">
-                <Mail className="size-4 shrink-0 text-primary" aria-hidden="true" />
+                <Mail
+                  className="size-4 shrink-0 text-primary"
+                  aria-hidden="true"
+                />
                 <span className="truncate">{submittedEmail}</span>
               </div>
             </div>
@@ -373,7 +380,10 @@ export default function ForgotPasswordPage() {
               className="space-y-2.5 rounded-xl bg-dashboard-surface/75 p-4 text-[13px] leading-relaxed text-muted-foreground dark:bg-white/[0.04]"
             >
               <li className="flex items-start gap-2.5">
-                <Clock className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+                <Clock
+                  className="mt-0.5 size-4 shrink-0 text-primary"
+                  aria-hidden="true"
+                />
                 <span>
                   Tautan reset berlaku selama{" "}
                   <strong className="font-medium text-foreground">1 jam</strong>{" "}
@@ -381,7 +391,10 @@ export default function ForgotPasswordPage() {
                 </span>
               </li>
               <li className="flex items-start gap-2.5">
-                <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+                <CheckCircle2
+                  className="mt-0.5 size-4 shrink-0 text-primary"
+                  aria-hidden="true"
+                />
                 <span>
                   Belum menerima email? Periksa folder{" "}
                   <strong className="font-medium text-foreground">

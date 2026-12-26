@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { dashboardGhostButtonClass } from "@/components/dashboard/ui/dashboard-primitives";
 import { Button } from "@/components/ui/button";
+import { BlurRevealText, ScrollReveal } from "@/components/ui/blur-reveal-text";
 import FaqAccordion, {
   FaqItem,
 } from "@/components/ui/cue-split-panel-image-synced-faq-features";
@@ -65,38 +66,44 @@ export function FaqSection() {
       <div className="mx-auto max-w-7xl px-6 lg:px-12">
         <div className="mb-10 flex flex-col justify-between gap-6 md:flex-row md:items-end">
           <div className="max-w-2xl">
-            <h2
+            <BlurRevealText
+              as="h2"
               id="landing-faq-heading"
+              text="Pertanyaan yang Sering Diajukan"
               className="text-2xl font-bold tracking-tight text-foreground md:text-4xl"
-            >
-              Pertanyaan yang Sering Diajukan
-            </h2>
-            <p className="mt-2 text-sm text-muted-foreground md:text-base">
-              Temukan jawaban seputar keanggotaan PIKI, proses pendaftaran KTA
-              Digital, dan program organisasi.
-            </p>
+            />
+            <ScrollReveal delay={0.14} y={14}>
+              <p className="mt-2 text-sm text-muted-foreground md:text-base">
+                Jawaban seputar pendaftaran anggota, verifikasi KTA Digital,
+                dan kegiatan PIKI.
+              </p>
+            </ScrollReveal>
           </div>
 
-          <Button
-            variant="ghost"
-            nativeButton={false}
-            render={<Link href="/faq" />}
-            className={cn(dashboardGhostButtonClass, "w-fit shrink-0 gap-2 px-5")}
-          >
-            <span>Lihat Semua FAQ</span>
-            <ArrowRight className="size-4" />
-          </Button>
+          <ScrollReveal delay={0.18} y={14}>
+            <Button
+              variant="ghost"
+              nativeButton={false}
+              render={<Link href="/faq" />}
+              className={cn(dashboardGhostButtonClass, "w-fit shrink-0 gap-2 px-5")}
+            >
+              <span>Lihat Semua FAQ</span>
+              <ArrowRight className="size-4" />
+            </Button>
+          </ScrollReveal>
         </div>
 
-        {accordionItems.length > 0 ? (
-          <div className="rounded-2xl border border-black/[0.04] bg-card px-6 py-2 dark:border-transparent sm:px-8 sm:py-4">
-            <FaqAccordion eyebrow="" items={accordionItems} defaultOpen={0} />
-          </div>
-        ) : (
-          <div className="rounded-2xl border border-black/[0.04] bg-card p-10 text-center text-sm text-muted-foreground dark:border-transparent">
-            Belum ada pertanyaan yang dipublikasikan.
-          </div>
-        )}
+        <ScrollReveal delay={0.12} y={24}>
+          {accordionItems.length > 0 ? (
+            <div className="rounded-2xl border border-black/[0.04] bg-card px-6 py-2 dark:border-transparent sm:px-8 sm:py-4">
+              <FaqAccordion eyebrow="" items={accordionItems} defaultOpen={0} />
+            </div>
+          ) : (
+            <div className="rounded-2xl border border-black/[0.04] bg-card p-10 text-center text-sm text-muted-foreground dark:border-transparent">
+              Belum ada pertanyaan yang dipublikasikan.
+            </div>
+          )}
+        </ScrollReveal>
       </div>
     </section>
   );

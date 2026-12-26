@@ -15,6 +15,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
+import { ScrollReveal } from "@/components/ui/blur-reveal-text";
 import { PaginationControls } from "@/components/ui/pagination-controls";
 import {
   Select,
@@ -346,7 +347,7 @@ export function ProgramKerjaPublicView() {
         ) : (
           <>
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {items.map((item) => {
+              {items.map((item, idx) => {
                 const statusMeta =
                   STATUS_PROGRAM_META[item.statusProgram] ??
                   STATUS_PROGRAM_META.RENCANA;
@@ -361,10 +362,10 @@ export function ProgramKerjaPublicView() {
                   : "/program-kerja";
 
                 return (
+                  <ScrollReveal key={item.uuid} delay={Math.min(idx * 0.05, 0.25)} y={20} className="h-full">
                   <Link
-                    key={item.uuid}
                     href={href}
-                    className="group flex flex-col overflow-hidden rounded-2xl border border-black/[0.04] bg-card transition-colors duration-200 hover:border-primary/35 dark:border-transparent"
+                    className="group flex h-full flex-col overflow-hidden rounded-2xl border border-black/[0.04] bg-card transition-colors duration-200 hover:border-primary/35 dark:border-transparent"
                   >
                     {/* Thumbnail */}
                     <div className="relative aspect-[16/10] w-full overflow-hidden bg-muted">
@@ -467,6 +468,7 @@ export function ProgramKerjaPublicView() {
                       </div>
                     </div>
                   </Link>
+                  </ScrollReveal>
                 );
               })}
             </div>

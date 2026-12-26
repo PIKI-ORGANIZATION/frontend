@@ -11,6 +11,7 @@ import FaqAccordion, {
   FaqItem,
 } from "@/components/ui/cue-split-panel-image-synced-faq-features";
 import { PageHeader } from "@/components/ui/page-header";
+import { ScrollReveal } from "@/components/ui/blur-reveal-text";
 import { SearchInput } from "@/components/ui/search-input";
 import {
   Select,
@@ -73,6 +74,7 @@ export default function PublicFaqPage() {
         />
 
         {/* Toolbar: Search di Kiri, Dropdown Kategori di Kanan */}
+        <ScrollReveal delay={0.08} y={16}>
         <div className="mb-8 rounded-2xl border border-black/[0.04] bg-card p-4 dark:border-transparent">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
             <div className="flex-1">
@@ -125,6 +127,7 @@ export default function PublicFaqPage() {
             ) : null}
           </div>
         </div>
+        </ScrollReveal>
 
         {isLoading ? (
           <div className="space-y-4 rounded-2xl border border-black/[0.04] bg-card p-6 sm:p-8 dark:border-transparent">
@@ -162,9 +165,11 @@ export default function PublicFaqPage() {
             ) : null}
           </div>
         ) : (
-          <div className="rounded-2xl border border-black/[0.04] bg-card px-6 py-2 sm:px-8 sm:py-4 dark:border-transparent">
-            <FaqAccordion eyebrow="" items={accordionItems} defaultOpen={0} />
-          </div>
+          <ScrollReveal delay={0.12} y={20}>
+            <div className="rounded-2xl border border-black/[0.04] bg-card px-6 py-2 sm:px-8 sm:py-4 dark:border-transparent">
+              <FaqAccordion eyebrow="" items={accordionItems} defaultOpen={0} />
+            </div>
+          </ScrollReveal>
         )}
       </section>
     </main>

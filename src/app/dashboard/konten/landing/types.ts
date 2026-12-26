@@ -9,6 +9,7 @@ export interface HeroContent {
   primaryCtaUrl: string;
   secondaryCtaText: string;
   secondaryCtaUrl: string;
+  facts?: string[];
   updatedAt: string;
 }
 

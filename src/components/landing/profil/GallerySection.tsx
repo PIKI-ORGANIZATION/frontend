@@ -19,6 +19,7 @@ import { FaInstagram } from "react-icons/fa";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { BlurRevealText, ScrollReveal } from "@/components/ui/blur-reveal-text";
 import { cn } from "@/lib/utils";
 import { usePublicGaleri } from "@/features/galeri/hooks/useGaleri";
 import {
@@ -390,26 +391,30 @@ export function GallerySection() {
     if (!sectionRef.current || filteredItems.length === 0) return;
     gsap.registerPlugin(ScrollTrigger);
 
-    const ctx = gsap.context(() => {
+    const mm = gsap.matchMedia();
+    mm.add("(prefers-reduced-motion: no-preference)", () => {
       gsap.fromTo(
         ".gallery-reveal",
-        { y: 36, opacity: 0 },
+        { y: 32, opacity: 0 },
         {
           y: 0,
           opacity: 1,
           stagger: 0.08,
-          duration: 0.75,
+          duration: 0.72,
           ease: "power3.out",
+          force3D: true,
           scrollTrigger: {
             trigger: sectionRef.current,
             start: "top 80%",
             once: true,
+            invalidateOnRefresh: true,
           },
         },
       );
-    }, sectionRef);
+    });
 
-    return () => ctx.revert();
+    ScrollTrigger.refresh();
+    return () => mm.revert();
   }, [filteredItems.length]);
 
   const currentLightboxIndex = lightboxItem
@@ -472,19 +477,29 @@ export function GallerySection() {
         {/* 1. Editorial Section Header */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10 md:mb-14">
           <div className="max-w-2xl space-y-3">
-            <p className="text-xs md:text-sm font-semibold tracking-widest uppercase text-primary">
-              Dokumentasi Kegiatan
-            </p>
-            <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight text-foreground">
-              Galeri Momen PIKI
-            </h2>
-            <p className="text-base md:text-lg text-muted-foreground font-light leading-relaxed">
-              Rekaman visual kongres, kajian pakar, dan kontribusi nyata
-              cendekiawan Kristen di seluruh Indonesia.
-            </p>
+            <ScrollReveal y={14}>
+              <p className="text-xs md:text-sm font-semibold tracking-widest uppercase text-primary">
+                Dokumentasi Kegiatan
+              </p>
+            </ScrollReveal>
+            <BlurRevealText
+              as="h2"
+              text="Galeri Kegiatan"
+              className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight text-foreground"
+            />
+            <ScrollReveal delay={0.14} y={14}>
+              <p className="text-base md:text-lg text-muted-foreground font-light leading-relaxed">
+                Arsip foto dan video kegiatan kongres, diskusi publik, serta
+                pelantikan pengurus PIKI di berbagai daerah.
+              </p>
+            </ScrollReveal>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between lg:justify-end gap-3">
+          <ScrollReveal
+            delay={0.18}
+            y={14}
+            className="flex flex-wrap items-center justify-between lg:justify-end gap-3"
+          >
             {availableFilters.length > 2 && (
               <div
                 role="tablist"
@@ -523,7 +538,7 @@ export function GallerySection() {
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
               </Button>
             </Link>
-          </div>
+          </ScrollReveal>
         </div>
 
         {/* 2. Loading Skeleton */}

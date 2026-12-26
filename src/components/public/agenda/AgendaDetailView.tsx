@@ -15,6 +15,7 @@ import {
   Video,
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { BlurRevealText } from "@/components/ui/blur-reveal-text";
 import { StatusDotPill } from "@/components/dashboard/ui/dashboard-sheet";
 import {
   JENIS_KEGIATAN_META,
@@ -112,9 +113,13 @@ export function AgendaDetailView({ slug }: { slug: string }) {
                 ) : null}
               </div>
 
-              <h1 className="text-3xl font-bold leading-tight tracking-tight text-foreground sm:text-4xl lg:text-[42px]">
-                {agenda.namaAgenda}
-              </h1>
+              <BlurRevealText
+                as="h1"
+                trigger="mount"
+                text={agenda.namaAgenda}
+                delay={0.05}
+                className="text-3xl font-bold leading-tight tracking-tight text-foreground sm:text-4xl lg:text-[42px]"
+              />
 
               <p className="text-sm text-muted-foreground">
                 Diselenggarakan oleh{" "}

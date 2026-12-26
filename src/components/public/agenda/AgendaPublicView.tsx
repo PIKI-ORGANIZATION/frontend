@@ -21,6 +21,7 @@ import { StatusDotPill } from "@/components/dashboard/ui/dashboard-sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
+import { ScrollReveal } from "@/components/ui/blur-reveal-text";
 import { PaginationControls } from "@/components/ui/pagination-controls";
 import {
   Select,
@@ -343,7 +344,7 @@ export function AgendaPublicView() {
         ) : (
           <>
             <div className="flex flex-col gap-5">
-              {items.map((agenda) => {
+              {items.map((agenda, idx) => {
                 const { day, month, year } = getDateParts(agenda.tanggalMulai);
                 const schedule = formatAgendaSchedule(
                   agenda.tanggalMulai,
@@ -365,8 +366,8 @@ export function AgendaPublicView() {
                     : agenda.cabang?.namaCabang || "Pusat (DPP)");
 
                 return (
+                  <ScrollReveal key={agenda.uuid} delay={Math.min(idx * 0.05, 0.25)} y={20}>
                   <Link
-                    key={agenda.uuid}
                     href={href}
                     className="group flex flex-col overflow-hidden rounded-2xl border border-black/[0.04] bg-card transition-colors duration-200 hover:border-primary/35 dark:border-transparent md:flex-row"
                   >
@@ -459,6 +460,7 @@ export function AgendaPublicView() {
                       </div>
                     ) : null}
                   </Link>
+                  </ScrollReveal>
                 );
               })}
             </div>

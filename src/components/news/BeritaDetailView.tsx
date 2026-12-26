@@ -4,6 +4,7 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowLeft, Clock, Eye, FileText, MapPin } from "lucide-react";
 import { NewsCover } from "@/components/news/NewsCover";
+import { BlurRevealText } from "@/components/ui/blur-reveal-text";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePublicNews, usePublicNewsBySlug } from "@/hooks/api/useNews";
 import {
@@ -104,9 +105,13 @@ export function BeritaDetailView({ slug }: { slug: string }) {
                 ))}
               </div>
 
-              <h1 className="mt-5 text-3xl font-bold leading-tight tracking-tight text-foreground sm:text-4xl lg:text-5xl">
-                {news.judul}
-              </h1>
+              <BlurRevealText
+                as="h1"
+                trigger="mount"
+                text={news.judul}
+                delay={0.05}
+                className="mt-5 text-3xl font-bold leading-tight tracking-tight text-foreground sm:text-4xl lg:text-5xl"
+              />
 
               {news.ringkasan ? (
                 <p className="mt-5 max-w-3xl text-lg leading-relaxed text-muted-foreground">

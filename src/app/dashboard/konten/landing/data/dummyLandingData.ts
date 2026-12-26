@@ -88,6 +88,11 @@ export const initialHeroContent: HeroContent = {
   primaryCtaUrl: "/register",
   secondaryCtaText: "Masuk Portal",
   secondaryCtaUrl: "/login",
+  facts: [
+    "Berdiri sejak 1963",
+    "Terintegrasi DPP · DPD · DPC",
+    "KTA Digital QR Resmi",
+  ],
   updatedAt: "2024-10-28T00:00:00.000Z",
 };
 

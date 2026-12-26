@@ -6,6 +6,7 @@ import { motion } from "motion/react";
 import { Separator as SeparatorPrimitive } from "@base-ui/react/separator";
 import { AlertCircle, ArrowRight, Headphones, Loader2, Mail, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { BlurRevealText } from "@/components/ui/blur-reveal-text";
 import {
   GlobeWireframe,
   type GlobeWireframeProps,
@@ -251,21 +252,17 @@ export default function ContactWithGlobe({
       <div className="relative mx-auto max-w-7xl px-5 md:px-10">
         {/* Header */}
         <div className="mb-12 flex flex-col items-center gap-4 text-center md:mb-16">
-          <motion.h2
-            initial={{ opacity: 0, y: 14 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.8, delay: 0.12, ease: smoothEase }}
+          <BlurRevealText
+            as="h2"
+            text={title}
             className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl md:text-5xl lg:text-6xl"
-          >
-            {title}
-          </motion.h2>
+          />
 
           <motion.p
             initial={{ opacity: 0, y: 14 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            transition={{ duration: 0.8, delay: 0.24, ease: smoothEase }}
+            transition={{ duration: 0.8, delay: 0.16, ease: smoothEase }}
             className="max-w-lg text-sm leading-relaxed text-muted-foreground sm:text-base"
           >
             {description}

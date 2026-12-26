@@ -14,6 +14,7 @@ import {
   ChartTooltipContent,
 } from "@/components/ui/chart";
 import { PageHeader } from "@/components/ui/page-header";
+import { BlurRevealText, ScrollReveal } from "@/components/ui/blur-reveal-text";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePublicSatuData } from "@/hooks/api/useSatuData";
 import { cn } from "@/lib/utils";
@@ -125,7 +126,7 @@ export function SatuDataPublicView() {
 
         {/* 6 National KPI Cards (selaras DashboardMetricCard, tanpa ikon kotak dekoratif) */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {statCards.map((card) => {
+          {statCards.map((card, idx) => {
             const inner = (
               <article
                 className={cn(
@@ -163,29 +164,33 @@ export function SatuDataPublicView() {
             );
 
             return card.href ? (
-              <Link
-                key={card.label}
-                href={card.href}
-                aria-label={`${card.label}: ${card.value.toLocaleString("id-ID")}`}
-                className="group block h-full rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-              >
-                {inner}
-              </Link>
+              <ScrollReveal key={card.label} delay={idx * 0.05} y={18} className="h-full">
+                <Link
+                  href={card.href}
+                  aria-label={`${card.label}: ${card.value.toLocaleString("id-ID")}`}
+                  className="group block h-full rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                >
+                  {inner}
+                </Link>
+              </ScrollReveal>
             ) : (
-              <div key={card.label} className="h-full">
+              <ScrollReveal key={card.label} delay={idx * 0.05} y={18} className="h-full">
                 {inner}
-              </div>
+              </ScrollReveal>
             );
           })}
         </div>
 
         {/* Sebaran Bidang Profesi Chart */}
+        <ScrollReveal delay={0.12} y={24}>
         <div className="mt-10 rounded-2xl border border-black/[0.04] bg-card p-6 sm:p-8 dark:border-transparent">
           <div className="flex flex-col gap-2 border-b border-border/40 pb-5 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <h2 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-                Sebaran Anggota per Bidang Profesi
-              </h2>
+              <BlurRevealText
+                as="h2"
+                text="Sebaran Anggota per Bidang Profesi"
+                className="text-xl font-bold tracking-tight text-foreground sm:text-2xl"
+              />
               <p className="mt-1 text-sm text-muted-foreground">
                 Distribusi anggota terverifikasi berdasarkan klasifikasi bidang
                 profesi nasional PIKI.
@@ -285,6 +290,7 @@ export function SatuDataPublicView() {
             )}
           </div>
         </div>
+        </ScrollReveal>
 
         {/* Privacy Notice */}
         <div className="mt-6 flex items-start gap-3 rounded-2xl border border-black/[0.04] bg-card px-5 py-4 text-xs text-muted-foreground dark:border-transparent">
