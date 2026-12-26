@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Inter, Plus_Jakarta_Sans } from "next/font/google";
+import { Inter } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { ReactQueryProvider } from "@/components/providers/react-query-provider";
@@ -12,8 +12,12 @@ const inter = Inter({
   weight: ["400", "500", "600", "700"],
 });
 
+const SITE_URL = (
+  process.env.NEXT_PUBLIC_APP_URL || "https://dpp-piki.org"
+).replace(/\/+$/, "");
+
 export const metadata: Metadata = {
-  metadataBase: new URL("https://dpp-piki.org/"),
+  metadataBase: new URL(`${SITE_URL}/`),
   title: {
     default: "PIKI - Persatuan Intelegensia Kristen Indonesia",
     template: "%s | PIKI",
@@ -21,7 +25,7 @@ export const metadata: Metadata = {
   description:
     "Website Resmi dan Sistem Informasi Persatuan Intelegensia Kristen Indonesia (PIKI). Pendaftaran anggota dan informasi organisasi.",
   applicationName: "PIKI",
-  authors: [{ name: "DPP PIKI", url: "https://dpp-piki.org/" }],
+  authors: [{ name: "DPP PIKI", url: `${SITE_URL}/` }],
   creator: "PIKI",
   publisher: "PIKI",
   alternates: {
@@ -30,7 +34,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "id_ID",
-    url: "https://dpp-piki.org/",
+    url: `${SITE_URL}/`,
     title: "PIKI - Persatuan Intelegensia Kristen Indonesia",
     description: "Website Resmi dan Sistem Informasi Persatuan Intelegensia Kristen Indonesia (PIKI). Pendaftaran anggota dan informasi organisasi.",
     siteName: "PIKI",

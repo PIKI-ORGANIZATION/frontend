@@ -37,7 +37,10 @@ import {
   dashboardPrimaryButtonClass,
   dashboardSelectTriggerClass,
 } from "@/components/dashboard/ui/dashboard-primitives";
-import { useCabangList } from "@/features/wilayah/hooks/useWilayah";
+import {
+  formatCabangSubLabel,
+  useCabangList,
+} from "@/features/wilayah/hooks/useWilayah";
 import { useCreateAgenda, useUpdateAgenda } from "@/hooks/api/useAgenda";
 import { useAdminProgramKerjaList } from "@/hooks/api/useProgramKerja";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
@@ -212,6 +215,7 @@ export function AgendaForm({ mode, initial }: AgendaFormProps) {
     { enabled: isReady },
   );
   const cabangQuery = useCabangList({
+    mode: "dropdown",
     pageSize: 500,
     enabled: isReady && access.canSelectCabang,
   });
@@ -277,11 +281,15 @@ export function AgendaForm({ mode, initial }: AgendaFormProps) {
   const cabangSelectOptions = useMemo(
     () => [
       { value: "__PUSAT__", label: "Pusat / Nasional (DPP)" },
-      ...cabangList.map((c) => ({
-        value: c.uuid,
-        label: c.namaCabang,
-        subLabel: c.provinsi || undefined,
-      })),
+      ...cabangList.map((c) => {
+        const subLabel = formatCabangSubLabel(c);
+        return {
+          value: c.uuid,
+          label: c.namaCabang,
+          subLabel,
+          searchKey: `${c.namaCabang} ${c.provinsi || ""} ${c.kabupatenKota || ""} ${subLabel || ""}`,
+        };
+      }),
     ],
     [cabangList],
   );

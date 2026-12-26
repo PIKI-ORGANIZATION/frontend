@@ -467,6 +467,8 @@ export function useCabangForm({
     [canJumpToStep],
   );
 
+  const preservedIsCabang = cabang?.isCabang ?? true;
+
   const handleSubmit = useCallback(
     async (e: React.FormEvent) => {
       e.preventDefault();
@@ -516,7 +518,7 @@ export function useCabangForm({
         youtube: state.youtube.trim(),
         // Field struktural hanya boleh dikirim oleh SuperAdmin DPP
         ...(isSuperAdmin && {
-          isCabang: true,
+          isCabang: isEditing ? preservedIsCabang : true,
           ...(isEditing && { statusCabang: state.statusCabang }),
           dpdId: state.linkType === "DPD" ? state.targetId || null : null,
           dpcId:
@@ -528,7 +530,7 @@ export function useCabangForm({
 
       await onSave(payload);
     },
-    [state, isSuperAdmin, isEditing, onSave],
+    [state, isSuperAdmin, isEditing, preservedIsCabang, onSave],
   );
 
   return {

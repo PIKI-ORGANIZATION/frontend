@@ -90,8 +90,9 @@ export function hasPermission(
   user: UserPayload | null | undefined,
   requiredPermission: string,
 ): boolean {
-  if (!user || !user.permissions || !Array.isArray(user.permissions)) return false;
+  if (!user) return false;
   if (isSuperAdmin(user)) return true;
+  if (!user.permissions || !Array.isArray(user.permissions)) return false;
   return user.permissions.includes(requiredPermission);
 }
 
@@ -140,7 +141,7 @@ export const DASHBOARD_ROUTE_POLICIES: readonly DashboardRoutePolicy[] = [
   {
     pattern: "/dashboard/anggota/import",
     requireSuperAdmin: true,
-    requiredPermissions: ["ANGGOTA_CREATE", "MANAGE_ALL_CABANG"],
+    requiredPermissions: ["ANGGOTA_CREATE", "SENIOR_CREATE", "MANAGE_ALL_CABANG"],
   },
   {
     pattern: "/dashboard/anggota",
@@ -148,7 +149,11 @@ export const DASHBOARD_ROUTE_POLICIES: readonly DashboardRoutePolicy[] = [
   },
   {
     pattern: "/dashboard/verifikasi",
-    requiredPermissions: ["REGISTRASI_APPROVE"],
+    requiredPermissions: [
+      "REGISTRASI_READ",
+      "REGISTRASI_APPROVE",
+      "MANAGE_ALL_CABANG",
+    ],
   },
   {
     pattern: "/dashboard/wilayah",
@@ -217,17 +222,34 @@ export const DASHBOARD_ROUTE_POLICIES: readonly DashboardRoutePolicy[] = [
     pattern: "/dashboard/pengurus",
     requiredPermissions: [
       "STRUKTUR_READ",
+      "STRUKTUR_CREATE",
       "STRUKTUR_UPDATE",
+      "CABANG_READ",
+      "CABANG_UPDATE",
       "MANAGE_ALL_CABANG",
     ],
   },
   {
     pattern: "/dashboard/program-kerja",
-    requiredPermissions: ["PROGRAM_MANAGE", "MANAGE_ALL_CABANG"],
+    requiredPermissions: [
+      "PROGRAM_READ",
+      "PROGRAM_CREATE",
+      "PROGRAM_UPDATE",
+      "PROGRAM_DELETE",
+      "PROGRAM_MANAGE",
+      "MANAGE_ALL_CABANG",
+    ],
   },
   {
     pattern: "/dashboard/agenda",
-    requiredPermissions: ["AGENDA_MANAGE", "MANAGE_ALL_CABANG"],
+    requiredPermissions: [
+      "AGENDA_READ",
+      "AGENDA_CREATE",
+      "AGENDA_UPDATE",
+      "AGENDA_DELETE",
+      "AGENDA_MANAGE",
+      "MANAGE_ALL_CABANG",
+    ],
   },
   {
     pattern: "/dashboard/bidang-profesi",
@@ -665,12 +687,20 @@ export function resolveProgramKerjaCmsAccess(
 
   const scope = resolveAdminScope(user);
   const superAdmin = isSuperAdmin(user);
-  const canManage = superAdmin || hasPermission(user, "PROGRAM_MANAGE");
-  const isUnlinkedBranchAdmin = !superAdmin && canManage && !user.cabangId;
+  const canManage =
+    superAdmin ||
+    hasAnyPermission(user, [
+      "PROGRAM_MANAGE",
+      "PROGRAM_CREATE",
+      "PROGRAM_UPDATE",
+      "PROGRAM_DELETE",
+    ]);
+  const canView = canManage || hasPermission(user, "PROGRAM_READ");
+  const isUnlinkedBranchAdmin = !superAdmin && canView && !user.cabangId;
 
   return {
     scope,
-    canView: canManage,
+    canView,
     canManage,
     canSelectCabang: superAdmin,
     isUnlinkedBranchAdmin,
@@ -703,12 +733,20 @@ export function resolveAgendaCmsAccess(
 
   const scope = resolveAdminScope(user);
   const superAdmin = isSuperAdmin(user);
-  const canManage = superAdmin || hasPermission(user, "AGENDA_MANAGE");
-  const isUnlinkedBranchAdmin = !superAdmin && canManage && !user.cabangId;
+  const canManage =
+    superAdmin ||
+    hasAnyPermission(user, [
+      "AGENDA_MANAGE",
+      "AGENDA_CREATE",
+      "AGENDA_UPDATE",
+      "AGENDA_DELETE",
+    ]);
+  const canView = canManage || hasPermission(user, "AGENDA_READ");
+  const isUnlinkedBranchAdmin = !superAdmin && canView && !user.cabangId;
 
   return {
     scope,
-    canView: canManage,
+    canView,
     canManage,
     canSelectCabang: superAdmin,
     isUnlinkedBranchAdmin,

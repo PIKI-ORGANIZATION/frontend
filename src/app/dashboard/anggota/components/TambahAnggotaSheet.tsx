@@ -151,13 +151,24 @@ export function TambahAnggotaSheet({
       return sorted.filter((d) => String(d.id) === String(user.dpcId));
     }
     if (user.tingkat === "DPD" && user.cabang) {
-      const key = user.cabang.toLowerCase().replace(/^dpd\s+/i, "").trim();
-      const filtered = sorted.filter((d) =>
-        (d.dpd || "").toLowerCase().includes(key),
-      );
-      return filtered.length > 0 ? filtered : sorted;
+      const normalizeProv = (raw: string) =>
+        raw
+          .toLowerCase()
+          .replace(/^dpd\s+/i, "")
+          .replace(/^piki\s+/i, "")
+          .replace(/^provinsi\s+/i, "")
+          .replace(/daerah khusus ibukota/g, "dki")
+          .replace(/daerah istimewa/g, "di")
+          .replace(/\s+/g, " ")
+          .trim();
+
+      const key = normalizeProv(user.cabang);
+      return sorted.filter((d) => {
+        const dpdNorm = normalizeProv(d.dpd || "");
+        return Boolean(dpdNorm && key && (dpdNorm.includes(key) || key.includes(dpdNorm)));
+      });
     }
-    return sorted;
+    return [];
   }, [dpcList, superAdmin, user]);
 
   const dpcOptions = useMemo(

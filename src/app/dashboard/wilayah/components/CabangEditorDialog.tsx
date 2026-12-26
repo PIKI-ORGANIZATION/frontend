@@ -137,7 +137,7 @@ function CabangWizardSheet({
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
             )}
             <span>
-              {form.isEditing ? "Simpan Perubahan" : "Simpan Profil Cabang"}
+              {form.isEditing ? "Simpan Perubahan" : "Simpan Profil Wilayah"}
             </span>
           </Button>
         )}
@@ -152,13 +152,13 @@ function CabangWizardSheet({
       size="lg"
       title={
         cabang
-          ? `Edit Profil Cabang: ${cabang.namaCabang}`
-          : "Tambah Profil Cabang Baru"
+          ? `Edit Profil Wilayah: ${cabang.namaCabang}`
+          : "Tambah Profil Wilayah Baru"
       }
       description={
         cabang
-          ? "Perbarui informasi profil publik, kontak, visi-misi, serta tautan wilayah cabang."
-          : "Lengkapi 3 langkah singkat untuk membuat profil cabang resmi PIKI."
+          ? "Perbarui informasi profil publik, kontak, dan visi-misi wilayah."
+          : "Lengkapi 3 langkah singkat untuk membuat profil wilayah resmi PIKI."
       }
       headerExtra={
         <div className="rounded-2xl bg-dashboard-surface/75 px-4 py-3 dark:bg-muted/35">

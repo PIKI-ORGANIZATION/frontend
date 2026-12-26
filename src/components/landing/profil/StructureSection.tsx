@@ -8,7 +8,7 @@ import {
   type CarouselItem,
 } from "@/components/ui/connected-carousel";
 import { usePublicStruktur } from "@/features/pengurus/hooks/usePengurus";
-import { initialPengurusData } from "@/features/pengurus/data/dummyPengurusData";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export function StructureSection({
   cabangUuid = "pusat",
@@ -20,21 +20,12 @@ export function StructureSection({
 
   const { items, isLoaded } = usePublicStruktur({ cabangUuid });
 
-  // Hanya tampilkan Pimpinan Inti yang berstatus PUBLISHED (fallback ke data awal)
+  // Hanya tampilkan Pimpinan Inti resmi yang berstatus PUBLISHED (tanpa fallback dummy)
   const pimpinanInti = useMemo(() => {
-    const fallbackInti = initialPengurusData
+    if (!isLoaded) return [];
+    return items
       .filter((i) => i.kategori === "INTI" && i.status === "PUBLISHED")
       .sort((a, b) => a.urutan - b.urutan);
-
-    if (!isLoaded || items.length === 0) {
-      return fallbackInti;
-    }
-
-    const filtered = items
-      .filter((i) => i.kategori === "INTI" && i.status === "PUBLISHED")
-      .sort((a, b) => a.urutan - b.urutan);
-
-    return filtered.length > 0 ? filtered : fallbackInti;
   }, [items, isLoaded]);
 
   const carouselItems = useMemo<CarouselItem[]>(
@@ -107,10 +98,22 @@ export function StructureSection({
           </p>
         </div>
 
-        <CalendlyCarousel
-          items={carouselItems}
-          aria-label="Pimpinan Inti Dewan Pimpinan Pusat"
-        />
+        {!isLoaded ? (
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+            {[0, 1, 2].map((idx) => (
+              <Skeleton key={idx} className="h-80 w-full rounded-2xl" />
+            ))}
+          </div>
+        ) : carouselItems.length === 0 ? (
+          <div className="mx-auto max-w-xl rounded-2xl border border-black/[0.04] bg-card px-6 py-10 text-center text-sm text-muted-foreground dark:border-transparent">
+            Data pimpinan inti untuk periode aktif sedang diperbarui.
+          </div>
+        ) : (
+          <CalendlyCarousel
+            items={carouselItems}
+            aria-label="Pimpinan Inti Dewan Pimpinan Pusat"
+          />
+        )}
       </div>
     </section>
   );

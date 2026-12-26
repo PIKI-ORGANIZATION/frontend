@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { dashboardSelectTriggerClass } from "@/components/dashboard/ui/dashboard-primitives";
 import type { StatusAkun } from "@/features/akun/types";
 import type { CabangItem, RoleItem } from "@/features/wilayah/types";
+import { formatRoleDisplayName } from "@/features/role/role-permissions.config";
 import {
   AkunFormErrors,
   AkunFormState,
@@ -42,7 +43,7 @@ interface StepAksesWilayahProps {
 const NOTICE_WARNING_CLASS =
   "flex items-start gap-2.5 rounded-xl bg-amber-500/10 px-3.5 py-3 text-[13px] leading-relaxed text-amber-800 dark:text-amber-300";
 
-/** Langkah 2: Tautan Profil Cabang, Status Akun (radio), dan Role Hak Akses. */
+/** Langkah 2: Cakupan Wilayah (DPP/DPD/DPC), Status Akun (radio), dan Role Hak Akses. */
 export function StepAksesWilayah({
   isEditing,
   state,
@@ -65,7 +66,7 @@ export function StepAksesWilayah({
           htmlFor="akun-cabang"
           className="text-[13px] font-medium text-foreground"
         >
-          Profil Cabang{" "}
+          Wilayah / Cabang{" "}
           {!isEditing && <span className="text-destructive">*</span>}
         </Label>
         <SearchableSelect
@@ -75,11 +76,11 @@ export function StepAksesWilayah({
           options={cabangOptions}
           placeholder={
             isLoadingCabang
-              ? "Memuat daftar cabang..."
-              : "Pilih profil cabang..."
+              ? "Memuat daftar wilayah..."
+              : "Pilih wilayah DPP / DPD / DPC..."
           }
-          searchPlaceholder="Cari nama cabang, provinsi, kota..."
-          emptyMessage="Profil cabang tidak ditemukan"
+          searchPlaceholder="Cari DPP, DPD, DPC, provinsi, kota..."
+          emptyMessage="Wilayah atau cabang tidak ditemukan"
           disabled={isLoadingCabang}
           triggerClassName={dashboardSelectTriggerClass}
         />
@@ -94,6 +95,7 @@ export function StepAksesWilayah({
         )}
 
         {selectedCabangObj &&
+          selectedCabangObj.isCabang !== false &&
           !selectedCabangObj.dpdId &&
           !selectedCabangObj.dpcId && (
             <div className={NOTICE_WARNING_CLASS}>
@@ -102,10 +104,9 @@ export function StepAksesWilayah({
                 aria-hidden="true"
               />
               <span>
-                Cabang <strong>{selectedCabangObj.namaCabang}</strong> belum
-                ditautkan ke DPD atau DPC. Tautkan di menu{" "}
-                <strong>Wilayah &amp; Cabang</strong> agar akun ini menerima
-                hak akses wilayah DPD/DPC.
+                Data wilayah <strong>{selectedCabangObj.namaCabang}</strong>{" "}
+                merupakan entri lama yang belum terhubung ke struktur DPD/DPC
+                aktif. Disarankan memilih wilayah DPD atau DPC resmi dari daftar.
               </span>
             </div>
           )}
@@ -189,8 +190,8 @@ export function StepAksesWilayah({
                     className="mt-0.5"
                   />
                   <div className="min-w-0 space-y-0.5">
-                    <div className="font-mono text-[13px] font-medium text-foreground">
-                      {role.namaRole}
+                    <div className="text-[13px] font-medium text-foreground">
+                      {formatRoleDisplayName(role.namaRole)}
                     </div>
                     <p className="text-xs leading-relaxed text-muted-foreground">
                       {desc}
@@ -216,7 +217,7 @@ export function StepAksesWilayah({
             />
             <span>
               Akun ini terhubung dengan data Anggota. Disarankan tetap
-              mencentang role <strong>USER</strong> agar akses Portal Anggota
+              mencentang role <strong>Anggota</strong> agar akses Portal Anggota
               &amp; KTA tidak hilang.
             </span>
           </div>
@@ -228,7 +229,7 @@ export function StepAksesWilayah({
             aria-hidden="true"
           />
           <span>
-            Perubahan role atau tautan cabang aktif setelah pemilik akun
+            Perubahan role atau cakupan wilayah aktif setelah pemilik akun
             melakukan <strong className="text-foreground">login ulang</strong>.
           </span>
         </div>

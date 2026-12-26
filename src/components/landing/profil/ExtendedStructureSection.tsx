@@ -2,8 +2,8 @@
 
 import { useMemo, useState } from "react";
 import Image from "next/image";
-import { initialPengurusData } from "@/features/pengurus/data/dummyPengurusData";
 import { usePublicStruktur } from "@/features/pengurus/hooks/usePengurus";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
 export function ExtendedStructureSection() {
@@ -11,15 +11,15 @@ export function ExtendedStructureSection() {
   const [activeTab, setActiveTab] = useState<"BIDANG" | "PENASEHAT">("BIDANG");
 
   const dewanBidang = useMemo(() => {
-    const source = !isLoaded || items.length === 0 ? initialPengurusData : items;
-    return source
+    if (!isLoaded) return [];
+    return items
       .filter((i) => i.kategori === "BIDANG" && i.status === "PUBLISHED")
       .sort((a, b) => a.urutan - b.urutan);
   }, [items, isLoaded]);
 
   const dewanPenasehat = useMemo(() => {
-    const source = !isLoaded || items.length === 0 ? initialPengurusData : items;
-    return source
+    if (!isLoaded) return [];
+    return items
       .filter((i) => i.kategori === "PENASEHAT" && i.status === "PUBLISHED")
       .sort((a, b) => a.urutan - b.urutan);
   }, [items, isLoaded]);
@@ -100,57 +100,69 @@ export function ExtendedStructureSection() {
         </div>
 
         {/* Grid Cards */}
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {activeList.map((person) => {
-            const isDataOrBlob =
-              person.foto?.startsWith("data:") ||
-              person.foto?.startsWith("blob:");
+        {!isLoaded ? (
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {[0, 1, 2, 3].map((idx) => (
+              <Skeleton key={idx} className="aspect-[3/4] w-full rounded-2xl" />
+            ))}
+          </div>
+        ) : activeList.length === 0 ? (
+          <div className="mx-auto max-w-xl rounded-2xl border border-black/[0.04] bg-card px-6 py-10 text-center text-sm text-muted-foreground dark:border-transparent">
+            Belum ada data pengurus yang dipublikasikan pada kategori ini.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {activeList.map((person) => {
+              const isDataOrBlob =
+                person.foto?.startsWith("data:") ||
+                person.foto?.startsWith("blob:");
 
-            return (
-              <article
-                key={person.id}
-                className="group flex flex-col overflow-hidden rounded-2xl border border-black/[0.04] bg-card transition-colors duration-200 hover:border-primary/35 dark:border-transparent"
-              >
-                {/* Photo */}
-                <div className="relative aspect-[3/4] w-full overflow-hidden bg-muted">
-                  {person.foto ? (
-                    <Image
-                      src={person.foto}
-                      alt={person.nama}
-                      fill
-                      unoptimized={isDataOrBlob}
-                      className="object-cover grayscale transition-all duration-500 group-hover:scale-105 group-hover:grayscale-0"
-                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-                    />
-                  ) : null}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
+              return (
+                <article
+                  key={person.id}
+                  className="group flex flex-col overflow-hidden rounded-2xl border border-black/[0.04] bg-card transition-colors duration-200 hover:border-primary/35 dark:border-transparent"
+                >
+                  {/* Photo */}
+                  <div className="relative aspect-[3/4] w-full overflow-hidden bg-muted">
+                    {person.foto ? (
+                      <Image
+                        src={person.foto}
+                        alt={person.nama}
+                        fill
+                        unoptimized={isDataOrBlob}
+                        className="object-cover grayscale transition-all duration-500 group-hover:scale-105 group-hover:grayscale-0"
+                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                      />
+                    ) : null}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
 
-                  <div className="absolute left-3 top-3 rounded-full bg-black/55 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-white backdrop-blur-sm">
-                    {person.jabatan}
+                    <div className="absolute left-3 top-3 rounded-full bg-black/55 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-white backdrop-blur-sm">
+                      {person.jabatan}
+                    </div>
                   </div>
-                </div>
 
-                {/* Content */}
-                <div className="flex flex-1 flex-col gap-1.5 p-5">
-                  <h3 className="line-clamp-2 text-base font-bold text-foreground transition-colors group-hover:text-primary">
-                    {person.nama}
-                  </h3>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-primary/85">
-                    {person.jabatan}
-                  </p>
-                  {person.bidang ? (
-                    <p className="text-xs font-medium text-muted-foreground">
-                      {person.bidang}
+                  {/* Content */}
+                  <div className="flex flex-1 flex-col gap-1.5 p-5">
+                    <h3 className="line-clamp-2 text-base font-bold text-foreground transition-colors group-hover:text-primary">
+                      {person.nama}
+                    </h3>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-primary/85">
+                      {person.jabatan}
                     </p>
-                  ) : null}
-                  <p className="mt-1.5 line-clamp-3 text-xs leading-relaxed text-muted-foreground">
-                    {person.deskripsi}
-                  </p>
-                </div>
-              </article>
-            );
-          })}
-        </div>
+                    {person.bidang ? (
+                      <p className="text-xs font-medium text-muted-foreground">
+                        {person.bidang}
+                      </p>
+                    ) : null}
+                    <p className="mt-1.5 line-clamp-3 text-xs leading-relaxed text-muted-foreground">
+                      {person.deskripsi}
+                    </p>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
       </div>
     </section>
   );

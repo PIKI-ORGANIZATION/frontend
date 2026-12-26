@@ -138,12 +138,12 @@ function AkunWizardSheet({
       onOpenChange={onOpenChange}
       size="md"
       title={
-        akun ? `Edit Akun: ${akun.username}` : "Buat Akun Admin Cabang"
+        akun ? `Edit Akun: ${akun.username}` : "Buat Akun Admin"
       }
       description={
         akun
-          ? "Perbarui kredensial, status aktif, tautan cabang wilayah, atau hak akses role akun ini."
-          : "Lengkapi 2 langkah singkat untuk membuat akun admin DPD/DPC baru."
+          ? "Perbarui kredensial, status aktif, cakupan wilayah, atau hak akses role akun ini."
+          : "Lengkapi 2 langkah singkat untuk membuat akun admin DPP / DPD / DPC baru."
       }
       headerExtra={
         <div className="rounded-2xl bg-dashboard-surface/75 p-1.5 dark:bg-muted/35">

@@ -22,8 +22,8 @@ export default function Home() {
     "@type": "NGO",
     name: "Persatuan Intelegensia Kristen Indonesia",
     alternateName: "PIKI",
-    url: "https://dpp-piki.org/",
-    logo: "https://dpp-piki.org/logo1.png",
+    url: `${(process.env.NEXT_PUBLIC_APP_URL || "https://dpp-piki.org").replace(/\/+$/, "")}/`,
+    logo: `${(process.env.NEXT_PUBLIC_APP_URL || "https://dpp-piki.org").replace(/\/+$/, "")}/logo1.png`,
     description:
       "Website Resmi dan Sistem Informasi Persatuan Intelegensia Kristen Indonesia (PIKI).",
   };

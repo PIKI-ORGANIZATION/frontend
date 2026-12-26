@@ -29,7 +29,8 @@ export const AKUN_WIZARD_STEPS: readonly FormStepItem[] = [
   {
     id: "akses",
     label: "Role & Wilayah",
-    description: "Tautan profil cabang, status aktif, dan role hak akses.",
+    description:
+      "Cakupan wilayah (DPP / DPD / DPC), status aktif, dan role hak akses.",
   },
 ] as const;
 

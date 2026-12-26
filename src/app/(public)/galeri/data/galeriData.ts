@@ -109,21 +109,6 @@ export const GALLERY_DATA: MediaItem[] = [
     lokasi: "Wisma Kinasih, Bogor",
   },
   {
-    id: "dialog-ketahanan-ekonomi",
-    title: "Dialog Interaktif: Penguatan Ketahanan Pangan & Ekonomi Kerakyatan",
-    deskripsi:
-      "Paparan rekomendasi strategis Dewan Pakar Ekonomi PIKI yang disampaikan dalam seminar nasional bersama pelaku UMKM.",
-    type: "VIDEO",
-    url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-    thumbnailUrl:
-      "https://images.unsplash.com/photo-1475721027785-f74eccf877e2?q=80&w=800&auto=format&fit=crop",
-    kategoriKegiatan: "Kajian & Diskusi Pakar",
-    tanggal: "08 Agustus 2024",
-    lokasi: "Surabaya, Jawa Timur",
-    duration: "18:20",
-    youtubeVideoId: "dQw4w9WgXcQ",
-  },
-  {
     id: "audiensi-lembaga-negara",
     title: "Audiensi Resmi Dewan Pimpinan Pusat Bersama Lembaga Tinggi Negara",
     deskripsi:

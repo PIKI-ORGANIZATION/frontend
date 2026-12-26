@@ -18,7 +18,18 @@ import {
 } from "@/components/dashboard/ui/dashboard-primitives";
 import { FAQ_KATEGORI_OPTIONS, FaqKategori } from "@/features/faq/types";
 import { FaqViewStatus } from "@/features/faq/utils";
+import { formatCabangSubLabel } from "@/features/wilayah/hooks/useWilayah";
 import { cn } from "@/lib/utils";
+
+interface CabangSelectOptionSource {
+  uuid: string;
+  namaCabang: string;
+  isCabang?: boolean;
+  dpdId?: string | null;
+  dpcId?: number | null;
+  provinsi?: string | null;
+  kabupatenKota?: string | null;
+}
 
 interface FaqFilterBarProps {
   search: string;
@@ -32,7 +43,7 @@ interface FaqFilterBarProps {
   canSelectCabang: boolean;
   cabangValue: string;
   onCabangChange: (value: string) => void;
-  cabangOptions: { uuid: string; namaCabang: string }[];
+  cabangOptions: CabangSelectOptionSource[];
   hasActiveFilters: boolean;
   onResetFilters: () => void;
 }
@@ -56,10 +67,15 @@ export function FaqFilterBar({
   const cabangSelectOptions = useMemo(
     () => [
       { value: "ALL", label: "Semua Wilayah" },
-      ...cabangOptions.map((c) => ({
-        value: c.uuid,
-        label: c.namaCabang,
-      })),
+      ...cabangOptions.map((c) => {
+        const subLabel = formatCabangSubLabel(c);
+        return {
+          value: c.uuid,
+          label: c.namaCabang,
+          subLabel,
+          searchKey: `${c.namaCabang} ${c.provinsi || ""} ${c.kabupatenKota || ""} ${subLabel || ""}`,
+        };
+      }),
     ],
     [cabangOptions],
   );

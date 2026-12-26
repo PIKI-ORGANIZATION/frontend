@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { FaInstagram, FaFacebook, FaYoutube, FaTwitter } from "react-icons/fa";
+import { FaInstagram, FaYoutube } from "react-icons/fa";
 
 export function MinimalFooter() {
   const year = new Date().getFullYear();
@@ -51,14 +51,6 @@ export function MinimalFooter() {
     {
       icon: <FaInstagram className="size-4" />,
       link: "https://www.instagram.com/official.dpppiki",
-    },
-    {
-      icon: <FaFacebook className="size-4" />,
-      link: "https://facebook.com",
-    },
-    {
-      icon: <FaTwitter className="size-4" />,
-      link: "https://twitter.com",
     },
   ];
 

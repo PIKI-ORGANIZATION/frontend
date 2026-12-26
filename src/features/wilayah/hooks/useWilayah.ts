@@ -13,7 +13,6 @@ import {
   RoleItem,
   DpdFormValues,
   DpcFormValues,
-  LinkCabangPayload,
   AssignAdminCabangPayload,
   PaginationMeta,
 } from "../types";
@@ -43,20 +42,31 @@ function extractArrayData<T>(res: ApiResponseWithPagination<T> | null | undefine
 
 export function useDpdList(params?: {
   search?: string;
+  status?: string;
+  profileStatus?: string;
   currentPage?: number;
   pageSize?: number;
   enabled?: boolean;
 }) {
   const search = params?.search;
+  const status = params?.status;
+  const profileStatus = params?.profileStatus;
   const currentPage = params?.currentPage || 1;
   const pageSize = params?.pageSize || 10;
   const enabled = params?.enabled ?? true;
 
   return useQuery({
-    queryKey: ["wilayah", "dpd", { search, currentPage, pageSize }],
+    queryKey: [
+      "wilayah",
+      "dpd",
+      { search, status, profileStatus, currentPage, pageSize },
+    ],
     queryFn: async () => {
       const q = new URLSearchParams();
       if (search?.trim()) q.append("search", search.trim());
+      if (status?.trim()) q.append("status", status.trim());
+      if (profileStatus?.trim())
+        q.append("profileStatus", profileStatus.trim());
       q.append("currentPage", String(currentPage));
       q.append("pageSize", String(pageSize));
 
@@ -92,7 +102,10 @@ export function useCreateDpd() {
       );
     },
     onSuccess: (res) => {
-      queryClient.invalidateQueries({ queryKey: ["wilayah", "dpd"] });
+      queryClient.invalidateQueries({ queryKey: ["wilayah"] });
+      queryClient.invalidateQueries({ queryKey: ["dpc", "registered-only"] });
+      queryClient.invalidateQueries({ queryKey: ["satu-data"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       toast.success(res.message || "DPD berhasil ditambahkan");
     },
     onError: (err: Error) => {
@@ -121,7 +134,10 @@ export function useUpdateDpd() {
       );
     },
     onSuccess: (res) => {
-      queryClient.invalidateQueries({ queryKey: ["wilayah", "dpd"] });
+      queryClient.invalidateQueries({ queryKey: ["wilayah"] });
+      queryClient.invalidateQueries({ queryKey: ["dpc", "registered-only"] });
+      queryClient.invalidateQueries({ queryKey: ["satu-data"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       toast.success(res.message || "Data DPD berhasil diperbarui");
     },
     onError: (err: Error) => {
@@ -140,7 +156,10 @@ export function useDeleteDpd() {
       });
     },
     onSuccess: (res) => {
-      queryClient.invalidateQueries({ queryKey: ["wilayah", "dpd"] });
+      queryClient.invalidateQueries({ queryKey: ["wilayah"] });
+      queryClient.invalidateQueries({ queryKey: ["dpc", "registered-only"] });
+      queryClient.invalidateQueries({ queryKey: ["satu-data"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       toast.success(res.message || "DPD berhasil dinonaktifkan");
     },
     onError: (err: Error) => {
@@ -156,22 +175,33 @@ export function useDeleteDpd() {
 export function useDpcList(params?: {
   search?: string;
   kode_provinsi?: string;
+  status?: string;
+  profileStatus?: string;
   currentPage?: number;
   pageSize?: number;
   enabled?: boolean;
 }) {
   const search = params?.search;
   const kode_provinsi = params?.kode_provinsi;
+  const status = params?.status;
+  const profileStatus = params?.profileStatus;
   const currentPage = params?.currentPage || 1;
   const pageSize = params?.pageSize || 10;
   const enabled = params?.enabled ?? true;
 
   return useQuery({
-    queryKey: ["wilayah", "dpc", { search, kode_provinsi, currentPage, pageSize }],
+    queryKey: [
+      "wilayah",
+      "dpc",
+      { search, kode_provinsi, status, profileStatus, currentPage, pageSize },
+    ],
     queryFn: async () => {
       const q = new URLSearchParams();
       if (search?.trim()) q.append("search", search.trim());
       if (kode_provinsi?.trim()) q.append("kode_provinsi", kode_provinsi.trim());
+      if (status?.trim()) q.append("status", status.trim());
+      if (profileStatus?.trim())
+        q.append("profileStatus", profileStatus.trim());
       q.append("currentPage", String(currentPage));
       q.append("pageSize", String(pageSize));
 
@@ -266,7 +296,10 @@ export function useCreateDpc() {
       );
     },
     onSuccess: (res) => {
-      queryClient.invalidateQueries({ queryKey: ["wilayah", "dpc"] });
+      queryClient.invalidateQueries({ queryKey: ["wilayah"] });
+      queryClient.invalidateQueries({ queryKey: ["dpc", "registered-only"] });
+      queryClient.invalidateQueries({ queryKey: ["satu-data"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       toast.success(res.message || "DPC berhasil ditambahkan");
     },
     onError: (err: Error) => {
@@ -295,7 +328,10 @@ export function useUpdateDpc() {
       );
     },
     onSuccess: (res) => {
-      queryClient.invalidateQueries({ queryKey: ["wilayah", "dpc"] });
+      queryClient.invalidateQueries({ queryKey: ["wilayah"] });
+      queryClient.invalidateQueries({ queryKey: ["dpc", "registered-only"] });
+      queryClient.invalidateQueries({ queryKey: ["satu-data"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       toast.success(res.message || "Data DPC berhasil diperbarui");
     },
     onError: (err: Error) => {
@@ -314,7 +350,10 @@ export function useDeleteDpc() {
       });
     },
     onSuccess: (res) => {
-      queryClient.invalidateQueries({ queryKey: ["wilayah", "dpc"] });
+      queryClient.invalidateQueries({ queryKey: ["wilayah"] });
+      queryClient.invalidateQueries({ queryKey: ["dpc", "registered-only"] });
+      queryClient.invalidateQueries({ queryKey: ["satu-data"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       toast.success(res.message || "DPC berhasil dinonaktifkan");
     },
     onError: (err: Error) => {
@@ -447,31 +486,6 @@ export function useCabangById(uuid: string | null, enabled = true) {
   });
 }
 
-export function useCreateCabang() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: async (payload: CabangFormValues) => {
-      return apiFetch<{ message?: string; data?: { message?: string; total?: number } }>(
-        "/cabang",
-        {
-          method: "POST",
-          body: JSON.stringify(payload),
-        },
-      );
-    },
-    onSuccess: (res) => {
-      queryClient.invalidateQueries({ queryKey: ["wilayah"] });
-      toast.success(
-        res?.data?.message || res?.message || "Profil Cabang berhasil ditambahkan",
-      );
-    },
-    onError: (err: Error) => {
-      toast.error(err.message || "Gagal menambahkan profil Cabang");
-    },
-  });
-}
-
 export function useUpdateCabang() {
   const queryClient = useQueryClient();
 
@@ -494,61 +508,11 @@ export function useUpdateCabang() {
     onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ["wilayah"] });
       toast.success(
-        res?.data?.message || res?.message || "Profil Cabang berhasil diperbarui",
+        res?.data?.message || res?.message || "Profil wilayah berhasil diperbarui",
       );
     },
     onError: (err: Error) => {
       toast.error(err.message || "Gagal memperbarui profil Cabang");
-    },
-  });
-}
-
-export function useDeleteCabang() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: async (uuid: string) => {
-      return apiFetch<{ message?: string; data?: { message?: string } }>(
-        `/cabang/${uuid}/delete`,
-        {
-          method: "POST",
-        },
-      );
-    },
-    onSuccess: (res) => {
-      queryClient.invalidateQueries({ queryKey: ["wilayah"] });
-      toast.success(
-        res?.data?.message || res?.message || "Profil Cabang berhasil dinonaktifkan",
-      );
-    },
-    onError: (err: Error) => {
-      toast.error(err.message || "Gagal menonaktifkan profil Cabang");
-    },
-  });
-}
-
-export function useTautkanCabang() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: async (payload: LinkCabangPayload) => {
-      return apiFetch<{ message: string; data?: unknown }>(
-        `/cabang/${payload.cabangUuid}/update`,
-        {
-          method: "POST",
-          body: JSON.stringify({
-            dpdId: payload.dpdId !== undefined ? payload.dpdId : null,
-            dpcId: payload.dpcId !== undefined ? payload.dpcId : null,
-          }),
-        },
-      );
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["wilayah"] });
-      toast.success("Tautan Cabang berhasil diperbarui");
-    },
-    onError: (err: Error) => {
-      toast.error(err.message || "Gagal memperbarui tautan Cabang");
     },
   });
 }
@@ -594,7 +558,8 @@ export function useAssignAkunCabang() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["anggota"] });
       queryClient.invalidateQueries({ queryKey: ["wilayah"] });
-      toast.success("Penugasan admin cabang berhasil disimpan");
+      queryClient.invalidateQueries({ queryKey: ["akuns"] });
+      toast.success("Penugasan akses wilayah berhasil disimpan");
     },
     onError: (err: Error) => {
       toast.error(err.message || "Gagal menyimpan penugasan admin");

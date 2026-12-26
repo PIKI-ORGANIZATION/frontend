@@ -7,9 +7,11 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { ArrowLeft, Building2, Loader2, Plus, Save, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DateTimePickerField } from "@/components/ui/date-time-picker-field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SearchableSelect } from "@/components/ui/searchable-select";
+import { formatCabangSubLabel } from "@/features/wilayah/hooks/useWilayah";
 import {
   Select,
   SelectContent,
@@ -44,7 +46,6 @@ import {
   plainNewsText,
   slugifyJudul,
   tingkatLabel,
-  toNewsDatetimeLocal,
 } from "@/lib/news";
 import { cn } from "@/lib/utils";
 
@@ -88,7 +89,7 @@ export function NewsForm({
   const [thumbnail, setThumbnail] = useState(initial?.url_thumbnail_img || "");
   const [status, setStatus] = useState(initial?.statusNewsUtama || "DRAFT");
   const [publishedAt, setPublishedAt] = useState(
-    toNewsDatetimeLocal(initial?.published_at),
+    initial?.published_at || "",
   );
   const [selectedCabangUuid, setSelectedCabangUuid] = useState<string | null>(
     initial?.cabangUuid ?? null,
@@ -105,11 +106,15 @@ export function NewsForm({
   const cabangSelectOptions = useMemo(
     () => [
       { value: "__akun__", label: "Ikuti cabang akun DPP" },
-      ...(cabangQuery.data ?? []).map((cabang) => ({
-        value: cabang.uuid,
-        label: cabang.namaCabang,
-        subLabel: cabang.provinsi || undefined,
-      })),
+      ...(cabangQuery.data ?? []).map((cabang) => {
+        const subLabel = formatCabangSubLabel(cabang);
+        return {
+          value: cabang.uuid,
+          label: cabang.namaCabang,
+          subLabel,
+          searchKey: `${cabang.namaCabang} ${cabang.provinsi || ""} ${cabang.kabupatenKota || ""} ${subLabel || ""}`,
+        };
+      }),
     ],
     [cabangQuery.data],
   );
@@ -396,9 +401,7 @@ export function NewsForm({
                     if (!value) return;
                     setStatus(value);
                     if (value === "PUBLISHED" && !publishedAt) {
-                      setPublishedAt(
-                        toNewsDatetimeLocal(new Date().toISOString()),
-                      );
+                      setPublishedAt(new Date().toISOString());
                     }
                   }}
                 >
@@ -419,11 +422,11 @@ export function NewsForm({
 
               {status === "PUBLISHED" && (
                 <Field label="Tanggal Terbit">
-                  <Input
-                    type="datetime-local"
+                  <DateTimePickerField
                     value={publishedAt}
-                    onChange={(event) => setPublishedAt(event.target.value)}
-                    className={cn(dashboardInputClass, "dark:[color-scheme:dark]")}
+                    onChange={setPublishedAt}
+                    clearable
+                    placeholder="Pilih tanggal & jam terbit..."
                   />
                   <p className="text-xs leading-relaxed text-muted-foreground">
                     Kosongkan untuk memakai waktu saat berita disimpan.

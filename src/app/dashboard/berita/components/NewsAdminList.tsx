@@ -42,7 +42,9 @@ import {
 } from "@/components/ui/select";
 import { Tabs } from "@/components/ui/tabs";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { PaginationControls } from "@/components/ui/pagination-controls";
 import { AccessDeniedState } from "@/components/dashboard/AccessDeniedState";
+import { formatCabangSubLabel } from "@/features/wilayah/hooks/useWilayah";
 import {
   DashboardPageHeader,
   DashboardPageShell,
@@ -93,6 +95,8 @@ export function NewsAdminList() {
   const [status, setStatus] = useState("");
   const [tingkat, setTingkat] = useState<"SEMUA" | TingkatOrganisasi>("SEMUA");
   const [cabangUuid, setCabangUuid] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [archiveId, setArchiveId] = useState<string | null>(null);
   const debouncedSearch = useDebounce(search, 350);
   const cabangQuery = useNewsCabangOptions(Boolean(scope?.isManageAll));
@@ -125,37 +129,35 @@ export function NewsAdminList() {
     scope && scope.canRead && scope.hasCabangBinding,
   );
 
-  // Muat daftar berita sesuai cakupan wilayah & cabang agar ringkasan konsisten
+  // Muat daftar berita sesuai cakupan wilayah & cabang (server-side pagination)
   const query = useAdminNews(
     {
       search: debouncedSearch || undefined,
+      statusNewsUtama: status || undefined,
+      tingkat: tingkat === "SEMUA" ? undefined : tingkat,
       cabangUuid: scope?.isManageAll ? cabangUuid || undefined : undefined,
-      currentPage: 1,
-      pageSize: 100,
+      currentPage,
+      pageSize,
     },
     { enabled: canFetchNews },
   );
 
-  const rawItems = useMemo(() => query.data?.items ?? [], [query.data?.items]);
-
-  const items = useMemo(
-    () =>
-      rawItems.filter((item) => {
-        if (status && item.statusNewsUtama !== status) return false;
-        if (tingkat !== "SEMUA" && tingkatOf(item) !== tingkat) return false;
-        return true;
-      }),
-    [rawItems, status, tingkat],
-  );
+  const items = useMemo(() => query.data?.items ?? [], [query.data?.items]);
+  const totalItems = query.data?.pagination?.total ?? items.length;
+  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
 
   const cabangSelectOptions = useMemo(
     () => [
       { value: "__all__", label: "Semua Wilayah" },
-      ...(cabangQuery.data ?? []).map((c) => ({
-        value: c.uuid,
-        label: c.namaCabang,
-        subLabel: c.provinsi || undefined,
-      })),
+      ...(cabangQuery.data ?? []).map((c) => {
+        const subLabel = formatCabangSubLabel(c);
+        return {
+          value: c.uuid,
+          label: c.namaCabang,
+          subLabel,
+          searchKey: `${c.namaCabang} ${c.provinsi || ""} ${c.kabupatenKota || ""} ${subLabel || ""}`,
+        };
+      }),
     ],
     [cabangQuery.data],
   );
@@ -171,6 +173,7 @@ export function NewsAdminList() {
     setStatus("");
     setTingkat("SEMUA");
     setCabangUuid("");
+    setCurrentPage(1);
   };
 
   if (!scope) {
@@ -297,7 +300,10 @@ export function NewsAdminList() {
             />
             <Input
               value={search}
-              onChange={(event) => setSearch(event.target.value)}
+              onChange={(event) => {
+                setSearch(event.target.value);
+                setCurrentPage(1);
+              }}
               placeholder="Cari judul, slug, atau ringkasan berita..."
               className={cn(dashboardInputClass, "pl-10 pr-9")}
             />
@@ -305,7 +311,10 @@ export function NewsAdminList() {
               <button
                 type="button"
                 aria-label="Hapus pencarian"
-                onClick={() => setSearch("")}
+                onClick={() => {
+                  setSearch("");
+                  setCurrentPage(1);
+                }}
                 className="absolute top-1/2 right-2.5 flex size-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               >
                 <X className="size-3.5" />
@@ -317,9 +326,10 @@ export function NewsAdminList() {
             <div className="sm:w-40">
               <Select
                 value={status || "__all__"}
-                onValueChange={(value) =>
-                  setStatus(!value || value === "__all__" ? "" : value)
-                }
+                onValueChange={(value) => {
+                  setStatus(!value || value === "__all__" ? "" : value);
+                  setCurrentPage(1);
+                }}
               >
                 <SelectTrigger
                   aria-label="Filter status berita"
@@ -341,9 +351,10 @@ export function NewsAdminList() {
               <div className="sm:w-60">
                 <SearchableSelect
                   value={cabangUuid || "__all__"}
-                  onValueChange={(value) =>
-                    setCabangUuid(value === "__all__" ? "" : value)
-                  }
+                  onValueChange={(value) => {
+                    setCabangUuid(value === "__all__" ? "" : value);
+                    setCurrentPage(1);
+                  }}
                   options={cabangSelectOptions}
                   placeholder="Semua Wilayah"
                   searchPlaceholder="Cari DPP, DPD, atau DPC..."
@@ -591,6 +602,23 @@ export function NewsAdminList() {
                 </article>
               );
             })}
+          </div>
+        )}
+
+        {totalItems > 0 && (
+          <div className="border-t border-border/50 px-5 py-3.5">
+            <PaginationControls
+              currentPage={currentPage}
+              totalPages={totalPages}
+              totalItems={totalItems}
+              pageSize={pageSize}
+              onPageChange={setCurrentPage}
+              onPageSizeChange={(size) => {
+                setPageSize(size);
+                setCurrentPage(1);
+              }}
+              isFetching={query.isFetching}
+            />
           </div>
         )}
       </div>

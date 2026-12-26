@@ -35,6 +35,7 @@ import {
 } from "@/features/faq/types";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { formatCabangSubLabel } from "@/features/wilayah/hooks/useWilayah";
 import { cn } from "@/lib/utils";
 
 interface FaqEditorDialogProps {
@@ -42,7 +43,15 @@ interface FaqEditorDialogProps {
   onOpenChange: (open: boolean) => void;
   editingItem: FaqApiItem | null;
   canSelectCabang: boolean;
-  cabangOptions: { uuid: string; namaCabang: string }[];
+  cabangOptions: {
+    uuid: string;
+    namaCabang: string;
+    isCabang?: boolean;
+    dpdId?: string | null;
+    dpcId?: number | null;
+    provinsi?: string | null;
+    kabupatenKota?: string | null;
+  }[];
   isSubmitting: boolean;
   onSave: (values: FaqFormValues) => Promise<void>;
 }
@@ -60,7 +69,7 @@ function FaqEditorForm({
 }: {
   editingItem: FaqApiItem | null;
   canSelectCabang: boolean;
-  cabangOptions: { uuid: string; namaCabang: string }[];
+  cabangOptions: FaqEditorDialogProps["cabangOptions"];
   isSubmitting: boolean;
   onSave: (values: FaqFormValues) => Promise<void>;
   onCancel: () => void;
@@ -81,10 +90,15 @@ function FaqEditorForm({
   const cabangSelectOptions = useMemo(
     () => [
       { value: "__PUSAT__", label: "Pusat / Nasional (DPP)" },
-      ...cabangOptions.map((c) => ({
-        value: c.uuid,
-        label: c.namaCabang,
-      })),
+      ...cabangOptions.map((c) => {
+        const subLabel = formatCabangSubLabel(c);
+        return {
+          value: c.uuid,
+          label: c.namaCabang,
+          subLabel,
+          searchKey: `${c.namaCabang} ${c.provinsi || ""} ${c.kabupatenKota || ""} ${subLabel || ""}`,
+        };
+      }),
     ],
     [cabangOptions],
   );

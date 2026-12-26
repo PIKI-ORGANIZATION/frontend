@@ -62,7 +62,10 @@ import { GaleriDeleteDialog } from "./components/GaleriDeleteDialog";
 import { AccessDeniedState } from "@/components/dashboard/AccessDeniedState";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { resolveGaleriAccess, canWriteCabangItem } from "@/lib/rbac";
-import { useCabangList } from "@/features/wilayah/hooks/useWilayah";
+import {
+  formatCabangSubLabel,
+  useCabangList,
+} from "@/features/wilayah/hooks/useWilayah";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -82,6 +85,7 @@ export default function GaleriCMSPage() {
   const [selectedCabang, setSelectedCabang] = useState<string>("ALL");
 
   const { data: cabangList = [] } = useCabangList({
+    mode: "dropdown",
     pageSize: 500,
     enabled: isReady && access.canView && access.scope !== "DPC",
   });
@@ -89,11 +93,15 @@ export default function GaleriCMSPage() {
   const cabangSelectOptions = useMemo(
     () => [
       { value: "ALL", label: "Semua Wilayah" },
-      ...cabangList.map((c) => ({
-        value: c.uuid,
-        label: c.namaCabang,
-        subLabel: c.provinsi || undefined,
-      })),
+      ...cabangList.map((c) => {
+        const subLabel = formatCabangSubLabel(c);
+        return {
+          value: c.uuid,
+          label: c.namaCabang,
+          subLabel,
+          searchKey: `${c.namaCabang} ${c.provinsi || ""} ${c.kabupatenKota || ""} ${subLabel || ""}`,
+        };
+      }),
     ],
     [cabangList],
   );

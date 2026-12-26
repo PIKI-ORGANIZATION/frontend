@@ -28,6 +28,7 @@ import {
   dashboardSelectTriggerClass,
 } from "@/components/dashboard/ui/dashboard-primitives";
 import { HistoryEvent, HistoryStatus } from "../types";
+import { formatCabangSubLabel } from "@/features/wilayah/hooks/useWilayah";
 import { cn } from "@/lib/utils";
 
 interface HistoryEditorDialogProps {
@@ -35,7 +36,15 @@ interface HistoryEditorDialogProps {
   onOpenChange: (open: boolean) => void;
   event?: HistoryEvent | null;
   canSelectCabang?: boolean;
-  cabangOptions?: { uuid: string; namaCabang: string }[];
+  cabangOptions?: {
+    uuid: string;
+    namaCabang: string;
+    isCabang?: boolean;
+    dpdId?: string | null;
+    dpcId?: number | null;
+    provinsi?: string | null;
+    kabupatenKota?: string | null;
+  }[];
   onSave: (data: HistoryEvent) => void | Promise<void>;
   onUploadPhoto?: (file: File) => Promise<string>;
 }
@@ -82,10 +91,15 @@ function HistoryEditorSheet({
   const cabangSelectOptions = useMemo(
     () => [
       { value: "__PUSAT__", label: "Pusat / Nasional (DPP)" },
-      ...cabangOptions.map((c) => ({
-        value: c.uuid,
-        label: c.namaCabang,
-      })),
+      ...cabangOptions.map((c) => {
+        const subLabel = formatCabangSubLabel(c);
+        return {
+          value: c.uuid,
+          label: c.namaCabang,
+          subLabel,
+          searchKey: `${c.namaCabang} ${c.provinsi || ""} ${c.kabupatenKota || ""} ${subLabel || ""}`,
+        };
+      }),
     ],
     [cabangOptions],
   );

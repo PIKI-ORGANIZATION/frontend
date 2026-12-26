@@ -40,6 +40,7 @@ export default function FaqCMSPage() {
   const [archiveTarget, setArchiveTarget] = useState<FaqApiItem | null>(null);
 
   const { data: cabangList = [] } = useCabangList({
+    mode: "dropdown",
     pageSize: 500,
     enabled: isReady && access.canView && access.scope !== "DPC",
   });

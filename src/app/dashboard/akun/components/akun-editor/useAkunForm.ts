@@ -3,6 +3,7 @@
 import { useState, useMemo, useCallback } from "react";
 import { toast } from "sonner";
 import { CabangItem, RoleItem } from "@/features/wilayah/types";
+import { formatCabangSubLabel } from "@/features/wilayah/hooks/useWilayah";
 import {
   AkunItem,
   CreateAkunPayload,
@@ -100,7 +101,7 @@ function validateAkunField(
       return undefined;
     case "cabangUuid":
       if (!isEditing && (!state.cabangUuid || state.cabangUuid === "NONE")) {
-        return "Cabang wajib dipilih untuk akun admin non-anggota.";
+        return "Wilayah / cabang wajib dipilih untuk akun admin non-anggota.";
       }
       return undefined;
     case "roles":
@@ -162,17 +163,13 @@ export function useAkunForm({
 
   const cabangOptions = useMemo(() => {
     const mapped = safeCabangList.map((c) => {
-      const tingkatLabel = c.dpdId
-        ? `Tingkat DPD · ${c.provinsi}`
-        : c.dpcId
-          ? `Tingkat DPC · ${c.kabupatenKota}`
-          : `${c.kabupatenKota}, ${c.provinsi} (Belum tertaut DPD/DPC)`;
+      const subLabel = formatCabangSubLabel(c);
 
       return {
         value: c.uuid,
         label: c.namaCabang,
-        subLabel: tingkatLabel,
-        searchKey: `${c.namaCabang} ${c.provinsi} ${c.kabupatenKota}`,
+        subLabel,
+        searchKey: `${c.namaCabang} ${c.provinsi || ""} ${c.kabupatenKota || ""} ${subLabel || ""}`,
       };
     });
 
@@ -180,8 +177,8 @@ export function useAkunForm({
       return [
         {
           value: "NONE",
-          label: "Tanpa Tautan Cabang (Lepaskan)",
-          subLabel: "Hapus penugasan cabang dari akun ini",
+          label: "Tanpa Penugasan Wilayah",
+          subLabel: "Lepaskan cakupan wilayah dari akun ini",
         },
         ...mapped,
       ];
@@ -277,7 +274,7 @@ export function useAkunForm({
     setState((prev) => ({ ...prev, password: generated }));
     setShowPassword(true);
     clearFieldError("password");
-  }, [clearFieldError]);
+  }, [clearFieldError, setShowPassword]);
 
   const handleCopyPassword = useCallback(() => {
     if (!state.password) return;

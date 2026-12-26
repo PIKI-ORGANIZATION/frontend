@@ -44,6 +44,7 @@ export interface AkunListResponse {
 export interface AkunListParams {
   search?: string;
   statusAkun?: StatusAkun;
+  accountType?: "NON_MEMBER" | "MEMBER";
   currentPage?: number;
   pageSize?: number;
   enabled?: boolean;

@@ -29,7 +29,10 @@ import {
 import { SkeletonTablePage } from "@/components/ui/skeleton-presets";
 import { Tabs } from "@/components/ui/tabs";
 import { useBidangList } from "@/features/pengurus/hooks/usePengurus";
-import { useCabangList } from "@/features/wilayah/hooks/useWilayah";
+import {
+  formatCabangSubLabel,
+  useCabangList,
+} from "@/features/wilayah/hooks/useWilayah";
 import {
   useAdminProgramKerjaList,
   useArchiveProgramKerja,
@@ -98,6 +101,7 @@ export default function ProgramKerjaCmsPage() {
 
   const { data: bidangList = [] } = useBidangList(isReady && access.canView);
   const { data: cabangList = [] } = useCabangList({
+    mode: "dropdown",
     pageSize: 500,
     enabled: isReady && access.canView && access.canSelectCabang,
   });
@@ -117,11 +121,15 @@ export default function ProgramKerjaCmsPage() {
     () => [
       { value: "ALL", label: "Semua Wilayah" },
       { value: "pusat", label: "Pusat / Nasional (DPP)" },
-      ...cabangList.map((c) => ({
-        value: c.uuid,
-        label: c.namaCabang,
-        subLabel: c.provinsi || undefined,
-      })),
+      ...cabangList.map((c) => {
+        const subLabel = formatCabangSubLabel(c);
+        return {
+          value: c.uuid,
+          label: c.namaCabang,
+          subLabel,
+          searchKey: `${c.namaCabang} ${c.provinsi || ""} ${c.kabupatenKota || ""} ${subLabel || ""}`,
+        };
+      }),
     ],
     [cabangList],
   );

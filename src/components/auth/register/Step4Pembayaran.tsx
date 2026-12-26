@@ -166,7 +166,8 @@ export function Step4Pembayaran({ onPrev, onSuccess }: Props) {
     setSubmitStage("Mengunggah dokumen KTP...");
 
     try {
-      const baseUrl = process.env.NEXT_PUBLIC_API_URL;
+      const baseUrl =
+        process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000/api/v1";
 
       // 1. Upload KTP
       const ktpFormData = new FormData();

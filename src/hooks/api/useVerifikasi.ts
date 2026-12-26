@@ -148,8 +148,12 @@ export function useApproveRegistrasi() {
       );
     },
     onSuccess: () => {
-      // Invalidate query supaya tabel refresh otomatis
+      // Invalidate seluruh query terdampak agar Anggota, Akun, & Satu Data langsung sinkron
       queryClient.invalidateQueries({ queryKey: ["registrasi"] });
+      queryClient.invalidateQueries({ queryKey: ["anggota"] });
+      queryClient.invalidateQueries({ queryKey: ["akuns"] });
+      queryClient.invalidateQueries({ queryKey: ["satu-data"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });
 }

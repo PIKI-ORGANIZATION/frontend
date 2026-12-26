@@ -24,6 +24,7 @@ export interface NewsQueryParams {
   tag?: string;
   statusNewsUtama?: string;
   cabangUuid?: string;
+  tingkat?: string;
   fixed?: string;
   sort?: "populer" | "terbaru";
 }
@@ -68,6 +69,7 @@ async function fetchNews(params: NewsQueryParams | undefined, withAuth: boolean)
   if (params?.tag) query.set("tag", params.tag);
   if (params?.statusNewsUtama) query.set("statusNewsUtama", params.statusNewsUtama);
   if (params?.cabangUuid) query.set("cabangUuid", params.cabangUuid);
+  if (params?.tingkat) query.set("tingkat", params.tingkat);
   if (params?.fixed) query.set("fixed", params.fixed);
   if (params?.sort) query.set("sort", params.sort);
 

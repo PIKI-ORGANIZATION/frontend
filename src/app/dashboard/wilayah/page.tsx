@@ -1,7 +1,9 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
-import { Building2, Building, Share2, ShieldAlert } from "lucide-react";
+import React, { useEffect, useState, useMemo } from "react";
+import { Building2, Building, Landmark, ShieldAlert } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 import { Tabs } from "@/components/ui/tabs";
 import { SkeletonTablePage } from "@/components/ui/skeleton-presets";
 import {
@@ -24,10 +26,9 @@ import {
 import { CabangFormValues } from "@/features/wilayah/types";
 import { DpdTab } from "./components/DpdTab";
 import { DpcTab } from "./components/DpcTab";
-import { CabangTab } from "./components/CabangTab";
 import { CabangEditorDialog } from "./components/CabangEditorDialog";
 
-type WilayahTabType = "dpd" | "dpc" | "cabang";
+type WilayahTabType = "dpd" | "dpc";
 
 const SCOPE_META: Record<
   Exclude<WilayahScope, "UNLINKED">,
@@ -36,17 +37,17 @@ const SCOPE_META: Record<
   DPP: {
     label: "Cakupan Nasional (DPP)",
     description:
-      "Kelola struktur kepengurusan DPD (Provinsi), DPC (Kabupaten/Kota), dan tautan profil cabang resmi PIKI",
+      "Kelola struktur wilayah DPD (Provinsi), DPC (Kabupaten/Kota), serta profil visi, misi, dan kontak masing-masing wilayah",
   },
   DPD: {
     label: "Cakupan Provinsi (DPD)",
     description:
-      "Kelola informasi kepengurusan DPD provinsi Anda serta pantau daftar DPC di wilayah provinsi Anda",
+      "Kelola informasi kepengurusan dan profil DPD provinsi Anda serta pantau daftar DPC di wilayah provinsi Anda",
   },
   DPC: {
     label: "Cakupan Kabupaten/Kota (DPC)",
     description:
-      "Lihat dan perbarui informasi kepengurusan, kontak, serta nomor SK untuk DPC di wilayah kabupaten/kota Anda",
+      "Lihat dan perbarui informasi kepengurusan, profil, kontak, serta nomor SK untuk DPC di wilayah kabupaten/kota Anda",
   },
 };
 
@@ -66,16 +67,21 @@ export default function WilayahDanCabangPage() {
   const { data: masterProvinsi = [] } = useMasterProvinsi(
     shouldFetchMasterProvinsi,
   );
-  const { data: rawCabangList = [], isLoading: isLoadingCabang } =
-    useCabangList({
-      mode: "dropdown",
-      pageSize: 500,
-      enabled: isReady && access.canViewCabang,
-    });
-  const { data: editingCabangDetail } = useCabangById(
-    editingCabangUuid,
-    Boolean(editingCabangUuid),
-  );
+  const { data: rawCabangList = [] } = useCabangList({
+    mode: "dropdown",
+    pageSize: 500,
+    enabled: isReady && access.canViewCabang,
+  });
+  const { data: editingCabangDetail, isError: isEditCabangError } =
+    useCabangById(editingCabangUuid, Boolean(editingCabangUuid));
+
+  useEffect(() => {
+    if (isEditCabangError && editingCabangUuid) {
+      toast.error("Gagal memuat detail profil wilayah. Silakan coba lagi.");
+    }
+  }, [isEditCabangError, editingCabangUuid]);
+
+  const activeEditingCabangUuid = isEditCabangError ? null : editingCabangUuid;
   const updateCabangMutation = useUpdateCabang();
   const { data: dpdResponse } = useDpdList({
     pageSize: 100,
@@ -86,6 +92,15 @@ export default function WilayahDanCabangPage() {
   const cabangList = useMemo(
     () => (Array.isArray(rawCabangList) ? rawCabangList : []),
     [rawCabangList],
+  );
+  const dppPusatCabang = useMemo(
+    () =>
+      cabangList.find(
+        (c) =>
+          c.isCabang === false &&
+          c.namaCabang.toLowerCase().includes("dpp"),
+      ) ?? cabangList.find((c) => c.isCabang === false),
+    [cabangList],
   );
   const dpdList = useMemo(
     () => (Array.isArray(dpdResponse?.data) ? dpdResponse.data : []),
@@ -125,19 +140,8 @@ export default function WilayahDanCabangPage() {
       });
     }
 
-    if (access.canViewCabang) {
-      tabs.push({
-        id: "cabang",
-        label: access.canManageCabangLink
-          ? "Direktori Profil Cabang"
-          : "Profil Cabang",
-        count: cabangList.length,
-        icon: Share2,
-      });
-    }
-
     return tabs;
-  }, [access, dpdTotal, dpcTotal, cabangList.length]);
+  }, [access.canViewDpd, access.canViewDpc, dpdTotal, dpcTotal]);
 
   const activeTab: WilayahTabType | null = useMemo(() => {
     if (selectedTab && availableTabs.some((t) => t.id === selectedTab)) {
@@ -151,7 +155,7 @@ export default function WilayahDanCabangPage() {
     return (
       <SkeletonTablePage
         showTabs
-        tabCount={3}
+        tabCount={2}
         columns={5}
         rows={6}
         className="mx-auto w-full max-w-[1440px] py-4 sm:py-5 lg:py-6"
@@ -209,6 +213,20 @@ export default function WilayahDanCabangPage() {
             </span>
           </>
         }
+        actions={
+          access.scope === "DPP" && dppPusatCabang ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setEditingCabangUuid(dppPusatCabang.uuid)}
+              className="h-10 gap-2 rounded-full bg-card px-4 text-[13.5px] font-medium text-foreground hover:bg-muted border border-black/[0.04] dark:border-transparent cursor-pointer"
+            >
+              <Landmark className="h-4 w-4 text-primary" aria-hidden="true" />
+              <span>Edit Profil DPP Pusat</span>
+            </Button>
+          ) : undefined
+        }
       />
 
       {/* 2. Floating Pill Tab Bar */}
@@ -235,7 +253,7 @@ export default function WilayahDanCabangPage() {
         {activeTab === "dpd" && access.canViewDpd && (
           <DpdTab
             masterProvinsi={masterProvinsi}
-            cabangList={cabangList}
+            allDpdList={dpdList}
             access={access}
             onEditCabangProfile={(uuid) => setEditingCabangUuid(uuid)}
           />
@@ -244,31 +262,17 @@ export default function WilayahDanCabangPage() {
         {activeTab === "dpc" && access.canViewDpc && (
           <DpcTab
             masterProvinsi={masterProvinsi}
-            cabangList={cabangList}
             allDpcList={dpcList}
             access={access}
             onEditCabangProfile={(uuid) => setEditingCabangUuid(uuid)}
           />
         )}
-
-        {activeTab === "cabang" && access.canViewCabang && (
-          <CabangTab
-            cabangList={cabangList}
-            dpdList={dpdList}
-            dpcList={dpcList}
-            masterProvinsi={masterProvinsi}
-            isLoading={isLoadingCabang}
-            access={access}
-            ownCabangId={user?.cabangId ?? null}
-            onEditCabangProfile={(uuid) => setEditingCabangUuid(uuid)}
-          />
-        )}
       </div>
 
-      {/* Direct Profile Editor Sheet (bisa dipanggil dari tab DPD, DPC, maupun Direktori Cabang) */}
-      {Boolean(editingCabangUuid) && editingCabangDetail && (
+      {/* Direct Profile Editor Sheet (bisa dipanggil dari tab DPD, DPC, maupun tombol DPP Pusat) */}
+      {Boolean(activeEditingCabangUuid) && editingCabangDetail && (
         <CabangEditorDialog
-          open={Boolean(editingCabangUuid)}
+          open={Boolean(activeEditingCabangUuid)}
           onOpenChange={(open) => !open && setEditingCabangUuid(null)}
           cabang={editingCabangDetail}
           cabangList={cabangList}
@@ -277,9 +281,9 @@ export default function WilayahDanCabangPage() {
           masterProvinsi={masterProvinsi}
           isSuperAdmin={access.scope === "DPP"}
           onSave={async (payload: CabangFormValues) => {
-            if (!editingCabangUuid) return;
+            if (!activeEditingCabangUuid) return;
             await updateCabangMutation.mutateAsync({
-              uuid: editingCabangUuid,
+              uuid: activeEditingCabangUuid,
               payload,
             });
             setEditingCabangUuid(null);

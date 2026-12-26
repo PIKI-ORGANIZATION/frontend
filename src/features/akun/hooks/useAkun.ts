@@ -14,16 +14,22 @@ import {
 export function useAkunList(params?: AkunListParams) {
   const search = params?.search;
   const statusAkun = params?.statusAkun;
+  const accountType = params?.accountType;
   const currentPage = params?.currentPage || 1;
   const pageSize = params?.pageSize || 10;
   const enabled = params?.enabled ?? true;
 
   return useQuery({
-    queryKey: ["akuns", "list", { search, statusAkun, currentPage, pageSize }],
+    queryKey: [
+      "akuns",
+      "list",
+      { search, statusAkun, accountType, currentPage, pageSize },
+    ],
     queryFn: async () => {
       const q = new URLSearchParams();
       if (search?.trim()) q.append("search", search.trim());
       if (statusAkun) q.append("statusAkun", statusAkun);
+      if (accountType) q.append("accountType", accountType);
       q.append("currentPage", String(currentPage));
       q.append("pageSize", String(pageSize));
 

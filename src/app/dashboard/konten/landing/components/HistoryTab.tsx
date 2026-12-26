@@ -49,7 +49,10 @@ import { useSejarah } from "@/features/sejarah/hooks/useSejarah";
 import { getSafeImageSrc } from "@/features/galeri/types";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { resolveLandingCmsAccess, canWriteCabangItem } from "@/lib/rbac";
-import { useCabangList } from "@/features/wilayah/hooks/useWilayah";
+import {
+  formatCabangSubLabel,
+  useCabangList,
+} from "@/features/wilayah/hooks/useWilayah";
 import { cn } from "@/lib/utils";
 
 interface HistoryTabProps {
@@ -79,6 +82,7 @@ export function HistoryTab({
   const [selectedCabang, setSelectedCabang] = useState<string>("ALL");
 
   const { data: cabangList = [] } = useCabangList({
+    mode: "dropdown",
     pageSize: 500,
     enabled: enabled && access.scope !== "DPC",
   });
@@ -95,10 +99,15 @@ export function HistoryTab({
   const cabangSelectOptions = useMemo(
     () => [
       { value: "ALL", label: "Semua Wilayah" },
-      ...cabangList.map((c) => ({
-        value: c.uuid,
-        label: c.namaCabang,
-      })),
+      ...cabangList.map((c) => {
+        const subLabel = formatCabangSubLabel(c);
+        return {
+          value: c.uuid,
+          label: c.namaCabang,
+          subLabel,
+          searchKey: `${c.namaCabang} ${c.provinsi || ""} ${c.kabupatenKota || ""} ${subLabel || ""}`,
+        };
+      }),
     ],
     [cabangList],
   );

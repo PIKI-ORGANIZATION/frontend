@@ -5,6 +5,7 @@ import { Building2, Globe, Home, Star } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { dashboardSelectTriggerClass } from "@/components/dashboard/ui/dashboard-primitives";
+import { formatCabangSubLabel } from "@/features/wilayah/hooks/useWilayah";
 import type { PenempatanMedia, StatusPublikasi } from "@/features/galeri/types";
 import { cn } from "@/lib/utils";
 import type { GaleriFormState } from "./types";
@@ -12,7 +13,15 @@ import type { GaleriFormState } from "./types";
 interface StepPublikasiWilayahProps {
   state: GaleriFormState;
   canSelectCabang: boolean;
-  cabangOptions: { uuid: string; namaCabang: string }[];
+  cabangOptions: {
+    uuid: string;
+    namaCabang: string;
+    isCabang?: boolean;
+    dpdId?: string | null;
+    dpcId?: number | null;
+    provinsi?: string | null;
+    kabupatenKota?: string | null;
+  }[];
   onTogglePenempatan: (target: PenempatanMedia) => void;
   onStatusChange: (status: StatusPublikasi) => void;
   onFeaturedChange: (checked: boolean) => void;
@@ -32,10 +41,15 @@ export function StepPublikasiWilayah({
   const cabangSelectOptions = useMemo(
     () => [
       { value: "PUSAT", label: "Pusat / Nasional (DPP)" },
-      ...cabangOptions.map((c) => ({
-        value: c.uuid,
-        label: c.namaCabang,
-      })),
+      ...cabangOptions.map((c) => {
+        const subLabel = formatCabangSubLabel(c);
+        return {
+          value: c.uuid,
+          label: c.namaCabang,
+          subLabel,
+          searchKey: `${c.namaCabang} ${c.provinsi || ""} ${c.kabupatenKota || ""} ${subLabel || ""}`,
+        };
+      }),
     ],
     [cabangOptions],
   );

@@ -34,7 +34,10 @@ import {
   useBidangMutations,
   usePeriodeList,
 } from "@/features/pengurus/hooks/usePengurus";
-import { useCabangList } from "@/features/wilayah/hooks/useWilayah";
+import {
+  formatCabangSubLabel,
+  useCabangList,
+} from "@/features/wilayah/hooks/useWilayah";
 import {
   useCreateProgramKerja,
   useUpdateProgramKerja,
@@ -212,6 +215,7 @@ export function ProgramKerjaForm({ mode, initial }: ProgramKerjaFormProps) {
     enabled: isReady,
   });
   const cabangQuery = useCabangList({
+    mode: "dropdown",
     pageSize: 500,
     enabled: isReady && access.canSelectCabang,
   });
@@ -282,11 +286,15 @@ export function ProgramKerjaForm({ mode, initial }: ProgramKerjaFormProps) {
   const cabangSelectOptions = useMemo(
     () => [
       { value: "__PUSAT__", label: "Pusat / Nasional (DPP)" },
-      ...cabangList.map((c) => ({
-        value: c.uuid,
-        label: c.namaCabang,
-        subLabel: c.provinsi || undefined,
-      })),
+      ...cabangList.map((c) => {
+        const subLabel = formatCabangSubLabel(c);
+        return {
+          value: c.uuid,
+          label: c.namaCabang,
+          subLabel,
+          searchKey: `${c.namaCabang} ${c.provinsi || ""} ${c.kabupatenKota || ""} ${subLabel || ""}`,
+        };
+      }),
     ],
     [cabangList],
   );

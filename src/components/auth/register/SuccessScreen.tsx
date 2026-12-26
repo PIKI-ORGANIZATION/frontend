@@ -24,11 +24,11 @@ export function SuccessScreen() {
 
         <div className="w-full flex flex-col gap-3">
           <Button
-            render={<Link href="/dashboard" />}
+            render={<Link href="/login" />}
             size="lg"
             className="w-full"
           >
-            Cek Status Pendaftaran <ArrowRight className="ml-2 w-4 h-4" />
+            Masuk ke Portal Anggota <ArrowRight className="ml-2 w-4 h-4" />
           </Button>
           <Button
             render={<Link href="/" />}

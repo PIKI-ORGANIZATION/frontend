@@ -112,27 +112,6 @@ export const initialGaleriData: GaleriItem[] = [
     createdAt: "2024-08-20T13:45:00.000Z",
   },
   {
-    id: "dialog-ketahanan-ekonomi",
-    title: "Dialog Interaktif: Penguatan Ketahanan Pangan & Ekonomi Kerakyatan",
-    deskripsi:
-      "Paparan rekomendasi strategis Dewan Pakar Ekonomi PIKI yang disampaikan dalam seminar nasional bersama pelaku UMKM.",
-    type: "VIDEO",
-    url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-    thumbnailUrl:
-      "https://images.unsplash.com/photo-1475721027785-f74eccf877e2?q=80&w=800&auto=format&fit=crop",
-    embedUrl: "https://www.youtube.com/embed/dQw4w9WgXcQ",
-    kategoriKegiatan: "Kajian & Diskusi Pakar",
-    tanggal: "2024-08-08",
-    lokasi: "Surabaya, Jawa Timur",
-    duration: "18:20",
-    youtubeVideoId: "dQw4w9WgXcQ",
-    sumberVideo: "YOUTUBE",
-    penempatan: ["GALERI"],
-    featured: false,
-    status: "DRAFT",
-    createdAt: "2024-08-08T15:20:00.000Z",
-  },
-  {
     id: "audiensi-lembaga-negara",
     title: "Audiensi Resmi Dewan Pimpinan Pusat Bersama Lembaga Tinggi Negara",
     deskripsi:

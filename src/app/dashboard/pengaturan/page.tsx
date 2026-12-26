@@ -24,6 +24,7 @@ import {
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { useGetProfile } from "@/hooks/api/useProfile";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { formatRoleDisplayName } from "@/features/role/role-permissions.config";
 import { isSuperAdmin } from "@/lib/rbac";
 import { cn } from "@/lib/utils";
 
@@ -32,22 +33,7 @@ type StatusTone = NonNullable<
 >;
 
 function formatRoleLabel(role: string): string {
-  const map: Record<string, string> = {
-    SUPER_ADMIN: "Super Admin (DPP)",
-    ADMIN_DPP: "Admin DPP",
-    ADMIN_DPD: "Admin DPD",
-    ADMIN_DPC: "Admin DPC",
-    ADMIN_CABANG: "Admin Wilayah / Cabang",
-    EDITOR: "Editor Publikasi",
-    ANGGOTA: "Anggota",
-    MEMBER: "Anggota",
-  };
-  if (map[role]) return map[role];
-  return role
-    .toLowerCase()
-    .split("_")
-    .map((part) => (part ? part[0].toUpperCase() + part.slice(1) : ""))
-    .join(" ");
+  return formatRoleDisplayName(role);
 }
 
 function resolveAccountStatus(status?: string | null): {

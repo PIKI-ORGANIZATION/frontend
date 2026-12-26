@@ -29,7 +29,8 @@ import {
 } from "@/components/ui/form";
 import { AuthBreadcrumb } from "@/components/auth/AuthBreadcrumb";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL;
+const API_BASE =
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000/api/v1";
 
 const loginSchema = z.object({
   identifier: z

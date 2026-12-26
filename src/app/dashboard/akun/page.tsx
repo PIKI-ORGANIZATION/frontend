@@ -50,6 +50,7 @@ import {
 } from "@/components/dashboard/ui/dashboard-primitives";
 import { StatusDotPill } from "@/components/dashboard/ui/dashboard-sheet";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { useDebounce } from "@/hooks/useDebounce";
 import { hasAnyPermission, hasPermission } from "@/lib/rbac";
 import {
   useAkunList,
@@ -64,6 +65,7 @@ import {
   UpdateAkunPayload,
 } from "@/features/akun/types";
 import {
+  formatCabangSubLabel,
   useCabangList,
   useRolesList,
 } from "@/features/wilayah/hooks/useWilayah";
@@ -118,6 +120,7 @@ export default function ManajemenAkunPage() {
   const [accountTypeFilter, setAccountTypeFilter] =
     useState<AccountTypeFilter>("ALL");
   const [searchTerm, setSearchTerm] = useState("");
+  const debouncedSearch = useDebounce(searchTerm, 350);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
@@ -130,8 +133,9 @@ export default function ManajemenAkunPage() {
   const shouldFetchAccounts = isReady && canAccessPage;
 
   const { data: akunResponse, isLoading } = useAkunList({
-    search: searchTerm,
+    search: debouncedSearch,
     statusAkun: statusTab === "ALL" ? undefined : statusTab,
+    accountType: accountTypeFilter === "ALL" ? undefined : accountTypeFilter,
     currentPage,
     pageSize,
     enabled: shouldFetchAccounts,
@@ -156,20 +160,15 @@ export default function ManajemenAkunPage() {
     return map;
   }, [cabangList]);
 
-  const rawAkunList = useMemo(() => akunResponse?.data ?? [], [akunResponse]);
+  const filteredAkunList = useMemo(
+    () => akunResponse?.data ?? [],
+    [akunResponse],
+  );
   const pagination = akunResponse?.pagination ?? {
     currentPage: 1,
     pageSize,
     total: 0,
   };
-
-  const filteredAkunList = useMemo(() => {
-    if (accountTypeFilter === "ALL") return rawAkunList;
-    if (accountTypeFilter === "NON_MEMBER") {
-      return rawAkunList.filter((a) => !a.anggotaUuid && !a.anggota);
-    }
-    return rawAkunList.filter((a) => Boolean(a.anggotaUuid || a.anggota));
-  }, [rawAkunList, accountTypeFilter]);
 
   const totalPages = Math.ceil(pagination.total / pageSize) || 1;
   const hasActiveFilters =
@@ -260,8 +259,8 @@ export default function ManajemenAkunPage() {
         title="Akun Admin"
         description={
           <>
-            Buat akun admin DPD/DPC (termasuk admin non-anggota), kelola role
-            akses, tautan cabang wilayah, serta status aktif akun
+            Buat akun admin DPP/DPD/DPC (termasuk admin non-anggota), kelola role
+            akses, cakupan wilayah, serta status aktif akun
             <span className="mx-2 text-border" aria-hidden="true">
               •
             </span>
@@ -308,9 +307,10 @@ export default function ManajemenAkunPage() {
                 <div className="w-full sm:w-52">
                   <SearchableSelect
                     value={accountTypeFilter}
-                    onValueChange={(val) =>
-                      setAccountTypeFilter(val as AccountTypeFilter)
-                    }
+                    onValueChange={(val) => {
+                      setAccountTypeFilter(val as AccountTypeFilter);
+                      setCurrentPage(1);
+                    }}
                     options={ACCOUNT_TYPE_OPTIONS}
                     placeholder="Filter tipe akun"
                     searchPlaceholder="Cari tipe..."
@@ -514,11 +514,11 @@ export default function ManajemenAkunPage() {
                               {cabangObj.namaCabang}
                             </div>
                             <div className="text-xs text-muted-foreground">
-                              {cabangObj.dpdId
-                                ? `Tingkat DPD · ${cabangObj.provinsi}`
-                                : cabangObj.dpcId
-                                  ? `Tingkat DPC · ${cabangObj.kabupatenKota}`
-                                  : `${cabangObj.kabupatenKota}, ${cabangObj.provinsi}`}
+                              {formatCabangSubLabel(cabangObj) ||
+                                [cabangObj.kabupatenKota, cabangObj.provinsi]
+                                  .filter(Boolean)
+                                  .join(", ") ||
+                                "Wilayah PIKI"}
                             </div>
                           </div>
                         ) : (

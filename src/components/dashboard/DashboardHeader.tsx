@@ -109,6 +109,11 @@ export function DashboardHeader({ user }: DashboardHeaderProps) {
     return () => document.removeEventListener("keydown", down);
   }, []);
 
+  const primaryAdminRole =
+    user?.roles?.find(
+      (r) => !["USER", "MEMBER"].includes(r.toUpperCase()),
+    ) ?? user?.roles?.[0];
+
   const getRoleDisplay = () => {
     if (!user) return "Administrator";
     if (isSuperAdmin(user)) return "Super Admin (DPP)";
@@ -118,16 +123,25 @@ export function DashboardHeader({ user }: DashboardHeaderProps) {
     if (user.tingkat === "DPC") {
       return user.cabang ? user.cabang.trim() : "Admin DPC";
     }
-    if (user.roles && user.roles.length > 0) {
-      return user.roles[0].replace(/_/g, " ");
+    if (primaryAdminRole) {
+      return primaryAdminRole
+        .toLowerCase()
+        .split(/[_\s-]+/)
+        .filter(Boolean)
+        .map((p) => p.charAt(0).toUpperCase() + p.slice(1))
+        .join(" ");
     }
     return "Administrator";
   };
 
   const getInitials = () => {
     if (!user) return "AD";
-    if (user.roles?.[0]) return user.roles[0].slice(0, 2).toUpperCase();
-    return "PK";
+    const source = user.username || primaryAdminRole || "PK";
+    const parts = source.trim().split(/[\s._-]+/).filter(Boolean);
+    if (parts.length >= 2) {
+      return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+    }
+    return source.slice(0, 2).toUpperCase();
   };
 
   const handleLogout = async () => {

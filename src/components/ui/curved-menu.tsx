@@ -8,7 +8,7 @@ import {
   Variants,
 } from "framer-motion";
 import Link from "next/link";
-import { FaInstagram, FaFacebook, FaYoutube } from "react-icons/fa";
+import { FaInstagram, FaYoutube } from "react-icons/fa";
 import { usePathname } from "next/navigation";
 import { ThemeToggle } from "@/components/theme-toggle";
 
@@ -103,14 +103,6 @@ const CustomFooter: React.FC = () => {
             className="hover:text-primary transition-colors"
           >
             <FaInstagram size={24} strokeWidth={1.5} />
-          </a>
-          <a
-            href="https://www.facebook.com"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hover:text-primary transition-colors"
-          >
-            <FaFacebook size={24} strokeWidth={1.5} />
           </a>
         </div>
       </div>

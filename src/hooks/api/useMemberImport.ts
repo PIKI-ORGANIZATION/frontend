@@ -262,6 +262,8 @@ export function useImportBatchStatus(batchId: string | null) {
         queryClient.invalidateQueries({ queryKey: ["registrasi"] });
         queryClient.invalidateQueries({ queryKey: ["akuns"] });
         queryClient.invalidateQueries({ queryKey: ["import-batches", "list"] });
+        queryClient.invalidateQueries({ queryKey: ["satu-data"] });
+        queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       }
       return res.data;
     },
@@ -318,6 +320,8 @@ export function useCreateCmsAnggota() {
       queryClient.invalidateQueries({ queryKey: ["anggota"] });
       queryClient.invalidateQueries({ queryKey: ["registrasi"] });
       queryClient.invalidateQueries({ queryKey: ["akuns"] });
+      queryClient.invalidateQueries({ queryKey: ["satu-data"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });
 }

@@ -54,7 +54,9 @@ class NewsUploadAdapter implements UploadAdapter {
         body.append("file", file);
         const xhr = new XMLHttpRequest();
         this.xhr = xhr;
-        xhr.open("POST", `${process.env.NEXT_PUBLIC_API_URL}/upload`);
+        const apiBase =
+          process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000/api/v1";
+        xhr.open("POST", `${apiBase}/upload`);
         xhr.withCredentials = true;
         if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
         xhr.onload = () => {

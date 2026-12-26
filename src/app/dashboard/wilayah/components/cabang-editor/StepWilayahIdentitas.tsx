@@ -70,7 +70,7 @@ export function StepWilayahIdentitas({
 }: StepWilayahIdentitasProps) {
   return (
     <div className="space-y-5">
-      {isSuperAdmin && (
+      {isSuperAdmin && !isEditing && (
         <fieldset className="space-y-3">
           <legend className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Tautan Wilayah Organisasi
@@ -193,7 +193,7 @@ export function StepWilayahIdentitas({
             htmlFor="cabang-nama"
             className="text-sm font-medium text-foreground"
           >
-            Nama Profil Cabang <span className="text-destructive">*</span>
+            Nama Wilayah / Cabang <span className="text-destructive">*</span>
           </Label>
           <Input
             id="cabang-nama"

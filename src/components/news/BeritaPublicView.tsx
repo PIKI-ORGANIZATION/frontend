@@ -54,6 +54,7 @@ export function BeritaPublicView() {
   const listQuery = usePublicNews({
     search: debouncedSearch.trim() || undefined,
     kategori: kategori === "ALL" ? undefined : kategori,
+    tingkat: tingkat === "SEMUA" ? undefined : tingkat,
     currentPage: page,
     pageSize: PAGE_SIZE,
   });
@@ -76,11 +77,10 @@ export function BeritaPublicView() {
     return map;
   }, [kategoriList]);
 
-  const items = useMemo(() => {
-    const source = listQuery.data?.items ?? [];
-    if (tingkat === "SEMUA") return source;
-    return source.filter((item) => tingkatOf(item) === tingkat);
-  }, [listQuery.data?.items, tingkat]);
+  const items = useMemo(
+    () => listQuery.data?.items ?? [],
+    [listQuery.data?.items],
+  );
 
   const popular = popularQuery.data?.items ?? [];
   const hero = items[0];

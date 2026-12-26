@@ -1,7 +1,9 @@
 import { MetadataRoute } from "next";
 
 export default function robots(): MetadataRoute.Robots {
-  const baseUrl = "https://dpp-piki.org";
+  const baseUrl = (
+    process.env.NEXT_PUBLIC_APP_URL || "https://dpp-piki.org"
+  ).replace(/\/+$/, "");
 
   return {
     rules: {

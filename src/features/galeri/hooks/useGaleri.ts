@@ -17,7 +17,6 @@ import {
   StatusPublikasi,
   getSafeImageSrc,
 } from "../types";
-import { initialGaleriData } from "../data/initialGaleriData";
 
 export interface GaleriFilterParams {
   type?: MediaType;
@@ -85,31 +84,18 @@ export function useGaleri(filters?: GaleriFilterParams) {
     queryKey: ["galeri", "list", queryParams],
     enabled: isEnabled,
     queryFn: async () => {
-      try {
-        const res = await apiFetch<GaleriApiResponse>(`/galeri?${queryParams}`);
-        // Backend format: { success, data: { result: [...], pagination: {...} } }
-        if (res?.data?.result && Array.isArray(res.data.result)) {
-          return res.data;
-        }
-        return {
-          result: initialGaleriData,
-          pagination: {
-            currentPage: 1,
-            pageSize: initialGaleriData.length,
-            total: initialGaleriData.length,
-          },
-        };
-      } catch (err) {
-        console.warn("Gagal mengambil data galeri dari API, menggunakan data cadangan:", err);
-        return {
-          result: initialGaleriData,
-          pagination: {
-            currentPage: 1,
-            pageSize: initialGaleriData.length,
-            total: initialGaleriData.length,
-          },
-        };
+      const res = await apiFetch<GaleriApiResponse>(`/galeri?${queryParams}`);
+      if (res?.data?.result && Array.isArray(res.data.result)) {
+        return res.data;
       }
+      return {
+        result: [] as GaleriItem[],
+        pagination: {
+          currentPage: 1,
+          pageSize: filters?.pageSize || 12,
+          total: 0,
+        },
+      };
     },
     staleTime: 30 * 1000,
   });
@@ -138,8 +124,8 @@ export function useGaleri(filters?: GaleriFilterParams) {
     staleTime: 30 * 1000,
   });
 
-  const rawItems = apiListData?.result || initialGaleriData;
   const items: GaleriItem[] = useMemo(() => {
+    const rawItems = apiListData?.result ?? [];
     return rawItems.map((item) => ({
       ...item,
       thumbnailUrl: getSafeImageSrc(
@@ -147,7 +133,7 @@ export function useGaleri(filters?: GaleriFilterParams) {
         item.type === "PHOTO" ? getSafeImageSrc(item.url) : "/footage/image1.webp",
       ),
     }));
-  }, [rawItems]);
+  }, [apiListData]);
   const pagination = apiListData?.pagination || {
     currentPage: 1,
     pageSize: items.length,
