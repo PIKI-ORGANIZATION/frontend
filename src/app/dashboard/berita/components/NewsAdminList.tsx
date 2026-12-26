@@ -150,7 +150,7 @@ export function NewsAdminList() {
 
   const cabangSelectOptions = useMemo(
     () => [
-      { value: "__all__", label: "Semua Wilayah / Cabang" },
+      { value: "__all__", label: "Semua Wilayah" },
       ...(cabangQuery.data ?? []).map((c) => ({
         value: c.uuid,
         label: c.namaCabang,
@@ -345,8 +345,8 @@ export function NewsAdminList() {
                     setCabangUuid(value === "__all__" ? "" : value)
                   }
                   options={cabangSelectOptions}
-                  placeholder="Semua Wilayah / Cabang"
-                  searchPlaceholder="Cari wilayah / cabang..."
+                  placeholder="Semua Wilayah"
+                  searchPlaceholder="Cari DPP, DPD, atau DPC..."
                   emptyMessage="Wilayah tidak ditemukan."
                   icon={
                     <Building2 className="size-3.5 text-muted-foreground" />

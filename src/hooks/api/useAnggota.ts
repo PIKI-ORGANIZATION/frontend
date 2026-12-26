@@ -87,6 +87,7 @@ export interface DaftarAnggotaParams {
   kodeProvinsi?: string;
   provinsi?: string;
   kodeKabupaten?: string;
+  dpc?: string;
   bulan?: string;
   bidangProfesiUuid?: string;
   currentPage?: number;
@@ -127,6 +128,7 @@ export function useGetDaftarAnggota(
       if (params?.provinsi) queryParams.append("provinsi", params.provinsi);
       if (params?.kodeKabupaten)
         queryParams.append("kodeKabupaten", params.kodeKabupaten);
+      if (params?.dpc) queryParams.append("dpc", params.dpc);
       if (params?.bulan) queryParams.append("bulan", params.bulan);
       if (params?.bidangProfesiUuid)
         queryParams.append("bidangProfesiUuid", params.bidangProfesiUuid);

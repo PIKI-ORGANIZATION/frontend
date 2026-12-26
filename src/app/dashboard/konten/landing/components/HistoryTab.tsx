@@ -322,7 +322,7 @@ export function HistoryTab({
                     onValueChange={setSelectedCabang}
                     options={cabangSelectOptions}
                     placeholder="Semua Wilayah"
-                    searchPlaceholder="Cari wilayah / cabang..."
+                    searchPlaceholder="Cari DPP, DPD, atau DPC..."
                     emptyMessage="Wilayah tidak ditemukan."
                     icon={<Building2 className="h-4 w-4 text-muted-foreground" />}
                     triggerClassName={cn(dashboardSelectTriggerClass, "font-medium")}

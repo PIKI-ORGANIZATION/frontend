@@ -27,7 +27,10 @@ import {
   dashboardPrimaryButtonClass,
   dashboardSelectTriggerClass,
 } from "@/components/dashboard/ui/dashboard-primitives";
-import { useCabangList } from "@/features/wilayah/hooks/useWilayah";
+import {
+  parseWilayahFilterValue,
+  useWilayahFilterOptions,
+} from "@/hooks/api/useWilayahFilterOptions";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { apiFetch } from "@/lib/api";
 import { isSuperAdmin } from "@/lib/rbac";
@@ -97,21 +100,14 @@ export function DataExportDialog() {
   const [filterScope, setFilterScope] = useState<FilterScope>("all");
   const [selectedCabang, setSelectedCabang] = useState<string>("ALL");
 
-  const { data: cabangList = [] } = useCabangList({
-    pageSize: 500,
+  const { options: wilayahOptions } = useWilayahFilterOptions({
+    user,
     enabled: open && isDpp,
   });
 
-  const cabangOptions = useMemo(
-    () => [
-      { value: "ALL", label: "Semua Wilayah (Nasional)" },
-      ...cabangList.map((c) => ({
-        value: c.uuid,
-        label: c.namaCabang,
-        subLabel: c.provinsi || undefined,
-      })),
-    ],
-    [cabangList],
+  const activeWilayahFilter = useMemo(
+    () => (isDpp ? parseWilayahFilterValue(selectedCabang) : {}),
+    [isDpp, selectedCabang],
   );
 
   const handleOpenChange = (nextOpen: boolean) => {
@@ -139,8 +135,20 @@ export function DataExportDialog() {
         if (filterScope === "inactive") {
           queryParams.append("statusKta", "INACTIVE");
         }
-        if (isDpp && selectedCabang !== "ALL") {
-          queryParams.append("cabangUuid", selectedCabang);
+        if (activeWilayahFilter.kodeProvinsi) {
+          queryParams.append("kodeProvinsi", activeWilayahFilter.kodeProvinsi);
+        }
+        if (activeWilayahFilter.provinsi) {
+          queryParams.append("provinsi", activeWilayahFilter.provinsi);
+        }
+        if (activeWilayahFilter.kodeKabupaten) {
+          queryParams.append(
+            "kodeKabupaten",
+            activeWilayahFilter.kodeKabupaten,
+          );
+        }
+        if (activeWilayahFilter.dpc) {
+          queryParams.append("dpc", activeWilayahFilter.dpc);
         }
 
         const json = await apiFetch<AnggotaListApiResponse>(
@@ -160,11 +168,8 @@ export function DataExportDialog() {
 
       const timestamp = new Date().toISOString().slice(0, 10);
       const wilayahSlug =
-        isDpp && selectedCabang !== "ALL"
-          ? `-${(
-              cabangList.find((c) => c.uuid === selectedCabang)?.namaCabang ||
-              "wilayah"
-            )
+        activeWilayahFilter.label
+          ? `-${activeWilayahFilter.label
               .toLowerCase()
               .replace(/[^a-z0-9]+/g, "-")
               .replace(/(^-|-$)/g, "")}`
@@ -350,9 +355,9 @@ export function DataExportDialog() {
               <SearchableSelect
                 value={selectedCabang}
                 onValueChange={setSelectedCabang}
-                options={cabangOptions}
+                options={wilayahOptions}
                 placeholder="Semua Wilayah (Nasional)"
-                searchPlaceholder="Cari cabang atau provinsi..."
+                searchPlaceholder="Cari DPD atau DPC..."
                 emptyMessage="Wilayah tidak ditemukan."
                 icon={
                   <Building2

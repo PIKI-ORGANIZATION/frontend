@@ -11,7 +11,7 @@ import Link from "next/link";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { setSessionCookies } from "@/lib/api";
 import { cn, decodeToken } from "@/lib/utils";
-import { hasRole, ROLE_GROUPS } from "@/lib/rbac";
+import { isDashboardAdmin } from "@/lib/rbac";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { FormAlert } from "@/components/ui/form-alert";
@@ -200,7 +200,7 @@ export default function LoginPage() {
         toast.success("Login berhasil!");
 
         const user = decodeToken(data.accessToken);
-        const isAdmin = hasRole(user, ROLE_GROUPS.ADMINS);
+        const isAdmin = isDashboardAdmin(user);
 
         if (isAdmin) {
           router.push("/dashboard");

@@ -53,7 +53,7 @@ export function DashboardPageHeader({
   return (
     <header
       className={cn(
-        "flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between",
+        "flex flex-col gap-3.5 @3xl:flex-row @3xl:items-end @3xl:justify-between",
         className,
       )}
     >
@@ -62,14 +62,14 @@ export function DashboardPageHeader({
           {title}
         </h1>
         {description ? (
-          <p className="text-sm text-muted-foreground leading-relaxed">
+          <p className="text-sm text-muted-foreground leading-relaxed max-w-2xl">
             {description}
           </p>
         ) : null}
       </div>
 
       {actions ? (
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 @3xl:shrink-0">
           {actions}
         </div>
       ) : null}

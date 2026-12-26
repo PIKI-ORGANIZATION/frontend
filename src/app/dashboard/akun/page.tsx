@@ -138,7 +138,8 @@ export default function ManajemenAkunPage() {
   });
 
   const { data: cabangList = [], isLoading: isLoadingCabang } = useCabangList({
-    pageSize: 100,
+    pageSize: 500,
+    mode: "dropdown",
     enabled: shouldFetchAccounts,
   });
 

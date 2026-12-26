@@ -372,25 +372,54 @@ export function useMasterKabupaten(kodeProvinsi?: string | null) {
 // 4. CABANG & LINKING HOOKS
 // -------------------------------------------------------------
 
+export function formatCabangSubLabel(c: {
+  isCabang?: boolean;
+  dpdId?: string | null;
+  dpcId?: number | null;
+  provinsi?: string | null;
+}): string | undefined {
+  if (c.isCabang === false) return "Pusat / Nasional (DPP)";
+  if (c.dpdId) return "Tingkat Provinsi (DPD)";
+  if (c.dpcId) {
+    return c.provinsi ? `DPC · DPD ${c.provinsi}` : "Tingkat Cabang (DPC)";
+  }
+  return c.provinsi || undefined;
+}
+
 export function useCabangList(params?: {
   search?: string;
   currentPage?: number;
   pageSize?: number;
+  mode?: "dropdown" | "full";
+  profileStatus?: "complete" | "incomplete";
   enabled?: boolean;
 }) {
   const search = params?.search;
   const currentPage = params?.currentPage || 1;
   const pageSize = params?.pageSize || 500;
+  const mode = params?.mode || "dropdown";
+  const profileStatus = params?.profileStatus;
   const enabled = params?.enabled ?? true;
 
   return useQuery({
-    queryKey: ["wilayah", "cabang", { search, currentPage, pageSize }],
+    queryKey: [
+      "wilayah",
+      "cabang",
+      { search, currentPage, pageSize, mode, profileStatus },
+    ],
     queryFn: async () => {
       const q = new URLSearchParams();
       if (search?.trim()) q.append("search", search.trim());
       q.append("currentPage", String(currentPage));
       q.append("pageSize", String(pageSize));
-      q.append("fixed", "all");
+      if (mode === "dropdown") {
+        q.append("mode", "dropdown");
+      } else {
+        q.append("fixed", "all");
+      }
+      if (profileStatus) {
+        q.append("profileStatus", profileStatus);
+      }
 
       const res = await apiFetch<ApiResponseWithPagination<CabangItem>>(
         `/cabang?${q.toString()}`,
@@ -400,6 +429,21 @@ export function useCabangList(params?: {
     },
     enabled,
     staleTime: 30 * 1000,
+  });
+}
+
+export function useCabangById(uuid: string | null, enabled = true) {
+  return useQuery({
+    queryKey: ["wilayah", "cabang", "detail", uuid],
+    queryFn: async (): Promise<CabangItem> => {
+      const res = await apiFetch<{ data?: CabangItem } | CabangItem>(
+        `/cabang/${uuid}`,
+      );
+      if (res && "data" in res && res.data) return res.data;
+      return res as CabangItem;
+    },
+    enabled: Boolean(uuid) && enabled,
+    staleTime: 15 * 1000,
   });
 }
 

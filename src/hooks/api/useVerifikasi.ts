@@ -51,6 +51,10 @@ export interface GetRegistrasiParams {
   statusVerifikasi?: "ALL" | "PENDING" | "APPROVED" | "REJECTED" | string;
   search?: string;
   cabangUuid?: string;
+  kodeProvinsi?: string;
+  provinsi?: string;
+  kodeKabupaten?: string;
+  dpc?: string;
   currentPage?: number;
   pageSize?: number;
   enabled?: boolean;
@@ -61,6 +65,10 @@ export function useGetRegistrasiList(params: GetRegistrasiParams = {}) {
     statusVerifikasi = "ALL",
     search,
     cabangUuid,
+    kodeProvinsi,
+    provinsi,
+    kodeKabupaten,
+    dpc,
     currentPage = 1,
     pageSize = 50,
     enabled = true,
@@ -72,6 +80,10 @@ export function useGetRegistrasiList(params: GetRegistrasiParams = {}) {
       statusVerifikasi,
       search,
       cabangUuid,
+      kodeProvinsi,
+      provinsi,
+      kodeKabupaten,
+      dpc,
       currentPage,
       pageSize,
     ],
@@ -87,6 +99,10 @@ export function useGetRegistrasiList(params: GetRegistrasiParams = {}) {
       if (cabangUuid && cabangUuid !== "ALL") {
         queryParams.set("cabangUuid", cabangUuid);
       }
+      if (kodeProvinsi) queryParams.set("kodeProvinsi", kodeProvinsi);
+      if (provinsi) queryParams.set("provinsi", provinsi);
+      if (kodeKabupaten) queryParams.set("kodeKabupaten", kodeKabupaten);
+      if (dpc) queryParams.set("dpc", dpc);
       if (currentPage) {
         queryParams.set("skip", String((currentPage - 1) * pageSize));
       }

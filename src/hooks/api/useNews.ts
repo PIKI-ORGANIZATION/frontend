@@ -150,12 +150,17 @@ export function useNewsCabangOptions(enabled: boolean) {
   return useQuery({
     queryKey: ["news", "cabang-options"],
     enabled,
+    staleTime: 30 * 1000,
     queryFn: async () => {
-      const json = await newsFetchJson(`/cabang/?pageSize=100&currentPage=1`);
+      const json = await newsFetchJson(
+        `/cabang/?mode=dropdown&pageSize=500&currentPage=1`,
+      );
       const items = (json?.data?.result ?? []) as {
         uuid: string;
         namaCabang: string;
         isCabang?: boolean;
+        dpdId?: string | null;
+        dpcId?: number | null;
         provinsi?: string;
         kabupatenKota?: string;
         wilayah?: string | null;

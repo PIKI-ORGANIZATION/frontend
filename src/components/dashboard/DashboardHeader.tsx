@@ -146,30 +146,32 @@ export function DashboardHeader({ user }: DashboardHeaderProps) {
       subLabel?: string,
     ) => (
       <>
-        <BreadcrumbItem className="hidden sm:block">
-          <span className="text-muted-foreground">{groupLabel}</span>
+        <BreadcrumbItem className="hidden lg:block shrink-0">
+          <span className="text-muted-foreground whitespace-nowrap">
+            {groupLabel}
+          </span>
         </BreadcrumbItem>
-        <BreadcrumbSeparator className="hidden sm:block" />
+        <BreadcrumbSeparator className="hidden lg:block shrink-0" />
         {subLabel && parentHref ? (
           <>
-            <BreadcrumbItem className="hidden md:block">
+            <BreadcrumbItem className="hidden md:block shrink-0">
               <BreadcrumbLink
                 href={parentHref}
-                className="text-muted-foreground hover:text-foreground transition-colors"
+                className="text-muted-foreground hover:text-foreground transition-colors whitespace-nowrap"
               >
                 {pageLabel}
               </BreadcrumbLink>
             </BreadcrumbItem>
-            <BreadcrumbSeparator className="hidden md:block" />
-            <BreadcrumbItem>
-              <BreadcrumbPage className="font-semibold text-foreground">
+            <BreadcrumbSeparator className="hidden md:block shrink-0" />
+            <BreadcrumbItem className="min-w-0">
+              <BreadcrumbPage className="font-semibold text-foreground truncate">
                 {subLabel}
               </BreadcrumbPage>
             </BreadcrumbItem>
           </>
         ) : (
-          <BreadcrumbItem>
-            <BreadcrumbPage className="font-semibold text-foreground">
+          <BreadcrumbItem className="min-w-0">
+            <BreadcrumbPage className="font-semibold text-foreground truncate">
               {pageLabel}
             </BreadcrumbPage>
           </BreadcrumbItem>
@@ -315,29 +317,29 @@ export function DashboardHeader({ user }: DashboardHeaderProps) {
         <AccessDeniedNotice />
       </Suspense>
 
-      <header className="sticky top-3 md:static z-30 flex h-[72px] shrink-0 items-center justify-between gap-3 rounded-2xl bg-dashboard-surface px-4 sm:px-6 transition-colors">
+      <header className="sticky top-3 md:static z-30 flex h-[72px] shrink-0 items-center justify-between gap-3 rounded-2xl bg-dashboard-surface px-4 sm:px-6 transition-colors overflow-hidden">
         {/* Left: Sidebar trigger & Dynamic Breadcrumb */}
-        <div className="flex items-center gap-3.5 min-w-0">
+        <div className="flex flex-1 items-center gap-3 min-w-0 overflow-hidden">
           <SidebarTrigger className="h-10 w-10 shrink-0 rounded-full border-0 bg-card text-muted-foreground hover:bg-card/80 hover:text-foreground cursor-pointer [&_svg]:size-[18px]" />
           <div className="h-4 w-px bg-border/70 hidden sm:block shrink-0" />
-          <Breadcrumb className="text-sm sm:text-[15px] min-w-0">
-            <BreadcrumbList className="flex-nowrap">
-              <BreadcrumbItem className="hidden sm:block">
+          <Breadcrumb className="text-sm sm:text-[15px] min-w-0 flex-1 overflow-hidden">
+            <BreadcrumbList className="flex-nowrap overflow-hidden">
+              <BreadcrumbItem className="hidden xl:block shrink-0">
                 <BreadcrumbLink
                   href="/dashboard"
-                  className="text-muted-foreground hover:text-foreground transition-colors"
+                  className="text-muted-foreground hover:text-foreground transition-colors whitespace-nowrap"
                 >
                   Dashboard
                 </BreadcrumbLink>
               </BreadcrumbItem>
-              <BreadcrumbSeparator className="hidden sm:block" />
+              <BreadcrumbSeparator className="hidden xl:block shrink-0" />
               {getBreadcrumbs()}
             </BreadcrumbList>
           </Breadcrumb>
         </div>
 
         {/* Right: Quick Search (⌘K), Theme Toggle & Profile */}
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
           <Button
             type="button"
             variant="ghost"
@@ -348,17 +350,17 @@ export function DashboardHeader({ user }: DashboardHeaderProps) {
             }}
             title="Cari fitur / menu (⌘K)"
             aria-label="Cari fitur atau menu (⌘K)"
-            className="h-10 w-10 rounded-full border-0 bg-card text-muted-foreground hover:bg-card/80 hover:text-foreground cursor-pointer"
+            className="h-10 w-10 shrink-0 rounded-full border-0 bg-card text-muted-foreground hover:bg-card/80 hover:text-foreground cursor-pointer"
           >
             <Search className="h-[18px] w-[18px]" aria-hidden="true" />
           </Button>
 
           <ThemeToggle
             variant="dropdown"
-            triggerClassName="h-10 w-10 rounded-full border-0 bg-card text-muted-foreground hover:bg-card/80 hover:text-foreground"
+            triggerClassName="h-10 w-10 shrink-0 rounded-full border-0 bg-card text-muted-foreground hover:bg-card/80 hover:text-foreground"
           />
 
-          <div className="h-5 w-px bg-border/70 hidden sm:block mx-1" />
+          <div className="h-5 w-px bg-border/70 hidden lg:block mx-0.5 shrink-0" />
 
           {/* User Profile Dropdown */}
           <DropdownMenu>
@@ -366,7 +368,7 @@ export function DashboardHeader({ user }: DashboardHeaderProps) {
               render={
                 <Button
                   variant="ghost"
-                  className="h-12 rounded-full pl-1 pr-1 sm:pr-3 flex items-center gap-3 border-0 hover:bg-card transition-colors cursor-pointer"
+                  className="h-12 rounded-full pl-1 pr-1 lg:pr-3 flex items-center gap-3 border-0 hover:bg-card transition-colors cursor-pointer shrink-0"
                 />
               }
             >
@@ -375,7 +377,7 @@ export function DashboardHeader({ user }: DashboardHeaderProps) {
                   {getInitials()}
                 </AvatarFallback>
               </Avatar>
-              <div className="hidden sm:flex flex-col items-start text-left leading-snug max-w-[200px]">
+              <div className="hidden lg:flex flex-col items-start text-left leading-snug max-w-[180px] xl:max-w-[200px]">
                 <span className="text-sm font-semibold text-foreground truncate w-full">
                   {roleDisplay}
                 </span>

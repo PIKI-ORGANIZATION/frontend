@@ -28,6 +28,7 @@ import type {
 import { cn } from "@/lib/utils";
 import { PermissionMatrixPanel } from "./PermissionMatrixPanel";
 import { RoleEditorDialog } from "./RoleEditorDialog";
+import { DeactivateRoleDialog } from "./DeactivateRoleDialog";
 
 type RoleStatusFilter = "ALL" | StatusRole;
 
@@ -240,12 +241,16 @@ export function RoleAccessTab({
     onCreateModalOpenChange(true);
   };
 
-  const handleDeactivateRole = async () => {
+  const handleDeactivateRole = async (payload: {
+    uuid: string;
+    reassignToRoleUuid?: string;
+  }) => {
     if (!deactivateTarget) return;
     try {
-      await deleteRole.mutateAsync(deactivateTarget.uuid);
+      const res = await deleteRole.mutateAsync(payload);
       toast.success(
-        `Role "${formatRoleDisplayName(deactivateTarget.namaRole)}" berhasil dinonaktifkan.`,
+        res?.message ||
+          `Role "${formatRoleDisplayName(deactivateTarget.namaRole)}" berhasil dinonaktifkan.`,
       );
       setDeactivateTarget(null);
       setDraftSelection(null);
@@ -517,19 +522,12 @@ export function RoleAccessTab({
         />
       ) : null}
 
-      {/* Deactivate Role Confirmation */}
-      <ConfirmDialog
-        open={Boolean(deactivateTarget)}
+      {/* Deactivate Role (with Reassign Support when Accounts Linked) */}
+      <DeactivateRoleDialog
+        role={deactivateTarget}
+        allRoles={roles}
+        isSubmitting={deleteRole.isPending}
         onOpenChange={(open) => !open && setDeactivateTarget(null)}
-        title="Nonaktifkan Role?"
-        description={
-          deactivateTarget
-            ? `Role "${formatRoleDisplayName(deactivateTarget.namaRole)}" akan dinonaktifkan dan tidak lagi muncul sebagai pilihan saat menugaskan akun.`
-            : ""
-        }
-        confirmText="Ya, Nonaktifkan"
-        cancelText="Batal"
-        variant="destructive"
         onConfirm={handleDeactivateRole}
       />
 

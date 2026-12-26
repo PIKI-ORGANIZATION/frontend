@@ -53,9 +53,15 @@ interface DpdTabProps {
   masterProvinsi: MasterProvinsi[];
   cabangList: CabangItem[];
   access: WilayahAccess;
+  onEditCabangProfile?: (cabangUuid: string) => void;
 }
 
-export function DpdTab({ masterProvinsi, cabangList, access }: DpdTabProps) {
+export function DpdTab({
+  masterProvinsi,
+  cabangList,
+  access,
+  onEditCabangProfile,
+}: DpdTabProps) {
   const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -225,7 +231,7 @@ export function DpdTab({ masterProvinsi, cabangList, access }: DpdTabProps) {
                   Status &amp; SK
                 </TableHead>
                 <TableHead className="h-11 px-4 text-xs font-medium text-muted-foreground">
-                  Tautan Profil Cabang
+                  Profil Cabang
                 </TableHead>
                 {hasAnyAction && (
                   <TableHead className="h-11 px-4 last:pr-5 text-right text-xs font-medium text-muted-foreground">
@@ -309,12 +315,20 @@ export function DpdTab({ masterProvinsi, cabangList, access }: DpdTabProps) {
                       <TableCell className="px-4 py-3.5">
                         {item.cabang ? (
                           <StatusDotPill
-                            label={item.cabang.namaCabang}
-                            tone="positive"
+                            label={
+                              item.cabang.isProfileComplete
+                                ? "Profil Lengkap"
+                                : "Profil Dasar"
+                            }
+                            tone={
+                              item.cabang.isProfileComplete
+                                ? "positive"
+                                : "neutral"
+                            }
                           />
                         ) : (
                           <span className="text-xs text-muted-foreground/75">
-                            Belum ditautkan
+                            Belum tersedia
                           </span>
                         )}
                       </TableCell>
@@ -341,13 +355,27 @@ export function DpdTab({ masterProvinsi, cabangList, access }: DpdTabProps) {
                                 sideOffset={6}
                                 className="min-w-44 rounded-xl p-1"
                               >
+                                {item.cabang?.uuid &&
+                                  onEditCabangProfile &&
+                                  (access.canManageCabangLink ||
+                                    access.canEditSelfCabang) && (
+                                    <DropdownMenuItem
+                                      className="cursor-pointer rounded-lg text-[13px]"
+                                      onClick={() =>
+                                        onEditCabangProfile(item.cabang!.uuid)
+                                      }
+                                    >
+                                      <Building2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                                      <span>Edit Profil Cabang</span>
+                                    </DropdownMenuItem>
+                                  )}
                                 {access.canManageCabangLink && (
                                   <DropdownMenuItem
                                     className="cursor-pointer rounded-lg text-[13px]"
                                     onClick={() => handleOpenLink(item)}
                                   >
                                     <Link2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-                                    <span>Tautkan Profil Cabang</span>
+                                    <span>Ubah Tautan Cabang</span>
                                   </DropdownMenuItem>
                                 )}
                                 {access.canEditDpd && (

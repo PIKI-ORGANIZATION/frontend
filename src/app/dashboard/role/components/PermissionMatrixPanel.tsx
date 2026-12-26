@@ -420,14 +420,14 @@ export function PermissionMatrixPanel({
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
                     variant="destructive"
-                    disabled={isTogglingStatus || role.jumlahAkun > 0}
+                    disabled={isTogglingStatus}
                     className="cursor-pointer rounded-lg text-[13px]"
                     onClick={() => onRequestDeactivate(role)}
                   >
                     <Power className="size-4 shrink-0" aria-hidden="true" />
                     <span>
                       {role.jumlahAkun > 0
-                        ? `Nonaktifkan (${role.jumlahAkun} akun tertaut)`
+                        ? `Nonaktifkan Role (${role.jumlahAkun} akun)`
                         : "Nonaktifkan Role"}
                     </span>
                   </DropdownMenuItem>

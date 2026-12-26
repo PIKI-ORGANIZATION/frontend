@@ -16,6 +16,8 @@ export interface DpdItem {
   cabang?: {
     uuid: string;
     namaCabang: string;
+    isProfileComplete?: boolean;
+    statusCabang?: string;
   } | null;
 }
 
@@ -35,6 +37,8 @@ export interface DpcItem {
   cabang?: {
     uuid: string;
     namaCabang: string;
+    isProfileComplete?: boolean;
+    statusCabang?: string;
   } | null;
 }
 
@@ -61,15 +65,16 @@ export interface CabangItem {
   kabupatenKota: string;
   wilayah?: string | null;
   alamat?: string | null;
-  deskripsiCabang?: string;
-  visi?: string;
+  deskripsiCabang?: string | null;
+  visi?: string | null;
   misi?: CabangMisiItem[];
-  email: string;
-  noWa: string;
-  instagram?: string;
-  facebook?: string;
-  youtube?: string;
+  email?: string | null;
+  noWa?: string | null;
+  instagram?: string | null;
+  facebook?: string | null;
+  youtube?: string | null;
   isCabang?: boolean;
+  isProfileComplete?: boolean;
   statusCabang: string;
   dpdId?: string | null;
   dpcId?: number | null;
@@ -92,14 +97,14 @@ export interface CabangFormValues {
   kabupatenKota: string;
   alamat?: string | null;
   wilayah?: string | null;
-  deskripsiCabang: string;
-  visi: string;
-  misi: string[];
-  email: string;
-  noWa: string;
-  instagram: string;
-  facebook: string;
-  youtube: string;
+  deskripsiCabang?: string | null;
+  visi?: string | null;
+  misi?: string[];
+  email?: string | null;
+  noWa?: string | null;
+  instagram?: string | null;
+  facebook?: string | null;
+  youtube?: string | null;
   statusCabang?: "ACTIVE" | "NON_ACTIVE";
   isCabang?: boolean;
   dpdId?: string | null;

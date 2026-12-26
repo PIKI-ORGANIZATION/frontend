@@ -21,9 +21,8 @@ import { UserPayload } from "@/lib/utils";
 import {
   canAccessDashboardPath,
   hasAnyPermission,
-  hasRole,
+  isDashboardAdmin,
   isSuperAdmin,
-  ROLE_GROUPS,
 } from "@/lib/rbac";
 import type { SearchMenuItem } from "./ModalSearcMenu";
 
@@ -322,7 +321,7 @@ function filterNavGroupsByPermission(
 export function getVisibleNavGroups(
   user: UserPayload | null | undefined,
 ): NavGroupData[] {
-  const isAdmin = hasRole(user, ROLE_GROUPS.ADMINS);
+  const isAdmin = isDashboardAdmin(user);
   if (!isAdmin) return memberNavGroups;
   return filterNavGroupsByPermission(adminNavGroups, user);
 }

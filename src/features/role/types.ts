@@ -41,3 +41,27 @@ export interface UpdateRolePayload {
   status?: StatusRole;
   permissionUuids?: string[];
 }
+
+export interface RoleLinkedAccount {
+  uuid: string;
+  username: string;
+  email: string;
+  statusAkun: string;
+  namaLengkap: string | null;
+  namaCabang: string | null;
+  totalRoles: number;
+}
+
+export interface RoleAccountsResponse {
+  role: {
+    uuid: string;
+    namaRole: string;
+  };
+  total: number;
+  accounts: RoleLinkedAccount[];
+}
+
+export interface DeactivateRolePayload {
+  uuid: string;
+  reassignToRoleUuid?: string;
+}

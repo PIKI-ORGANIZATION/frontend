@@ -25,7 +25,7 @@ export default async function DashboardLayout({
         <DashboardHeader user={user} />
         <main
           data-lenis-prevent
-          className="flex-1 min-w-0 overflow-y-auto rounded-2xl bg-dashboard-surface px-5 py-2 text-[15px] sm:px-7 sm:py-3"
+          className="@container flex-1 min-w-0 overflow-y-auto rounded-2xl bg-dashboard-surface px-4 py-2 text-[15px] sm:px-4 md:px-8 lg:px-12 sm:py-3"
         >
           {children}
         </main>

@@ -37,13 +37,13 @@ export function DataTableToolbar<TData>({
   return (
     <div
       className={cn(
-        "flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between",
+        "flex flex-col gap-3 @2xl:flex-row @2xl:items-center @2xl:justify-between",
         className,
       )}
     >
-      <div className="flex flex-1 flex-wrap items-center gap-2.5 w-full sm:w-auto">
+      <div className="flex flex-1 flex-wrap items-center gap-2.5 w-full min-w-0">
         {onSearchChange !== undefined ? (
-          <div className="relative w-full sm:w-[240px] lg:w-[300px]">
+          <div className="relative w-full @lg:w-[240px] @3xl:w-[280px]">
             <Search
               className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
               aria-hidden="true"
@@ -73,7 +73,7 @@ export function DataTableToolbar<TData>({
         )}
       </div>
 
-      <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
+      <div className="flex items-center gap-2 self-end @2xl:self-auto shrink-0">
         <DataTableViewOptions table={table} columnLabels={columnLabels} />
       </div>
     </div>

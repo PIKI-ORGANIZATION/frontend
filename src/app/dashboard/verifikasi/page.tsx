@@ -64,7 +64,10 @@ import {
   SkeletonTablePage,
   SkeletonTableRows,
 } from "@/components/ui/skeleton-presets";
-import { useCabangList } from "@/features/wilayah/hooks/useWilayah";
+import {
+  parseWilayahFilterValue,
+  useWilayahFilterOptions,
+} from "@/hooks/api/useWilayahFilterOptions";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { canAccessDashboardPath } from "@/lib/rbac";
 import { collatorSortFn, dateSortFn } from "@/lib/table-sorting";
@@ -90,28 +93,25 @@ export default function VerifikasiPage() {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
 
-  const canFilterCabang = Boolean(user && user.tingkat !== "DPC");
-  const { data: cabangList = [] } = useCabangList({
-    pageSize: 500,
-    enabled: isReady && canView && canFilterCabang,
-  });
+  const { options: wilayahSelectOptions, canFilterWilayah: canFilterCabang } =
+    useWilayahFilterOptions({
+      user,
+      enabled: isReady && canView,
+    });
 
-  const cabangSelectOptions = useMemo(
-    () => [
-      { value: "ALL", label: "Semua Wilayah" },
-      ...cabangList.map((c) => ({
-        value: c.uuid,
-        label: c.namaCabang,
-      })),
-    ],
-    [cabangList],
+  const activeWilayahFilter = useMemo(
+    () =>
+      canFilterCabang ? parseWilayahFilterValue(selectedCabang) : {},
+    [canFilterCabang, selectedCabang],
   );
 
   const { data, isLoading, error } = useGetRegistrasiList({
     statusVerifikasi: activeTab,
     search: searchTerm,
-    cabangUuid:
-      canFilterCabang && selectedCabang !== "ALL" ? selectedCabang : undefined,
+    kodeProvinsi: activeWilayahFilter.kodeProvinsi,
+    provinsi: activeWilayahFilter.provinsi,
+    kodeKabupaten: activeWilayahFilter.kodeKabupaten,
+    dpc: activeWilayahFilter.dpc,
     enabled: isReady && canView,
   });
 
@@ -620,14 +620,14 @@ export default function VerifikasiPage() {
             onResetFilters={resetAllFilters}
             columnLabels={COLUMN_LABELS}
           >
-            {canFilterCabang && cabangList.length > 0 && (
-              <div className="w-full sm:w-56">
+            {canFilterCabang && wilayahSelectOptions.length > 1 && (
+              <div className="w-full sm:w-60">
                 <SearchableSelect
                   value={selectedCabang}
                   onValueChange={setSelectedCabang}
-                  options={cabangSelectOptions}
+                  options={wilayahSelectOptions}
                   placeholder="Semua Wilayah"
-                  searchPlaceholder="Cari wilayah / cabang..."
+                  searchPlaceholder="Cari DPD atau DPC..."
                   emptyMessage="Wilayah tidak ditemukan."
                   icon={<Building2 className="size-4 text-muted-foreground" />}
                   triggerClassName="h-10 rounded-xl border-transparent bg-dashboard-surface dark:border-transparent dark:bg-dashboard-surface px-3.5 text-[13.5px] font-medium hover:bg-muted/80"

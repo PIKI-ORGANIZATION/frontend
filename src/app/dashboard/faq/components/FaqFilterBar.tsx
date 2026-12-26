@@ -121,7 +121,7 @@ export function FaqFilterBar({
               onValueChange={onCabangChange}
               options={cabangSelectOptions}
               placeholder="Semua Wilayah"
-              searchPlaceholder="Cari wilayah / cabang..."
+              searchPlaceholder="Cari DPP, DPD, atau DPC..."
               emptyMessage="Wilayah tidak ditemukan."
               icon={<Building2 className="size-3.5 text-muted-foreground" />}
               triggerClassName={cn(dashboardSelectTriggerClass, "w-full")}

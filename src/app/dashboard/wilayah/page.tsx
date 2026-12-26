@@ -16,12 +16,16 @@ import { resolveWilayahAccess, WilayahScope } from "@/lib/rbac";
 import {
   useMasterProvinsi,
   useCabangList,
+  useCabangById,
+  useUpdateCabang,
   useDpdList,
   useAllDpcList,
 } from "@/features/wilayah/hooks/useWilayah";
+import { CabangFormValues } from "@/features/wilayah/types";
 import { DpdTab } from "./components/DpdTab";
 import { DpcTab } from "./components/DpcTab";
 import { CabangTab } from "./components/CabangTab";
+import { CabangEditorDialog } from "./components/CabangEditorDialog";
 
 type WilayahTabType = "dpd" | "dpc" | "cabang";
 
@@ -51,6 +55,9 @@ export default function WilayahDanCabangPage() {
   const access = useMemo(() => resolveWilayahAccess(user), [user]);
 
   const [selectedTab, setSelectedTab] = useState<WilayahTabType | null>(null);
+  const [editingCabangUuid, setEditingCabangUuid] = useState<string | null>(
+    null,
+  );
 
   const shouldFetchMasterProvinsi =
     isReady &&
@@ -61,8 +68,15 @@ export default function WilayahDanCabangPage() {
   );
   const { data: rawCabangList = [], isLoading: isLoadingCabang } =
     useCabangList({
+      mode: "dropdown",
+      pageSize: 500,
       enabled: isReady && access.canViewCabang,
     });
+  const { data: editingCabangDetail } = useCabangById(
+    editingCabangUuid,
+    Boolean(editingCabangUuid),
+  );
+  const updateCabangMutation = useUpdateCabang();
   const { data: dpdResponse } = useDpdList({
     pageSize: 100,
     enabled: isReady && access.canViewDpd,
@@ -115,7 +129,7 @@ export default function WilayahDanCabangPage() {
       tabs.push({
         id: "cabang",
         label: access.canManageCabangLink
-          ? "Profil Cabang & Penautan"
+          ? "Direktori Profil Cabang"
           : "Profil Cabang",
         count: cabangList.length,
         icon: Share2,
@@ -223,6 +237,7 @@ export default function WilayahDanCabangPage() {
             masterProvinsi={masterProvinsi}
             cabangList={cabangList}
             access={access}
+            onEditCabangProfile={(uuid) => setEditingCabangUuid(uuid)}
           />
         )}
 
@@ -232,6 +247,7 @@ export default function WilayahDanCabangPage() {
             cabangList={cabangList}
             allDpcList={dpcList}
             access={access}
+            onEditCabangProfile={(uuid) => setEditingCabangUuid(uuid)}
           />
         )}
 
@@ -244,9 +260,33 @@ export default function WilayahDanCabangPage() {
             isLoading={isLoadingCabang}
             access={access}
             ownCabangId={user?.cabangId ?? null}
+            onEditCabangProfile={(uuid) => setEditingCabangUuid(uuid)}
           />
         )}
       </div>
+
+      {/* Direct Profile Editor Sheet (bisa dipanggil dari tab DPD, DPC, maupun Direktori Cabang) */}
+      {Boolean(editingCabangUuid) && editingCabangDetail && (
+        <CabangEditorDialog
+          open={Boolean(editingCabangUuid)}
+          onOpenChange={(open) => !open && setEditingCabangUuid(null)}
+          cabang={editingCabangDetail}
+          cabangList={cabangList}
+          dpdList={dpdList}
+          dpcList={dpcList}
+          masterProvinsi={masterProvinsi}
+          isSuperAdmin={access.scope === "DPP"}
+          onSave={async (payload: CabangFormValues) => {
+            if (!editingCabangUuid) return;
+            await updateCabangMutation.mutateAsync({
+              uuid: editingCabangUuid,
+              payload,
+            });
+            setEditingCabangUuid(null);
+          }}
+          isSubmitting={updateCabangMutation.isPending}
+        />
+      )}
     </DashboardPageShell>
   );
 }

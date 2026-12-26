@@ -2,7 +2,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api";
 import type {
   CreateRolePayload,
+  DeactivateRolePayload,
   PermissionItem,
+  RoleAccountsResponse,
   RoleDetailItem,
   RolesListResponse,
   UpdateRolePayload,
@@ -78,18 +80,41 @@ export function useUpdateRole() {
   });
 }
 
+export function useRoleAccounts(roleUuid: string | null, enabled = true) {
+  return useQuery({
+    queryKey: [...ROLE_MANAGEMENT_KEY, "accounts", roleUuid],
+    queryFn: async (): Promise<RoleAccountsResponse> => {
+      return apiFetch<RoleAccountsResponse>(`/roles/${roleUuid}/akuns`);
+    },
+    enabled: Boolean(roleUuid) && enabled,
+    staleTime: 10 * 1000,
+  });
+}
+
 export function useDeleteRole() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (uuid: string) => {
-      return apiFetch<{ message?: string }>(`/roles/${uuid}/delete`, {
+    mutationFn: async (payload: string | DeactivateRolePayload) => {
+      const uuid = typeof payload === "string" ? payload : payload.uuid;
+      const reassignToRoleUuid =
+        typeof payload === "string" ? undefined : payload.reassignToRoleUuid;
+
+      return apiFetch<{
+        message?: string;
+        reassignedCount?: number;
+        targetRoleName?: string;
+      }>(`/roles/${uuid}/delete`, {
         method: "POST",
+        body: JSON.stringify(
+          reassignToRoleUuid ? { reassignToRoleUuid } : {},
+        ),
       });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ROLE_MANAGEMENT_KEY });
       queryClient.invalidateQueries({ queryKey: ["roles"] });
+      queryClient.invalidateQueries({ queryKey: ["akuns"] });
     },
   });
 }

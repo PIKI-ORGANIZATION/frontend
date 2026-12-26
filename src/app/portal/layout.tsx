@@ -19,7 +19,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { MinimalFooter } from "@/components/ui/minimal-footer";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { logoutSession } from "@/lib/api";
-import { hasRole, ROLE_GROUPS } from "@/lib/rbac";
+import { isDashboardAdmin } from "@/lib/rbac";
 import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
@@ -36,7 +36,7 @@ export default function PortalLayout({
   const router = useRouter();
   const queryClient = useQueryClient();
   const { user } = useCurrentUser();
-  const isAdmin = hasRole(user, ROLE_GROUPS.ADMINS);
+  const isAdmin = isDashboardAdmin(user);
   const [showLogoutDialog, setShowLogoutDialog] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 

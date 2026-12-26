@@ -40,7 +40,10 @@ import {
   SumberPendaftaran,
   getSumberPendaftaranMeta,
 } from "@/hooks/api/useAnggota";
-import { useCabangList } from "@/features/wilayah/hooks/useWilayah";
+import {
+  parseWilayahFilterValue,
+  useWilayahFilterOptions,
+} from "@/hooks/api/useWilayahFilterOptions";
 import { useDebounce } from "@/hooks/useDebounce";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { apiFetch } from "@/lib/api";
@@ -116,32 +119,27 @@ export function DaftarAnggotaView() {
   const [statusFilter, setStatusFilter] = useState<Set<string>>(new Set());
   const [isExportingAll, setIsExportingAll] = useState(false);
 
-  const canFilterCabang = Boolean(user && user.tingkat !== "DPC");
-  const { data: cabangList = [] } = useCabangList({
-    pageSize: 500,
-    enabled: isReady && canView && canFilterCabang,
-  });
+  const { options: wilayahSelectOptions, canFilterWilayah: canFilterCabang } =
+    useWilayahFilterOptions({
+      user,
+      enabled: isReady && canView,
+    });
 
-  const cabangSelectOptions = useMemo(
-    () => [
-      { value: "ALL", label: "Semua Wilayah" },
-      ...cabangList.map((c) => ({
-        value: c.uuid,
-        label: c.namaCabang,
-      })),
-    ],
-    [cabangList],
+  const activeWilayahFilter = useMemo(
+    () =>
+      canFilterCabang ? parseWilayahFilterValue(selectedCabang) : {},
+    [canFilterCabang, selectedCabang],
   );
 
   const selectedCabangLabel = useMemo(() => {
-    if (canFilterCabang && selectedCabang !== "ALL") {
-      return cabangList.find((c) => c.uuid === selectedCabang)?.namaCabang;
+    if (activeWilayahFilter.label) {
+      return activeWilayahFilter.label;
     }
     if (user?.tingkat === "DPC" && user.cabang) {
       return user.cabang;
     }
     return undefined;
-  }, [canFilterCabang, selectedCabang, cabangList, user]);
+  }, [activeWilayahFilter.label, user]);
 
   const debouncedSearch = useDebounce(searchTerm, 500);
 
@@ -152,9 +150,6 @@ export function DaftarAnggotaView() {
     }
     return undefined;
   }, [statusFilter]);
-
-  const activeCabangParam =
-    canFilterCabang && selectedCabang !== "ALL" ? selectedCabang : undefined;
 
   // Reset pagination & seleksi saat pencarian berubah
   const [prevSearch, setPrevSearch] = useState(debouncedSearch);
@@ -172,7 +167,10 @@ export function DaftarAnggotaView() {
   const { data, isLoading, error } = useGetDaftarAnggota(
     {
       search: debouncedSearch,
-      cabangUuid: activeCabangParam,
+      kodeProvinsi: activeWilayahFilter.kodeProvinsi,
+      provinsi: activeWilayahFilter.provinsi,
+      kodeKabupaten: activeWilayahFilter.kodeKabupaten,
+      dpc: activeWilayahFilter.dpc,
       statusKta: statusKtaParam,
       sumberPendaftaran: activeSumberParam,
       importBatchId: importBatchIdParam,
@@ -522,8 +520,17 @@ export function DaftarAnggotaView() {
       do {
         const queryParams = new URLSearchParams();
         if (debouncedSearch) queryParams.append("search", debouncedSearch);
-        if (activeCabangParam)
-          queryParams.append("cabangUuid", activeCabangParam);
+        if (activeWilayahFilter.kodeProvinsi)
+          queryParams.append("kodeProvinsi", activeWilayahFilter.kodeProvinsi);
+        if (activeWilayahFilter.provinsi)
+          queryParams.append("provinsi", activeWilayahFilter.provinsi);
+        if (activeWilayahFilter.kodeKabupaten)
+          queryParams.append(
+            "kodeKabupaten",
+            activeWilayahFilter.kodeKabupaten,
+          );
+        if (activeWilayahFilter.dpc)
+          queryParams.append("dpc", activeWilayahFilter.dpc);
         if (statusKtaParam) queryParams.append("statusKta", statusKtaParam);
         if (activeSumberParam)
           queryParams.append("sumberPendaftaran", activeSumberParam);
@@ -565,7 +572,7 @@ export function DaftarAnggotaView() {
     }
   }, [
     debouncedSearch,
-    activeCabangParam,
+    activeWilayahFilter,
     statusKtaParam,
     activeSumberParam,
     importBatchIdParam,
@@ -706,8 +713,8 @@ export function DaftarAnggotaView() {
             onResetFilters={resetAllFilters}
             columnLabels={COLUMN_LABELS}
           >
-            {canFilterCabang && cabangList.length > 0 && (
-              <div className="w-full sm:w-56">
+            {canFilterCabang && wilayahSelectOptions.length > 1 && (
+              <div className="w-full sm:w-60">
                 <SearchableSelect
                   value={selectedCabang}
                   onValueChange={(val) => {
@@ -715,9 +722,9 @@ export function DaftarAnggotaView() {
                     setCurrentPage(1);
                     setRowSelection({});
                   }}
-                  options={cabangSelectOptions}
+                  options={wilayahSelectOptions}
                   placeholder="Semua Wilayah"
-                  searchPlaceholder="Cari wilayah / cabang..."
+                  searchPlaceholder="Cari DPD atau DPC..."
                   emptyMessage="Wilayah tidak ditemukan."
                   icon={<Building2 className="size-4 text-muted-foreground" />}
                   triggerClassName="h-10 rounded-xl border-transparent bg-dashboard-surface dark:border-transparent dark:bg-dashboard-surface px-3.5 text-[13.5px] font-medium hover:bg-muted/80"

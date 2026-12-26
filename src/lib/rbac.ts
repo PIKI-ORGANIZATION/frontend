@@ -44,6 +44,22 @@ export const ROLE_GROUPS = {
 };
 
 /**
+ * Memeriksa apakah user memiliki akses ke Dashboard Admin.
+ * Mendukung role bawaan (ROLE_GROUPS.ADMINS) maupun role custom dinamis
+ * yang memiliki minimal satu permission aktif.
+ */
+export function isDashboardAdmin(
+  user: UserPayload | null | undefined,
+): boolean {
+  if (!user) return false;
+  if (hasRole(user, ROLE_GROUPS.ADMINS)) return true;
+  if (Array.isArray(user.permissions) && user.permissions.length > 0) {
+    return true;
+  }
+  return false;
+}
+
+/**
  * Memeriksa apakah user adalah Super Admin (DPP)
  */
 export function isSuperAdmin(user: UserPayload | null | undefined): boolean {
@@ -270,7 +286,7 @@ export function canAccessDashboardPath(
   pathname: string,
   user: UserPayload | null | undefined,
 ): boolean {
-  if (!user || !hasRole(user, ROLE_GROUPS.ADMINS)) return false;
+  if (!isDashboardAdmin(user)) return false;
 
   const policy = resolveDashboardRoutePolicy(pathname);
   if (!policy) return false;
@@ -316,7 +332,7 @@ export function canWriteCabangItem(
   user: UserPayload | null | undefined,
   targetCabangUuid?: string | null,
 ): boolean {
-  if (!user || !hasRole(user, ROLE_GROUPS.ADMINS)) return false;
+  if (!user || !isDashboardAdmin(user)) return false;
   if (isSuperAdmin(user)) return true;
   return Boolean(user.cabangId && targetCabangUuid === user.cabangId);
 }
@@ -331,7 +347,7 @@ export function canWriteCabangItem(
 export function resolveGaleriAccess(
   user: UserPayload | null | undefined,
 ): GaleriAccess {
-  if (!user || !hasRole(user, ROLE_GROUPS.ADMINS)) {
+  if (!user || !isDashboardAdmin(user)) {
     return {
       scope: "UNLINKED",
       canView: false,
@@ -373,7 +389,7 @@ export interface LandingCmsAccess {
 export function resolveLandingCmsAccess(
   user: UserPayload | null | undefined,
 ): LandingCmsAccess {
-  if (!user || !hasRole(user, ROLE_GROUPS.ADMINS)) {
+  if (!user || !isDashboardAdmin(user)) {
     return {
       scope: "UNLINKED",
       canView: false,
@@ -420,7 +436,7 @@ export interface PengurusCmsAccess {
 export function resolvePengurusCmsAccess(
   user: UserPayload | null | undefined,
 ): PengurusCmsAccess {
-  if (!user || !hasRole(user, ROLE_GROUPS.ADMINS)) {
+  if (!user || !isDashboardAdmin(user)) {
     return {
       scope: "UNLINKED",
       canView: false,
@@ -589,7 +605,7 @@ export interface FaqCmsAccess {
 export function resolveFaqCmsAccess(
   user: UserPayload | null | undefined,
 ): FaqCmsAccess {
-  if (!user || !hasRole(user, ROLE_GROUPS.ADMINS)) {
+  if (!user || !isDashboardAdmin(user)) {
     return {
       scope: "UNLINKED",
       canView: false,
@@ -637,7 +653,7 @@ export interface ProgramKerjaCmsAccess {
 export function resolveProgramKerjaCmsAccess(
   user: UserPayload | null | undefined,
 ): ProgramKerjaCmsAccess {
-  if (!user || !hasRole(user, ROLE_GROUPS.ADMINS)) {
+  if (!user || !isDashboardAdmin(user)) {
     return {
       scope: "UNLINKED",
       canView: false,
@@ -675,7 +691,7 @@ export interface AgendaCmsAccess {
 export function resolveAgendaCmsAccess(
   user: UserPayload | null | undefined,
 ): AgendaCmsAccess {
-  if (!user || !hasRole(user, ROLE_GROUPS.ADMINS)) {
+  if (!user || !isDashboardAdmin(user)) {
     return {
       scope: "UNLINKED",
       canView: false,
@@ -712,7 +728,7 @@ export interface BidangProfesiCmsAccess {
 export function resolveBidangProfesiCmsAccess(
   user: UserPayload | null | undefined,
 ): BidangProfesiCmsAccess {
-  if (!user || !hasRole(user, ROLE_GROUPS.ADMINS)) {
+  if (!user || !isDashboardAdmin(user)) {
     return {
       scope: "UNLINKED",
       canView: false,

@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Tabs } from "@/components/ui/tabs";
 import {
   SkeletonArticleList,
@@ -79,12 +80,23 @@ export default function GaleriCMSPage() {
   const access = useMemo(() => resolveGaleriAccess(user), [user]);
 
   const [selectedCabang, setSelectedCabang] = useState<string>("ALL");
-  const [openCabangPopover, setOpenCabangPopover] = useState(false);
 
   const { data: cabangList = [] } = useCabangList({
     pageSize: 500,
     enabled: isReady && access.canView && access.scope !== "DPC",
   });
+
+  const cabangSelectOptions = useMemo(
+    () => [
+      { value: "ALL", label: "Semua Wilayah" },
+      ...cabangList.map((c) => ({
+        value: c.uuid,
+        label: c.namaCabang,
+        subLabel: c.provinsi || undefined,
+      })),
+    ],
+    [cabangList],
+  );
 
   const cabangNameMap = useMemo(() => {
     if (access.scope === "DPC") return undefined;
@@ -503,87 +515,20 @@ export default function GaleriCMSPage() {
               </PopoverContent>
             </Popover>
 
-            {/* Filter Wilayah / Cabang (DPP) */}
-            {access.canSelectCabang && (
-              <Popover
-                open={openCabangPopover}
-                onOpenChange={setOpenCabangPopover}
-              >
-                <PopoverTrigger
-                  render={
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      role="combobox"
-                      aria-expanded={openCabangPopover}
-                      className={cn(
-                        dashboardSelectTriggerClass,
-                        "min-w-[165px] max-w-[220px] cursor-pointer justify-between font-normal",
-                      )}
-                    >
-                      <div className="flex items-center gap-2 truncate">
-                        <Building2 className="size-3.5 shrink-0 text-muted-foreground" />
-                        <span className="truncate">
-                          {selectedCabang === "ALL"
-                            ? "Semua Wilayah"
-                            : cabangList.find((c) => c.uuid === selectedCabang)
-                                ?.namaCabang || "Wilayah Terpilih"}
-                        </span>
-                      </div>
-                      <ChevronDown className="ml-2 size-3.5 shrink-0 opacity-50" />
-                    </Button>
-                  }
+            {/* Filter Cabang (DPP) */}
+            {access.canSelectCabang && cabangList.length > 0 && (
+              <div className="w-full sm:w-56">
+                <SearchableSelect
+                  value={selectedCabang}
+                  onValueChange={setSelectedCabang}
+                  options={cabangSelectOptions}
+                  placeholder="Semua Wilayah"
+                  searchPlaceholder="Cari DPP, DPD, atau DPC..."
+                  emptyMessage="Wilayah tidak ditemukan."
+                  icon={<Building2 className="size-3.5 text-muted-foreground" />}
+                  triggerClassName={cn(dashboardSelectTriggerClass, "w-full")}
                 />
-                <PopoverContent className="w-72 rounded-xl p-0" align="end">
-                  <Command>
-                    <CommandInput placeholder="Cari cabang / wilayah..." />
-                    <CommandList>
-                      <CommandEmpty>Cabang tidak ditemukan.</CommandEmpty>
-                      <CommandGroup>
-                        <CommandItem
-                          value="Semua Wilayah"
-                          onSelect={() => {
-                            setSelectedCabang("ALL");
-                            setOpenCabangPopover(false);
-                          }}
-                          className="flex cursor-pointer items-center justify-between"
-                        >
-                          <span>Semua Wilayah</span>
-                          <Check
-                            className={cn(
-                              "size-3.5 text-primary",
-                              selectedCabang === "ALL"
-                                ? "opacity-100"
-                                : "opacity-0",
-                            )}
-                          />
-                        </CommandItem>
-                        {cabangList.map((c) => (
-                          <CommandItem
-                            key={c.uuid}
-                            value={c.namaCabang}
-                            onSelect={() => {
-                              setSelectedCabang(c.uuid);
-                              setOpenCabangPopover(false);
-                            }}
-                            className="flex cursor-pointer items-center justify-between"
-                          >
-                            <span className="truncate">{c.namaCabang}</span>
-                            <Check
-                              className={cn(
-                                "size-3.5 text-primary",
-                                selectedCabang === c.uuid
-                                  ? "opacity-100"
-                                  : "opacity-0",
-                              )}
-                            />
-                          </CommandItem>
-                        ))}
-                      </CommandGroup>
-                    </CommandList>
-                  </Command>
-                </PopoverContent>
-              </Popover>
+              </div>
             )}
 
             {hasActiveFilters && (

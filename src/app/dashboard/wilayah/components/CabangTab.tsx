@@ -66,6 +66,7 @@ interface CabangTabProps {
   isLoading: boolean;
   access?: WilayahAccess;
   ownCabangId?: string | null;
+  onEditCabangProfile?: (cabangUuid: string) => void;
 }
 
 const TINGKAT_ORGANISASI_OPTIONS = [
@@ -82,12 +83,16 @@ export function CabangTab({
   isLoading,
   access,
   ownCabangId = null,
+  onEditCabangProfile,
 }: CabangTabProps) {
   const canCreateCabang = access?.canCreateCabang ?? true;
   const canDeleteCabang = access?.canDeleteCabang ?? true;
   const canManageCabangLink = access?.canManageCabangLink ?? true;
   const canEditSelfCabang = access?.canEditSelfCabang ?? true;
   const [searchTerm, setSearchTerm] = useState("");
+  const [profileFilter, setProfileFilter] = useState<
+    "ALL" | "COMPLETE" | "BASIC"
+  >("ALL");
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
@@ -115,15 +120,17 @@ export function CabangTab({
   const filteredCabang = useMemo(() => {
     const q = searchTerm.toLowerCase();
     return safeCabangList.filter((c) => {
+      if (profileFilter === "COMPLETE" && !c.isProfileComplete) return false;
+      if (profileFilter === "BASIC" && c.isProfileComplete) return false;
       return (
         !q ||
         c.namaCabang.toLowerCase().includes(q) ||
         c.provinsi.toLowerCase().includes(q) ||
         c.kabupatenKota.toLowerCase().includes(q) ||
-        c.email.toLowerCase().includes(q)
+        (c.email || "").toLowerCase().includes(q)
       );
     });
-  }, [safeCabangList, searchTerm]);
+  }, [safeCabangList, searchTerm, profileFilter]);
 
   const totalPages = Math.ceil(filteredCabang.length / pageSize) || 1;
   const paginatedCabang = useMemo(() => {
@@ -185,6 +192,10 @@ export function CabangTab({
   };
 
   const handleOpenEdit = (cabang: CabangItem) => {
+    if (onEditCabangProfile) {
+      onEditCabangProfile(cabang.uuid);
+      return;
+    }
     setEditingCabang(cabang);
     setEditorOpen(true);
   };
@@ -258,22 +269,42 @@ export function CabangTab({
     <div className="space-y-4">
       {/* Unified Elevated Table Card */}
       <section className="overflow-hidden rounded-2xl border border-black/[0.04] bg-card dark:border-transparent">
-        <div className="flex flex-col items-stretch justify-between gap-3 border-b border-border/50 px-5 py-4 sm:flex-row sm:items-center">
-          <div className="relative w-full sm:max-w-sm">
-            <Search
-              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-              aria-hidden="true"
-            />
-            <Input
-              type="search"
-              placeholder="Cari profil cabang, provinsi, kota, email..."
-              value={searchTerm}
-              onChange={(e) => {
-                setSearchTerm(e.target.value);
-                setCurrentPage(1);
-              }}
-              className="h-10 rounded-xl border-transparent bg-dashboard-surface dark:border-transparent dark:bg-dashboard-surface pl-10 text-[13.5px] placeholder:text-muted-foreground/80 focus-visible:border-primary/40 focus-visible:bg-card dark:focus-visible:bg-card focus-visible:ring-0"
-            />
+        <div className="flex flex-col items-stretch justify-between gap-3 border-b border-border/50 px-5 py-4 lg:flex-row lg:items-center">
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center flex-1">
+            <div className="relative w-full sm:max-w-sm">
+              <Search
+                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <Input
+                type="search"
+                placeholder="Cari profil cabang, provinsi, kota, email..."
+                value={searchTerm}
+                onChange={(e) => {
+                  setSearchTerm(e.target.value);
+                  setCurrentPage(1);
+                }}
+                className="h-10 rounded-xl border-transparent bg-dashboard-surface dark:border-transparent dark:bg-dashboard-surface pl-10 text-[13.5px] placeholder:text-muted-foreground/80 focus-visible:border-primary/40 focus-visible:bg-card dark:focus-visible:bg-card focus-visible:ring-0"
+              />
+            </div>
+
+            <div className="w-full sm:w-48">
+              <SearchableSelect
+                value={profileFilter}
+                onValueChange={(v) => {
+                  setProfileFilter(v as "ALL" | "COMPLETE" | "BASIC");
+                  setCurrentPage(1);
+                }}
+                options={[
+                  { value: "ALL", label: "Semua Status Profil" },
+                  { value: "COMPLETE", label: "Profil Lengkap" },
+                  { value: "BASIC", label: "Profil Dasar" },
+                ]}
+                placeholder="Semua Status Profil"
+                searchPlaceholder="Cari status..."
+                triggerClassName="h-10 rounded-xl border-transparent bg-dashboard-surface dark:border-transparent dark:bg-dashboard-surface px-3.5 text-[13.5px] font-medium hover:bg-muted/80"
+              />
+            </div>
           </div>
 
           {canCreateCabang && (
@@ -360,7 +391,7 @@ export function CabangTab({
                           {item.namaCabang}
                         </div>
                         <div className="text-xs text-muted-foreground mt-0.5">
-                          {item.email}
+                          {item.email || "Email cabang belum diisi"}
                         </div>
                       </TableCell>
 
@@ -375,8 +406,20 @@ export function CabangTab({
 
                       <TableCell className="px-4 py-3.5">
                         <StatusDotPill
-                          label={isActive ? "Aktif" : "Nonaktif"}
-                          tone={isActive ? "positive" : "neutral"}
+                          label={
+                            !isActive
+                              ? "Nonaktif"
+                              : item.isProfileComplete
+                                ? "Profil Lengkap"
+                                : "Profil Dasar"
+                          }
+                          tone={
+                            !isActive
+                              ? "danger"
+                              : item.isProfileComplete
+                                ? "positive"
+                                : "neutral"
+                          }
                         />
                       </TableCell>
 

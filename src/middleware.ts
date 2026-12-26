@@ -1,7 +1,12 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { decodeToken } from "@/lib/utils";
-import { canAccessDashboardPath, hasRole, ROLE_GROUPS } from "@/lib/rbac";
+import {
+  canAccessDashboardPath,
+  hasRole,
+  isDashboardAdmin,
+  ROLE_GROUPS,
+} from "@/lib/rbac";
 
 export function middleware(request: NextRequest) {
   const token = request.cookies.get("token")?.value;
@@ -70,7 +75,7 @@ export function middleware(request: NextRequest) {
   }
 
   const hasValidToken = Boolean(token && user && !isTokenExpired);
-  const isAdmin = hasRole(user, ROLE_GROUPS.ADMINS);
+  const isAdmin = isDashboardAdmin(user);
   const isMember = hasRole(user, ROLE_GROUPS.USERS);
 
   // 2. Jika sudah login valid dan membuka /login
