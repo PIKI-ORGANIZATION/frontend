@@ -15,9 +15,14 @@ export type TransitionVariant =
   | "rectangle"
   | "star"
 
+export const DEFAULT_THEME_TRANSITION_DURATION = 900
+export const DEFAULT_THEME_TRANSITION_EASING = "cubic-bezier(0.45, 0, 0.15, 1)"
+
 export interface AnimatedThemeTransitionOptions {
   /** Duration of the theme transition animation in milliseconds. */
   duration?: number
+  /** CSS timing function for the clip-path reveal. */
+  easing?: string
   /**
    * Shape used for the view-transition clip-path reveal.
    * @default "circle"
@@ -166,7 +171,8 @@ function getThemeTransitionClipPaths(
 }
 
 export function useAnimatedThemeTransition({
-  duration = 400,
+  duration = DEFAULT_THEME_TRANSITION_DURATION,
+  easing = DEFAULT_THEME_TRANSITION_EASING,
   variant = "circle",
   fromCenter = false,
 }: AnimatedThemeTransitionOptions = {}) {
@@ -187,6 +193,7 @@ export function useAnimatedThemeTransition({
       if (root.dataset.magicuiThemeVt !== "active") return
       delete root.dataset.magicuiThemeVt
       root.style.removeProperty("--magicui-theme-toggle-vt-duration")
+      root.style.removeProperty("--magicui-theme-toggle-vt-easing")
       root.style.removeProperty("--magicui-theme-vt-clip-from")
     }
   }, [cancelAnim])
@@ -238,10 +245,11 @@ export function useAnimatedThemeTransition({
         }
       }
 
-      const maxRadius = Math.hypot(
-        Math.max(x, viewportWidth - x),
-        Math.max(y, viewportHeight - y)
-      )
+      const maxRadius =
+        Math.hypot(
+          Math.max(x, viewportWidth - x),
+          Math.max(y, viewportHeight - y)
+        ) * 1.02
 
       const clipPath = getThemeTransitionClipPaths(
         variant,
@@ -252,11 +260,16 @@ export function useAnimatedThemeTransition({
         viewportHeight
       )
 
+      const resolvedEasing = variant === "star" ? "linear" : easing
       const root = document.documentElement
       root.dataset.magicuiThemeVt = "active"
       root.style.setProperty(
         "--magicui-theme-toggle-vt-duration",
         `${duration}ms`
+      )
+      root.style.setProperty(
+        "--magicui-theme-toggle-vt-easing",
+        resolvedEasing
       )
       // Pin the collapsed clip-path via CSS so Firefox does not paint the new
       // theme unclipped between snapshot and the ready.then() JS animation.
@@ -266,6 +279,7 @@ export function useAnimatedThemeTransition({
         isTransitioningRef.current = false
         delete root.dataset.magicuiThemeVt
         root.style.removeProperty("--magicui-theme-toggle-vt-duration")
+        root.style.removeProperty("--magicui-theme-toggle-vt-easing")
         root.style.removeProperty("--magicui-theme-vt-clip-from")
         cancelAnim()
       }
@@ -300,7 +314,7 @@ export function useAnimatedThemeTransition({
               {
                 duration,
                 // Star: linear avoids easing overshoot that fights polygon interpolation at t→1; VT group duration is synced above.
-                easing: variant === "star" ? "linear" : "ease-in-out",
+                easing: resolvedEasing,
                 fill: "forwards",
                 pseudoElement: "::view-transition-new(root)",
               }
@@ -310,7 +324,7 @@ export function useAnimatedThemeTransition({
           .catch(() => {})
       }
     },
-    [variant, fromCenter, duration, cancelAnim]
+    [variant, fromCenter, duration, easing, cancelAnim]
   )
 
   return runThemeTransition
@@ -318,7 +332,8 @@ export function useAnimatedThemeTransition({
 
 export const AnimatedThemeToggler = ({
   className,
-  duration = 400,
+  duration = DEFAULT_THEME_TRANSITION_DURATION,
+  easing = DEFAULT_THEME_TRANSITION_EASING,
   variant,
   fromCenter = false,
   theme,
@@ -335,6 +350,7 @@ export const AnimatedThemeToggler = ({
 
   const runThemeTransition = useAnimatedThemeTransition({
     duration,
+    easing,
     variant: shape,
     fromCenter,
   })

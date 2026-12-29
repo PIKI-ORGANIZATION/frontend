@@ -6,6 +6,8 @@ import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
+  DEFAULT_THEME_TRANSITION_DURATION,
+  DEFAULT_THEME_TRANSITION_EASING,
   useAnimatedThemeTransition,
   type TransitionVariant,
 } from "@/components/ui/animated-theme-toggler";
@@ -28,19 +30,22 @@ interface ThemeToggleProps {
   variant?: "default" | "dropdown";
   triggerClassName?: string;
   transitionDuration?: number;
+  transitionEasing?: string;
   transitionVariant?: TransitionVariant;
 }
 
 export function ThemeToggle({
   variant = "default",
   triggerClassName,
-  transitionDuration = 400,
+  transitionDuration = DEFAULT_THEME_TRANSITION_DURATION,
+  transitionEasing = DEFAULT_THEME_TRANSITION_EASING,
   transitionVariant = "circle",
 }: ThemeToggleProps) {
   const { theme, resolvedTheme, setTheme } = useTheme();
   const triggerRef = React.useRef<HTMLButtonElement>(null);
   const runThemeTransition = useAnimatedThemeTransition({
     duration: transitionDuration,
+    easing: transitionEasing,
     variant: transitionVariant,
   });
 
@@ -77,9 +82,11 @@ export function ThemeToggle({
         originElement,
         applyTheme: () => {
           document.documentElement.classList.toggle("dark", nextIsDark);
+          document.documentElement.classList.toggle("light", !nextIsDark);
           document.documentElement.style.colorScheme = nextIsDark
             ? "dark"
             : "light";
+          setMenuOpen(false);
           setTheme(nextTheme);
         },
       });
