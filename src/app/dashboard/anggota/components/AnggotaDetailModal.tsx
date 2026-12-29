@@ -13,6 +13,7 @@ import {
   DetailField,
   DetailSection,
   StatusDotPill,
+  drawerGhostButtonClass,
   type StatusPillTone,
 } from "@/components/dashboard/ui/dashboard-sheet";
 import {
@@ -147,7 +148,7 @@ export function AnggotaDetailModal({ uuid, onClose }: AnggotaDetailModalProps) {
               type="button"
               variant="ghost"
               onClick={() => setAssignDialogOpen(true)}
-              className="h-10 w-full sm:w-auto gap-2 rounded-full bg-primary/10 px-4 text-[13.5px] font-medium text-primary hover:bg-primary hover:text-primary-foreground cursor-pointer transition-colors"
+              className="min-h-11 sm:min-h-10 w-full sm:w-auto gap-2 rounded-xl bg-primary/[0.08] px-4 text-[13.5px] font-medium text-primary transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-blue-500/15 dark:text-blue-300 dark:hover:bg-blue-500 dark:hover:text-white cursor-pointer"
             >
               <Shield className="h-4 w-4" aria-hidden="true" />
               <span>Tugaskan Admin Wilayah</span>
@@ -158,7 +159,7 @@ export function AnggotaDetailModal({ uuid, onClose }: AnggotaDetailModalProps) {
           type="button"
           variant="ghost"
           onClick={onClose}
-          className="h-10 rounded-full bg-dashboard-surface px-5 text-[13.5px] font-medium text-foreground hover:bg-muted dark:bg-muted/70 cursor-pointer"
+          className={drawerGhostButtonClass}
         >
           Tutup
         </Button>
@@ -240,22 +241,22 @@ export function AnggotaDetailModal({ uuid, onClose }: AnggotaDetailModalProps) {
           <div className="space-y-6">
           {/* 1. Ringkasan KTA (Quick Facts) */}
           <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div className="rounded-2xl bg-dashboard-surface/75 p-4 dark:bg-muted/35 space-y-1">
-              <dt className="text-xs text-muted-foreground">
+            <div className="rounded-2xl bg-dashboard-surface/75 p-4 dark:bg-dashboard-surface space-y-1">
+              <dt className="text-xs font-medium text-foreground/65">
                 NIA / Nomor KTA
               </dt>
               <dd className="font-mono text-[13.5px] font-semibold tabular-nums text-foreground">
                 {anggota.noKta || "Belum terbit"}
               </dd>
             </div>
-            <div className="rounded-2xl bg-dashboard-surface/75 p-4 dark:bg-muted/35 space-y-1.5">
-              <dt className="text-xs text-muted-foreground">Status KTA</dt>
+            <div className="rounded-2xl bg-dashboard-surface/75 p-4 dark:bg-dashboard-surface space-y-1.5">
+              <dt className="text-xs font-medium text-foreground/65">Status KTA</dt>
               <dd>
                 <StatusDotPill label={ktaMeta.label} tone={ktaMeta.tone} />
               </dd>
             </div>
-            <div className="rounded-2xl bg-dashboard-surface/75 p-4 dark:bg-muted/35 space-y-1">
-              <dt className="text-xs text-muted-foreground">Angkatan</dt>
+            <div className="rounded-2xl bg-dashboard-surface/75 p-4 dark:bg-dashboard-surface space-y-1">
+              <dt className="text-xs font-medium text-foreground/65">Angkatan</dt>
               <dd className="font-mono text-[13.5px] font-semibold tabular-nums text-foreground">
                 {anggota.angkatan || "-"}
               </dd>

@@ -37,6 +37,7 @@ export function getSumberPendaftaranMeta(source?: string | null): {
 export interface AnggotaItem {
   uuid: string;
   namaLengkap: string;
+  tanggalLahir?: string | null;
   noWa: string;
   provinsi: string;
   kotaDomisili: string;
@@ -68,6 +69,10 @@ export interface AnggotaItem {
     namaCabang: string;
     provinsi: string;
   };
+  pendidikanRef?: {
+    uuid: string;
+    nama: string;
+  } | null;
   pekerjaanRef?: {
     uuid: string;
     nama: string;
@@ -79,17 +84,22 @@ export interface AnggotaItem {
 export interface DaftarAnggotaParams {
   search?: string;
   cabangUuid?: string;
-  statusKta?: string;
-  statusKeanggotaan?: string;
-  sumberPendaftaran?: SumberPendaftaran;
+  statusKta?: string | string[];
+  statusKeanggotaan?: string | string[];
+  sumberPendaftaran?: SumberPendaftaran | string | string[];
   importBatchId?: string;
   approvalStatus?: "pending" | "approved";
-  kodeProvinsi?: string;
+  kodeProvinsi?: string | string[];
   provinsi?: string;
-  kodeKabupaten?: string;
+  kodeKabupaten?: string | string[];
   dpc?: string;
   bulan?: string;
-  bidangProfesiUuid?: string;
+  bidangProfesiUuid?: string | string[];
+  pendidikanUuid?: string | string[];
+  pekerjaanUuid?: string | string[];
+  usiaMin?: number;
+  usiaMax?: number;
+  usiaBelumDiisi?: boolean;
   currentPage?: number;
   pageSize?: number;
 }
@@ -110,28 +120,43 @@ export function useGetDaftarAnggota(
     },
     queryFn: async () => {
       const queryParams = new URLSearchParams();
+      const appendSingleOrList = (key: string, val?: string | string[]) => {
+        if (!val) return;
+        if (Array.isArray(val)) {
+          if (val.length > 0) queryParams.append(key, val.join(","));
+          return;
+        }
+        queryParams.append(key, val);
+      };
+
       if (params?.search) queryParams.append("search", params.search);
       if (params?.cabangUuid)
         queryParams.append("cabangUuid", params.cabangUuid);
-      if (params?.statusKta)
-        queryParams.append("statusKta", params.statusKta);
-      if (params?.statusKeanggotaan)
-        queryParams.append("statusKeanggotaan", params.statusKeanggotaan);
-      if (params?.sumberPendaftaran)
-        queryParams.append("sumberPendaftaran", params.sumberPendaftaran);
+      appendSingleOrList("statusKta", params?.statusKta);
+      appendSingleOrList("statusKeanggotaan", params?.statusKeanggotaan);
+      appendSingleOrList("sumberPendaftaran", params?.sumberPendaftaran);
       if (params?.importBatchId)
         queryParams.append("importBatchId", params.importBatchId);
       if (params?.approvalStatus)
         queryParams.append("approvalStatus", params.approvalStatus);
-      if (params?.kodeProvinsi)
-        queryParams.append("kodeProvinsi", params.kodeProvinsi);
+      appendSingleOrList("kodeProvinsi", params?.kodeProvinsi);
       if (params?.provinsi) queryParams.append("provinsi", params.provinsi);
-      if (params?.kodeKabupaten)
-        queryParams.append("kodeKabupaten", params.kodeKabupaten);
+      appendSingleOrList("kodeKabupaten", params?.kodeKabupaten);
       if (params?.dpc) queryParams.append("dpc", params.dpc);
       if (params?.bulan) queryParams.append("bulan", params.bulan);
-      if (params?.bidangProfesiUuid)
-        queryParams.append("bidangProfesiUuid", params.bidangProfesiUuid);
+      appendSingleOrList("bidangProfesiUuid", params?.bidangProfesiUuid);
+      appendSingleOrList("pendidikanUuid", params?.pendidikanUuid);
+      appendSingleOrList("pekerjaanUuid", params?.pekerjaanUuid);
+      if (params?.usiaBelumDiisi) {
+        queryParams.append("usiaBelumDiisi", "true");
+      } else {
+        if (params?.usiaMin !== undefined) {
+          queryParams.append("usiaMin", String(params.usiaMin));
+        }
+        if (params?.usiaMax !== undefined) {
+          queryParams.append("usiaMax", String(params.usiaMax));
+        }
+      }
       if (params?.currentPage)
         queryParams.append("currentPage", params.currentPage.toString());
       if (params?.pageSize)

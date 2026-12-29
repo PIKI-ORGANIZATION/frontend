@@ -11,7 +11,8 @@ export type StatusDomain =
   | "verifikasi"
   | "program"
   | "publikasi"
-  | "agenda";
+  | "agenda"
+  | "sumber";
 
 interface StatusMeta {
   label: string;
@@ -88,7 +89,54 @@ const DOMAIN_STATUS_META: Record<StatusDomain, Record<string, StatusMeta>> = {
     DIBATALKAN: { label: "Dibatalkan", color: "#f43f5e", tone: "danger" },
     TIDAK_DIISI: { label: "Belum Diisi", color: "#94a3b8", tone: "neutral" },
   },
+  sumber: {
+    WEB_REGISTRASI: {
+      label: "Registrasi Website",
+      color: "var(--chart-1)",
+      tone: "info",
+    },
+    CMS_MANUAL: {
+      label: "Input Manual CMS",
+      color: "var(--chart-3)",
+      tone: "neutral",
+    },
+    CMS_BULK_IMPORT: {
+      label: "Import Massal CMS",
+      color: "var(--chart-5)",
+      tone: "positive",
+    },
+    TIDAK_DIISI: { label: "Belum Diisi", color: "#94a3b8", tone: "neutral" },
+  },
 };
+
+export interface AgePresetOption {
+  key: string;
+  label: string;
+  min?: number;
+  max?: number;
+}
+
+export const AGE_PRESET_RANGES: AgePresetOption[] = [
+  { key: "UNDER_20", label: "< 20 th", min: 0, max: 19 },
+  { key: "20_25", label: "20-25 th", min: 20, max: 25 },
+  { key: "26_35", label: "26-35 th", min: 26, max: 35 },
+  { key: "36_45", label: "36-45 th", min: 36, max: 45 },
+  { key: "46_55", label: "46-55 th", min: 46, max: 55 },
+  { key: "56_PLUS", label: "56+ th", min: 56, max: undefined },
+];
+
+export function computeAgeYearsFromIso(iso?: string | null): number | null {
+  if (!iso) return null;
+  const dob = new Date(iso);
+  if (Number.isNaN(dob.getTime())) return null;
+  const now = new Date();
+  let age = now.getFullYear() - dob.getUTCFullYear();
+  const mDiff = now.getMonth() - dob.getUTCMonth();
+  if (mDiff < 0 || (mDiff === 0 && now.getDate() < dob.getUTCDate())) {
+    age -= 1;
+  }
+  return age >= 0 && age <= 120 ? age : null;
+}
 
 const FALLBACK_CHART_COLORS = [
   "var(--chart-1)",

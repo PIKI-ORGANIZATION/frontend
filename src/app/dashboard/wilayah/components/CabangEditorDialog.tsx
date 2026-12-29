@@ -4,7 +4,12 @@ import React, { useEffect, useRef } from "react";
 import { ArrowLeft, ArrowRight, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FormStepper } from "@/components/ui/form-stepper";
-import { DashboardDetailSheet, useSheetSession } from "@/components/dashboard/ui/dashboard-sheet";
+import {
+  DashboardDetailSheet,
+  drawerGhostButtonClass,
+  drawerPrimaryButtonClass,
+  useSheetSession,
+} from "@/components/dashboard/ui/dashboard-sheet";
 import {
   CabangFormValues,
   CabangItem,
@@ -68,16 +73,16 @@ function CabangWizardSheet({
     onSave,
   });
 
-  const stepHeadingRef = useRef<HTMLHeadingElement | null>(null);
+  const stepContextRef = useRef<HTMLParagraphElement | null>(null);
   const hasMountedRef = useRef(false);
 
-  // Pindahkan fokus ke heading langkah baru saat berpindah step (Modern Web Guidance)
+  // Pindahkan fokus ke konteks langkah baru saat berpindah step (Modern Web Guidance)
   useEffect(() => {
     if (!hasMountedRef.current) {
       hasMountedRef.current = true;
       return;
     }
-    stepHeadingRef.current?.focus();
+    stepContextRef.current?.focus();
   }, [form.currentStep]);
 
   const activeStepMeta = CABANG_WIZARD_STEPS[form.currentStep];
@@ -92,7 +97,7 @@ function CabangWizardSheet({
             variant="ghost"
             onClick={() => onOpenChange(false)}
             disabled={isSubmitting}
-            className="h-10 rounded-full bg-dashboard-surface px-4 text-[13.5px] font-medium text-foreground hover:bg-muted dark:bg-muted/70 cursor-pointer"
+            className={drawerGhostButtonClass}
           >
             Batal
           </Button>
@@ -102,7 +107,7 @@ function CabangWizardSheet({
             variant="ghost"
             onClick={form.handlePrevStep}
             disabled={isSubmitting}
-            className="h-10 gap-1.5 rounded-full bg-dashboard-surface px-4 text-[13.5px] font-medium text-foreground hover:bg-muted dark:bg-muted/70 cursor-pointer"
+            className={drawerGhostButtonClass}
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             <span>Kembali</span>
@@ -111,7 +116,7 @@ function CabangWizardSheet({
       </div>
 
       <div className="flex items-center gap-3">
-        <span className="hidden font-mono text-xs tabular-nums text-muted-foreground sm:inline">
+        <span className="hidden font-mono text-xs tabular-nums text-foreground/60 sm:inline">
           Langkah {form.currentStep + 1} / {CABANG_WIZARD_STEPS.length}
         </span>
 
@@ -120,7 +125,7 @@ function CabangWizardSheet({
             type="button"
             onClick={form.handleNextStep}
             disabled={isSubmitting}
-            className="h-10 gap-1.5 rounded-full bg-primary px-5 text-[13.5px] font-medium text-primary-foreground hover:bg-primary/90 cursor-pointer"
+            className={drawerPrimaryButtonClass}
           >
             <span>Lanjut</span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -131,7 +136,7 @@ function CabangWizardSheet({
             form={CABANG_FORM_ID}
             disabled={isSubmitting}
             aria-busy={isSubmitting}
-            className="h-10 gap-1.5 rounded-full bg-primary px-5 text-[13.5px] font-medium text-primary-foreground hover:bg-primary/90 cursor-pointer"
+            className={drawerPrimaryButtonClass}
           >
             {isSubmitting && (
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -158,38 +163,31 @@ function CabangWizardSheet({
       description={
         cabang
           ? "Perbarui informasi profil publik, kontak, dan visi-misi wilayah."
-          : "Lengkapi 3 langkah singkat untuk membuat profil wilayah resmi PIKI."
+          : "Kelola identitas wilayah, kontak resmi, serta visi dan misi publik PIKI."
       }
       headerExtra={
-        <div className="rounded-2xl bg-dashboard-surface/75 px-4 py-3 dark:bg-muted/35">
-          <FormStepper
-            steps={CABANG_WIZARD_STEPS}
-            currentStep={form.currentStep}
-            completedSteps={form.completedSteps}
-            errorSteps={form.errorSteps}
-            onStepClick={form.handleStepClick}
-            canClickStep={form.canJumpToStep}
-            ariaLabel="Tahapan profil cabang"
-          />
-        </div>
+        <FormStepper
+          steps={CABANG_WIZARD_STEPS}
+          currentStep={form.currentStep}
+          completedSteps={form.completedSteps}
+          errorSteps={form.errorSteps}
+          onStepClick={form.handleStepClick}
+          canClickStep={form.canJumpToStep}
+          ariaLabel="Tahapan profil cabang"
+        />
       }
       footer={footerContent}
     >
       <form id={CABANG_FORM_ID} onSubmit={form.handleSubmit} noValidate>
-        <div className="mb-5">
-          <h3
-            ref={stepHeadingRef}
+        {activeStepMeta.description ? (
+          <p
+            ref={stepContextRef}
             tabIndex={-1}
-            className="text-[15px] font-semibold text-foreground outline-none"
+            className="mb-5 text-[13px] leading-relaxed text-foreground/70 outline-none"
           >
-            {form.currentStep + 1}. {activeStepMeta.label}
-          </h3>
-          {activeStepMeta.description && (
-            <p className="mt-0.5 text-[13px] text-muted-foreground">
-              {activeStepMeta.description}
-            </p>
-          )}
-        </div>
+            {activeStepMeta.description}
+          </p>
+        ) : null}
 
         {form.currentStep === 0 && (
           <StepWilayahIdentitas

@@ -42,6 +42,8 @@ import {
 import {
   DashboardDetailSheet,
   DetailSection,
+  drawerGhostButtonClass,
+  drawerPrimaryButtonClass,
 } from "@/components/dashboard/ui/dashboard-sheet";
 import { dashboardInputClass } from "@/components/dashboard/ui/dashboard-primitives";
 import { useRegisteredDpcList } from "@/hooks/api/useWilayah";
@@ -345,7 +347,7 @@ export function TambahAnggotaSheet({
               variant="ghost"
               disabled={createMutation.isPending}
               onClick={() => handleClose(false)}
-              className="h-10 rounded-full bg-dashboard-surface px-5 text-[13.5px] font-medium text-foreground hover:bg-muted dark:bg-muted/70 cursor-pointer"
+              className={drawerGhostButtonClass}
             >
               Batal
             </Button>
@@ -353,7 +355,7 @@ export function TambahAnggotaSheet({
               type="submit"
               form="cms-tambah-anggota-form"
               disabled={createMutation.isPending}
-              className="h-10 gap-2 rounded-full bg-primary px-5 text-[13.5px] font-medium text-primary-foreground hover:bg-primary/90 cursor-pointer"
+              className={drawerPrimaryButtonClass}
             >
               {createMutation.isPending ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />

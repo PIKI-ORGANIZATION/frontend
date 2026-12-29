@@ -5,14 +5,13 @@ import Link from "next/link";
 import { Archive, Edit2, EyeOff, Globe, Loader2, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
-  dashboardGhostButtonClass,
-  dashboardPrimaryButtonClass,
-} from "@/components/dashboard/ui/dashboard-primitives";
-import {
   DashboardDetailSheet,
   DetailField,
   DetailSection,
   StatusDotPill,
+  drawerDestructiveButtonClass,
+  drawerGhostButtonClass,
+  drawerPrimaryButtonClass,
 } from "@/components/dashboard/ui/dashboard-sheet";
 import { getSafeImageSrc } from "@/features/galeri/types";
 import type { ProgramKerja } from "@/types/cms";
@@ -84,14 +83,13 @@ export function ProgramKerjaDetailDrawer({
             <Button
               type="button"
               variant="ghost"
-              size="sm"
               onClick={() => {
                 onClose();
                 onDelete(item);
               }}
-              className="h-10 cursor-pointer rounded-full px-4 text-[13.5px] font-medium text-destructive hover:bg-destructive/10"
+              className={drawerDestructiveButtonClass}
             >
-              <Trash2 className="mr-1.5 size-4" />
+              <Trash2 className="size-4" aria-hidden="true" />
               <span>Hapus</span>
             </Button>
 
@@ -99,17 +97,16 @@ export function ProgramKerjaDetailDrawer({
               <Button
                 type="button"
                 variant="ghost"
-                size="sm"
                 disabled={isToggling}
                 onClick={() => onToggleStatus(item)}
-                className={dashboardGhostButtonClass}
+                className={drawerGhostButtonClass}
               >
                 {isToggling ? (
-                  <Loader2 className="mr-1.5 size-4 animate-spin" />
+                  <Loader2 className="size-4 animate-spin" aria-hidden="true" />
                 ) : item.statusPublikasi === "PUBLISHED" ? (
-                  <EyeOff className="mr-1.5 size-4" />
+                  <EyeOff className="size-4" aria-hidden="true" />
                 ) : (
-                  <Globe className="mr-1.5 size-4" />
+                  <Globe className="size-4" aria-hidden="true" />
                 )}
                 <span>{getToggleActionLabel(item.statusPublikasi)}</span>
               </Button>
@@ -118,28 +115,26 @@ export function ProgramKerjaDetailDrawer({
                 <Button
                   type="button"
                   variant="ghost"
-                  size="sm"
                   onClick={() => {
                     onClose();
                     onArchive(item);
                   }}
-                  className={dashboardGhostButtonClass}
+                  className={drawerGhostButtonClass}
                 >
-                  <Archive className="mr-1.5 size-4" />
+                  <Archive className="size-4" aria-hidden="true" />
                   <span>Arsipkan</span>
                 </Button>
               ) : null}
 
               <Button
                 type="button"
-                size="sm"
-                className={dashboardPrimaryButtonClass}
+                className={drawerPrimaryButtonClass}
                 nativeButton={false}
                 render={
                   <Link href={`/dashboard/program-kerja/${item.uuid}/edit`} />
                 }
               >
-                <Edit2 className="size-4" />
+                <Edit2 className="size-4" aria-hidden="true" />
                 <span>Sunting Program</span>
               </Button>
             </div>
@@ -197,7 +192,7 @@ export function ProgramKerjaDetailDrawer({
               />
               <DetailField
                 label="Periode Kepengurusan"
-                value={item.periode?.namaPeriode || "—"}
+                value={item.periode?.namaPeriode || "-"}
               />
               <DetailField
                 label="Wilayah / Cabang"
@@ -210,7 +205,7 @@ export function ProgramKerjaDetailDrawer({
               />
               <DetailField
                 label="Slug Publik"
-                value={item.slug ? `/program-kerja/${item.slug}` : "—"}
+                value={item.slug ? `/program-kerja/${item.slug}` : "-"}
                 mono
               />
               <DetailField
@@ -222,7 +217,7 @@ export function ProgramKerjaDetailDrawer({
                         month: "short",
                         year: "numeric",
                       })
-                    : "—"
+                    : "-"
                 }
               />
             </dl>

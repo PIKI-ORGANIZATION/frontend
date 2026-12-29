@@ -15,14 +15,13 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
-  dashboardGhostButtonClass,
-  dashboardPrimaryButtonClass,
-} from "@/components/dashboard/ui/dashboard-primitives";
-import {
   DashboardDetailSheet,
   DetailField,
   DetailSection,
   StatusDotPill,
+  drawerDestructiveButtonClass,
+  drawerGhostButtonClass,
+  drawerPrimaryButtonClass,
 } from "@/components/dashboard/ui/dashboard-sheet";
 import { getSafeImageSrc } from "@/features/galeri/types";
 import type { Agenda } from "@/types/cms";
@@ -98,14 +97,13 @@ export function AgendaDetailDrawer({
             <Button
               type="button"
               variant="ghost"
-              size="sm"
               onClick={() => {
                 onClose();
                 onDelete(item);
               }}
-              className="h-10 cursor-pointer rounded-full px-4 text-[13.5px] font-medium text-destructive hover:bg-destructive/10"
+              className={drawerDestructiveButtonClass}
             >
-              <Trash2 className="mr-1.5 size-4" />
+              <Trash2 className="size-4" aria-hidden="true" />
               <span>Hapus</span>
             </Button>
 
@@ -113,17 +111,16 @@ export function AgendaDetailDrawer({
               <Button
                 type="button"
                 variant="ghost"
-                size="sm"
                 disabled={isBusy}
                 onClick={() => onToggleStatus(item)}
-                className={dashboardGhostButtonClass}
+                className={drawerGhostButtonClass}
               >
                 {isBusy ? (
-                  <Loader2 className="mr-1.5 size-4 animate-spin" />
+                  <Loader2 className="size-4 animate-spin" aria-hidden="true" />
                 ) : item.statusPublikasi === "PUBLISHED" ? (
-                  <EyeOff className="mr-1.5 size-4" />
+                  <EyeOff className="size-4" aria-hidden="true" />
                 ) : (
-                  <Globe className="mr-1.5 size-4" />
+                  <Globe className="size-4" aria-hidden="true" />
                 )}
                 <span>{getToggleAgendaLabel(item.statusPublikasi)}</span>
               </Button>
@@ -132,26 +129,24 @@ export function AgendaDetailDrawer({
                 <Button
                   type="button"
                   variant="ghost"
-                  size="sm"
                   onClick={() => {
                     onClose();
                     onArchive(item);
                   }}
-                  className={dashboardGhostButtonClass}
+                  className={drawerGhostButtonClass}
                 >
-                  <Archive className="mr-1.5 size-4" />
+                  <Archive className="size-4" aria-hidden="true" />
                   <span>Arsipkan</span>
                 </Button>
               ) : null}
 
               <Button
                 type="button"
-                size="sm"
-                className={dashboardPrimaryButtonClass}
+                className={drawerPrimaryButtonClass}
                 nativeButton={false}
                 render={<Link href={`/dashboard/agenda/${item.uuid}/edit`} />}
               >
-                <Edit2 className="size-4" />
+                <Edit2 className="size-4" aria-hidden="true" />
                 <span>Sunting Agenda</span>
               </Button>
             </div>
@@ -181,7 +176,7 @@ export function AgendaDetailDrawer({
                   href={item.linkPendaftaran}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex h-9 items-center gap-1.5 rounded-full bg-primary px-4 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+                  className="inline-flex min-h-10 sm:min-h-9 items-center gap-1.5 rounded-xl bg-primary px-4 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <ExternalLink className="size-3.5" aria-hidden="true" />
                   <span>Buka Pendaftaran</span>
@@ -193,7 +188,7 @@ export function AgendaDetailDrawer({
                   href={item.linkMeeting}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex h-9 items-center gap-1.5 rounded-full bg-dashboard-surface px-4 text-xs font-medium text-foreground transition-colors hover:bg-muted dark:bg-muted/70"
+                  className="inline-flex min-h-10 sm:min-h-9 items-center gap-1.5 rounded-xl bg-dashboard-surface px-4 text-xs font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-dashboard-surface"
                 >
                   <Video className="size-3.5" aria-hidden="true" />
                   <span>Buka Tautan Meeting</span>
@@ -205,7 +200,7 @@ export function AgendaDetailDrawer({
                   href={item.linkLokasi}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex h-9 items-center gap-1.5 rounded-full bg-dashboard-surface px-4 text-xs font-medium text-foreground transition-colors hover:bg-muted dark:bg-muted/70"
+                  className="inline-flex min-h-10 sm:min-h-9 items-center gap-1.5 rounded-xl bg-dashboard-surface px-4 text-xs font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-dashboard-surface"
                 >
                   <MapPin className="size-3.5" aria-hidden="true" />
                   <span>Buka Google Maps</span>
@@ -227,15 +222,15 @@ export function AgendaDetailDrawer({
               <DetailField label="Format Kegiatan" value={jenisMeta.label} />
               <DetailField
                 label="Penyelenggara"
-                value={item.penyelenggara || "—"}
+                value={item.penyelenggara || "-"}
               />
-              <DetailField label="Lokasi" value={item.lokasi || "—"} />
+              <DetailField label="Lokasi" value={item.lokasi || "-"} />
               <DetailField
                 label="Program Kerja Induk"
                 value={
                   item.program
                     ? `${item.program.namaProgram} (${item.program.tahun})`
-                    : "—"
+                    : "-"
                 }
               />
               <DetailField
@@ -244,7 +239,7 @@ export function AgendaDetailDrawer({
               />
               <DetailField
                 label="Slug Publik"
-                value={item.slug ? `/agenda/${item.slug}` : "—"}
+                value={item.slug ? `/agenda/${item.slug}` : "-"}
                 mono
               />
             </dl>

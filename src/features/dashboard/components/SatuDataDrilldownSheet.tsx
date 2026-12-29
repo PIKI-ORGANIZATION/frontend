@@ -63,6 +63,7 @@ import type { StatusAgenda, StatusProgram } from "@/types/cms";
 import {
   JENIS_KEGIATAN_LABEL,
   STATUS_PUBLIKASI_META,
+  computeAgeYearsFromIso,
   formatAgendaDateBadge,
   resolveStatusMeta,
 } from "./satu-data.constants";
@@ -159,14 +160,31 @@ export function SatuDataDrilldownSheet({
 
   const debouncedSearch = useDebounce(search, 300);
 
+  const hasPresetStatusKta = Boolean(
+    target?.kind === "anggota" &&
+      (Array.isArray(target.params.statusKta)
+        ? target.params.statusKta.length > 0
+        : Boolean(target.params.statusKta)),
+  );
+
   const canSubFilterStatusKta = Boolean(
-    target?.kind === "anggota" && !target.params.statusKta,
+    target?.kind === "anggota" && !hasPresetStatusKta,
   );
 
   const effectiveStatusKta =
     target?.kind === "anggota"
-      ? target.params.statusKta ||
-        (statusKtaSubFilter !== "ALL" ? statusKtaSubFilter : undefined)
+      ? hasPresetStatusKta
+        ? target.params.statusKta
+        : statusKtaSubFilter !== "ALL"
+          ? statusKtaSubFilter
+          : undefined
+      : undefined;
+
+  const effectiveKodeKab =
+    target?.kind === "anggota"
+      ? selectedKodeKab !== "ALL"
+        ? selectedKodeKab
+        : target.params.kodeKabupaten
       : undefined;
 
   const anggotaQuery = useGetDaftarAnggota(
@@ -174,8 +192,7 @@ export function SatuDataDrilldownSheet({
       ? {
           ...target.params,
           statusKta: effectiveStatusKta,
-          kodeKabupaten:
-            selectedKodeKab !== "ALL" ? selectedKodeKab : undefined,
+          kodeKabupaten: effectiveKodeKab,
           search: debouncedSearch.trim() || undefined,
           currentPage,
           pageSize: PAGE_SIZE,
@@ -535,8 +552,11 @@ export function SatuDataDrilldownSheet({
                     <TableHead className="w-36 text-[12.5px] font-medium text-muted-foreground">
                       No. KTA
                     </TableHead>
-                    <TableHead className="min-w-[170px] text-[12.5px] font-medium text-muted-foreground">
+                    <TableHead className="min-w-[160px] text-[12.5px] font-medium text-muted-foreground">
                       Wilayah / Cabang
+                    </TableHead>
+                    <TableHead className="min-w-[140px] text-[12.5px] font-medium text-muted-foreground">
+                      Pendidikan &amp; Usia
                     </TableHead>
                     <TableHead className="min-w-[140px] text-[12.5px] font-medium text-muted-foreground">
                       Pekerjaan
@@ -557,7 +577,11 @@ export function SatuDataDrilldownSheet({
                       [item.kotaDomisili, item.provinsi]
                         .filter(Boolean)
                         .join(", ") ||
-                      "—";
+                      "-";
+                    const ageYears = computeAgeYearsFromIso(item.tanggalLahir);
+                    const eduText = item.pendidikanRef?.nama || "Belum diisi";
+                    const ageText =
+                      ageYears !== null ? `${ageYears} th` : "Usia kosong";
 
                     return (
                       <TableRow
@@ -576,25 +600,35 @@ export function SatuDataDrilldownSheet({
                                 {item.namaLengkap}
                               </p>
                               <p className="truncate text-xs text-muted-foreground">
-                                {item.akun?.email || item.noWa || "—"}
+                                {item.akun?.email || item.noWa || "-"}
                               </p>
                             </div>
                           </div>
                         </TableCell>
                         <TableCell className="py-3 align-middle font-mono text-xs tabular-nums text-muted-foreground">
-                          {item.noKta || "—"}
+                          {item.noKta || "-"}
                         </TableCell>
                         <TableCell
-                          className="max-w-[200px] truncate py-3 align-middle text-[13px] text-foreground/90"
+                          className="max-w-[190px] truncate py-3 align-middle text-[13px] text-foreground/90"
                           title={locationText}
                         >
                           {locationText}
+                        </TableCell>
+                        <TableCell className="py-3 align-middle">
+                          <div className="min-w-0">
+                            <p className="truncate text-[13px] text-foreground/90">
+                              {eduText}
+                            </p>
+                            <p className="font-mono text-xs tabular-nums text-muted-foreground">
+                              {ageText}
+                            </p>
+                          </div>
                         </TableCell>
                         <TableCell
                           className="max-w-[160px] truncate py-3 align-middle text-[13px] text-muted-foreground"
                           title={item.pekerjaanRef?.nama || undefined}
                         >
-                          {item.pekerjaanRef?.nama || "—"}
+                          {item.pekerjaanRef?.nama || "-"}
                         </TableCell>
                         <TableCell className="py-3 pr-6 text-right align-middle">
                           <StatusDotPill

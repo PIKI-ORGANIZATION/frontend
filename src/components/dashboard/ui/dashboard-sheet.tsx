@@ -46,19 +46,18 @@ function useIsClient() {
 }
 
 /**
- * Animasi slide-in / slide-out persis seperti CurvedMenu pada navigasi publik:
- * - Panel masuk dari `calc(100% + 100px)` ke `0%` (0.8s, ease `[0.76, 0, 0.24, 1]`)
- * - Panel keluar dari `0%` ke `calc(100% + 100px)` (0.8s, ease `[0.76, 0, 0.24, 1]`)
+ * Animasi slide-in / slide-out dengan kurva elastis khas PIKI:
+ * Durasi dibuat sigap (0.5s masuk / 0.42s keluar) agar responsif untuk alur kerja CMS harian.
  */
 const DRAWER_SLIDE_ANIMATION: Variants = {
   initial: { x: "calc(100% + 100px)" },
   enter: {
     x: "0%",
-    transition: { duration: 0.8, ease: [0.76, 0, 0.24, 1] },
+    transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] },
   },
   exit: {
     x: "calc(100% + 100px)",
-    transition: { duration: 0.8, ease: [0.76, 0, 0.24, 1] },
+    transition: { duration: 0.42, ease: [0.4, 0, 0.2, 1] },
   },
 };
 
@@ -68,9 +67,21 @@ const REDUCED_SLIDE_ANIMATION: Variants = {
   exit: { x: 0, opacity: 0, transition: { duration: 0.01 } },
 };
 
+const FOCUSABLE_SELECTOR = [
+  'a[href]:not([tabindex="-1"])',
+  'button:not(:disabled):not([tabindex="-1"])',
+  'input:not(:disabled):not([type="hidden"]):not([tabindex="-1"])',
+  'select:not(:disabled):not([tabindex="-1"])',
+  'textarea:not(:disabled):not([tabindex="-1"])',
+  '[tabindex]:not([tabindex="-1"])',
+].join(", ");
+
+const NESTED_OVERLAY_SELECTOR =
+  '[data-slot="dialog-content"], [data-slot="alert-dialog-content"], [data-slot="popover-content"], [data-slot="select-content"], [data-slot="dropdown-menu-content"]';
+
 /**
- * Kurva SVG elastis di tepi kiri drawer — identik dengan `<Curve />` di `curved-menu.tsx`.
- * Mengikuti token `fill-card` agar menyatu mulus di light mode maupun dark mode.
+ * Kurva SVG elastis di tepi kiri drawer, menyatu dengan token `fill-card`
+ * pada mode terang maupun mode gelap.
  */
 function DrawerCurve() {
   const [windowHeight, setWindowHeight] = useState(() =>
@@ -92,11 +103,11 @@ function DrawerCurve() {
     initial: { d: initialPath },
     enter: {
       d: targetPath,
-      transition: { duration: 1, ease: [0.76, 0, 0.24, 1] },
+      transition: { duration: 0.62, ease: [0.22, 1, 0.36, 1] },
     },
     exit: {
       d: initialPath,
-      transition: { duration: 0.8, ease: [0.76, 0, 0.24, 1] },
+      transition: { duration: 0.42, ease: [0.4, 0, 0.2, 1] },
     },
   };
 
@@ -116,11 +127,27 @@ function DrawerCurve() {
 }
 
 /* ============================================================================
+ * Token Tombol Aksi Drawer
+ * Radius rounded-xl selaras dengan input, select, dan stepper di dalam drawer.
+ * Target sentuh minimal 44px di mobile (min-h-11) dan 40px di desktop.
+ * ========================================================================== */
+export const drawerGhostButtonClass =
+  "min-h-11 sm:min-h-10 gap-1.5 rounded-xl bg-dashboard-surface px-4 text-[13.5px] font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-dashboard-surface dark:hover:bg-muted cursor-pointer";
+
+export const drawerPrimaryButtonClass =
+  "min-h-11 sm:min-h-10 gap-1.5 rounded-xl bg-primary px-5 text-[13.5px] font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 cursor-pointer";
+
+export const drawerDestructiveButtonClass =
+  "min-h-11 sm:min-h-10 gap-1.5 rounded-xl px-4 text-[13.5px] font-medium text-destructive transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer";
+
+export const drawerDestructiveSolidButtonClass =
+  "min-h-11 sm:min-h-10 gap-1.5 rounded-xl bg-destructive px-5 text-[13.5px] font-medium text-destructive-foreground transition-colors hover:bg-destructive/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 cursor-pointer";
+
+/* ============================================================================
  * DashboardDetailSheet
  * Slide-over drawer kanan reusable untuk seluruh halaman admin dashboard
- * dengan animasi curved slide open & close yang identik dengan CurvedMenu
- * navigasi publik, sticky header, body scroll overscroll-contain, dan
- * opsional sticky footer.
+ * dengan animasi curved slide, focus trap keyboard, scroll containment tanpa
+ * pergeseran layout scrollbar, sticky header, dan opsional sticky footer.
  * ========================================================================== */
 interface DashboardDetailSheetProps {
   open: boolean;
@@ -155,39 +182,78 @@ export function DashboardDetailSheet({
   const panelRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
 
-  // Kunci scroll latar belakang saat drawer terbuka + kembalikan fokus saat tutup
+  // Fokus awal & pengembalian fokus ke elemen pemicu saat drawer ditutup.
+  // Scroll containment ditangani via overscroll-behavior + backdrop wheel guard
+  // tanpa memutasi overflow pada body/html agar scrollbar tidak melompat.
   useEffect(() => {
     if (!open) return;
 
     previousFocusRef.current = document.activeElement as HTMLElement | null;
-    const prevBodyOverflow = document.body.style.overflow;
-    const prevHtmlOverflow = document.documentElement.style.overflow;
-    document.body.style.overflow = "hidden";
-    document.documentElement.style.overflow = "hidden";
 
     const focusTimer = window.setTimeout(() => {
-      panelRef.current?.focus({ preventScroll: true });
+      const panel = panelRef.current;
+      if (!panel) return;
+      const autoFocusEl = panel.querySelector<HTMLElement>("[autofocus]");
+      if (autoFocusEl) {
+        autoFocusEl.focus({ preventScroll: true });
+      } else {
+        panel.focus({ preventScroll: true });
+      }
     }, 50);
 
     return () => {
       window.clearTimeout(focusTimer);
-      document.body.style.overflow = prevBodyOverflow;
-      document.documentElement.style.overflow = prevHtmlOverflow;
       previousFocusRef.current?.focus?.({ preventScroll: true });
     };
   }, [open]);
 
-  // Tutup dengan tombol Escape (abaikan jika ada dialog/popover bersarang di atas drawer)
+  // Tutup dengan Escape + Focus Trap untuk Tab / Shift+Tab di dalam panel
   useEffect(() => {
     if (!open) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || event.defaultPrevented) return;
-      const hasNestedOverlay = document.querySelector(
-        '[data-slot="dialog-content"], [data-slot="alert-dialog-content"], [data-slot="popover-content"], [data-slot="select-content"], [data-slot="dropdown-menu-content"]',
+      const hasNestedOverlay = Boolean(
+        document.querySelector(NESTED_OVERLAY_SELECTOR),
       );
       if (hasNestedOverlay) return;
-      onOpenChange(false);
+
+      if (event.key === "Escape" && !event.defaultPrevented) {
+        onOpenChange(false);
+        return;
+      }
+
+      if (event.key === "Tab") {
+        const panel = panelRef.current;
+        if (!panel) return;
+
+        const focusables = Array.from(
+          panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
+        ).filter((el) => el.offsetParent !== null);
+
+        if (focusables.length === 0) {
+          event.preventDefault();
+          panel.focus({ preventScroll: true });
+          return;
+        }
+
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = document.activeElement as HTMLElement | null;
+
+        if (!panel.contains(active)) {
+          event.preventDefault();
+          first.focus();
+          return;
+        }
+
+        if (event.shiftKey && (active === first || active === panel)) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && active === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
     };
 
     window.addEventListener("keydown", handleKeyDown);
@@ -198,7 +264,7 @@ export function DashboardDetailSheet({
 
   return createPortal(
     <>
-      {/* Overlay Backdrop — identik dengan CurvedMenu */}
+      {/* Overlay Backdrop dengan scroll containment */}
       <AnimatePresence>
         {open && (
           <motion.div
@@ -207,20 +273,21 @@ export function DashboardDetailSheet({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{
-              duration: prefersReducedMotion ? 0.01 : 0.45,
-              ease: [0.76, 0, 0.24, 1],
+              duration: prefersReducedMotion ? 0.01 : 0.35,
+              ease: [0.22, 1, 0.36, 1],
             }}
             onClick={() => onOpenChange(false)}
+            onWheel={(e) => e.preventDefault()}
             aria-hidden="true"
             data-lenis-prevent
             data-lenis-prevent-wheel
             data-lenis-prevent-touch
-            className="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm overscroll-contain"
+            className="fixed inset-0 z-40 overflow-hidden bg-black/35 backdrop-blur-[2px] overscroll-contain dark:bg-black/55"
           />
         )}
       </AnimatePresence>
 
-      {/* Curved Slide-Over Panel — identik dengan CurvedMenu */}
+      {/* Curved Slide-Over Panel */}
       <AnimatePresence mode="wait">
         {open && (
           <motion.div
@@ -243,26 +310,26 @@ export function DashboardDetailSheet({
             data-lenis-prevent-wheel
             data-lenis-prevent-touch
             className={cn(
-              "fixed inset-y-0 right-0 z-[45] flex h-[100dvh] flex-col rounded-none bg-card p-0 text-sm text-card-foreground shadow-2xl outline-none overscroll-contain",
+              "fixed inset-y-0 right-0 z-[45] flex flex-col rounded-none bg-card p-0 text-sm text-card-foreground shadow-[-16px_0_48px_-16px_rgba(15,23,42,0.18)] outline-none overscroll-contain dark:shadow-[-20px_0_56px_-16px_rgba(0,0,0,0.55)]",
               sizeClasses[size],
             )}
           >
             {/* Kontainer dalam dengan overflow-hidden agar isi terklip rapi tanpa memotong SVG curve di kiri */}
             <div className="relative z-10 flex h-full w-full flex-col overflow-hidden bg-card">
               {/* Sticky Header */}
-              <header className="shrink-0 border-b border-border/50 px-5 py-4 sm:px-6 sm:py-5">
+              <header className="shrink-0 border-b border-border/45 bg-card px-5 py-4 sm:px-6 sm:py-5">
                 <div className="flex items-start justify-between gap-4">
                   <div className="min-w-0 space-y-1">
                     <h2
                       id={titleId}
-                      className="text-lg font-semibold leading-snug tracking-tight text-foreground"
+                      className="text-[17px] font-semibold leading-snug tracking-tight text-foreground sm:text-lg"
                     >
                       {title}
                     </h2>
                     {description ? (
                       <p
                         id={descriptionId}
-                        className="text-[13px] leading-relaxed text-muted-foreground"
+                        className="text-[13px] leading-relaxed text-foreground/65"
                       >
                         {description}
                       </p>
@@ -274,7 +341,7 @@ export function DashboardDetailSheet({
                     size="icon-sm"
                     onClick={() => onOpenChange(false)}
                     aria-label="Tutup panel"
-                    className="h-8 w-8 shrink-0 cursor-pointer rounded-full bg-dashboard-surface text-muted-foreground hover:bg-muted hover:text-foreground dark:bg-muted/70"
+                    className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9 sm:h-9 sm:w-9 shrink-0 cursor-pointer rounded-xl bg-dashboard-surface text-foreground/70 transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-dashboard-surface"
                   >
                     <X className="h-4 w-4" aria-hidden="true" />
                   </Button>
@@ -295,9 +362,9 @@ export function DashboardDetailSheet({
 
               {/* Optional Sticky Footer */}
               {footer ? (
-                <div className="shrink-0 border-t border-border/50 bg-card px-5 py-4 sm:px-6">
+                <footer className="shrink-0 border-t border-border/45 bg-card px-5 py-3.5 sm:px-6 sm:py-4">
                   {footer}
-                </div>
+                </footer>
               ) : null}
             </div>
 
@@ -313,7 +380,7 @@ export function DashboardDetailSheet({
 
 /* ============================================================================
  * DetailSection & DetailField
- * Blok metadata bersih tanpa ikon kotak pelangi berulang.
+ * Blok metadata bersih dengan kontras WCAG AA di mode terang dan gelap.
  * ========================================================================== */
 interface DetailSectionProps {
   title: string;
@@ -329,14 +396,14 @@ export function DetailSection({
   className,
 }: DetailSectionProps) {
   return (
-    <section className={cn("space-y-3", className)}>
+    <section className={cn("space-y-2.5", className)}>
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        <h3 className="text-[11.5px] font-semibold uppercase tracking-[0.06em] text-foreground/65">
           {title}
         </h3>
         {action}
       </div>
-      <div className="rounded-2xl bg-dashboard-surface/80 p-4 sm:p-5">
+      <div className="rounded-2xl bg-dashboard-surface/75 p-4 sm:p-5 dark:bg-dashboard-surface">
         {children}
       </div>
     </section>
@@ -358,7 +425,7 @@ export function DetailField({
 }: DetailFieldProps) {
   return (
     <div className={cn("min-w-0 space-y-1", className)}>
-      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dt className="text-xs font-medium text-foreground/65">{label}</dt>
       <dd
         className={cn(
           "text-[13.5px] font-medium text-foreground break-words leading-snug",

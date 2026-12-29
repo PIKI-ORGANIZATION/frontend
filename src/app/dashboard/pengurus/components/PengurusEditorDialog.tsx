@@ -7,12 +7,12 @@ import { Label } from "@/components/ui/label";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import {
   DashboardDetailSheet,
+  drawerGhostButtonClass,
+  drawerPrimaryButtonClass,
   useSheetSession,
 } from "@/components/dashboard/ui/dashboard-sheet";
 import {
-  dashboardGhostButtonClass,
   dashboardInputClass,
-  dashboardPrimaryButtonClass,
   dashboardSelectTriggerClass,
 } from "@/components/dashboard/ui/dashboard-primitives";
 import {
@@ -332,7 +332,7 @@ export function PengurusEditorDialog({
             variant="ghost"
             onClick={() => onOpenChange(false)}
             disabled={isSubmitting}
-            className={dashboardGhostButtonClass}
+            className={drawerGhostButtonClass}
           >
             Batal
           </Button>
@@ -340,9 +340,9 @@ export function PengurusEditorDialog({
             type="submit"
             form={FORM_ID}
             disabled={isSubmitting}
-            className={dashboardPrimaryButtonClass}
+            className={drawerPrimaryButtonClass}
           >
-            {isSubmitting && <Loader2 className="size-4 animate-spin" />}
+            {isSubmitting && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
             {initialData ? "Simpan Perubahan" : "Tambahkan ke Struktur"}
           </Button>
         </div>

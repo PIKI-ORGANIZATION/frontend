@@ -6,12 +6,10 @@ import { Button } from "@/components/ui/button";
 import { FormStepper } from "@/components/ui/form-stepper";
 import {
   DashboardDetailSheet,
+  drawerGhostButtonClass,
+  drawerPrimaryButtonClass,
   useSheetSession,
 } from "@/components/dashboard/ui/dashboard-sheet";
-import {
-  dashboardGhostButtonClass,
-  dashboardPrimaryButtonClass,
-} from "@/components/dashboard/ui/dashboard-primitives";
 import { CabangItem, RoleItem } from "@/features/wilayah/types";
 import {
   AkunItem,
@@ -58,7 +56,7 @@ function AkunWizardSheet({
     onUpdate,
   });
 
-  const stepHeadingRef = useRef<HTMLHeadingElement | null>(null);
+  const stepContextRef = useRef<HTMLParagraphElement | null>(null);
   const hasMountedRef = useRef(false);
 
   useEffect(() => {
@@ -66,7 +64,7 @@ function AkunWizardSheet({
       hasMountedRef.current = true;
       return;
     }
-    stepHeadingRef.current?.focus();
+    stepContextRef.current?.focus();
   }, [form.currentStep]);
 
   const activeStepMeta = AKUN_WIZARD_STEPS[form.currentStep];
@@ -81,7 +79,7 @@ function AkunWizardSheet({
             variant="ghost"
             onClick={() => onOpenChange(false)}
             disabled={isSubmitting}
-            className={dashboardGhostButtonClass}
+            className={drawerGhostButtonClass}
           >
             Batal
           </Button>
@@ -91,7 +89,7 @@ function AkunWizardSheet({
             variant="ghost"
             onClick={form.handlePrevStep}
             disabled={isSubmitting}
-            className={`${dashboardGhostButtonClass} gap-1.5`}
+            className={drawerGhostButtonClass}
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             <span>Kembali</span>
@@ -100,7 +98,7 @@ function AkunWizardSheet({
       </div>
 
       <div className="flex items-center gap-3">
-        <span className="hidden font-mono text-xs tabular-nums text-muted-foreground sm:inline">
+        <span className="hidden font-mono text-xs tabular-nums text-foreground/60 sm:inline">
           Langkah {form.currentStep + 1} / {AKUN_WIZARD_STEPS.length}
         </span>
 
@@ -109,7 +107,7 @@ function AkunWizardSheet({
             type="button"
             onClick={form.handleNextStep}
             disabled={isSubmitting}
-            className={dashboardPrimaryButtonClass}
+            className={drawerPrimaryButtonClass}
           >
             <span>Lanjut</span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -120,7 +118,7 @@ function AkunWizardSheet({
             form={AKUN_FORM_ID}
             disabled={isSubmitting}
             aria-busy={isSubmitting}
-            className={dashboardPrimaryButtonClass}
+            className={drawerPrimaryButtonClass}
           >
             {isSubmitting && (
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -137,44 +135,35 @@ function AkunWizardSheet({
       open={open}
       onOpenChange={onOpenChange}
       size="md"
-      title={
-        akun ? `Edit Akun: ${akun.username}` : "Buat Akun Admin"
-      }
+      title={akun ? `Edit Akun: ${akun.username}` : "Buat Akun Admin"}
       description={
         akun
           ? "Perbarui kredensial, status aktif, cakupan wilayah, atau hak akses role akun ini."
-          : "Lengkapi 2 langkah singkat untuk membuat akun admin DPP / DPD / DPC baru."
+          : "Atur kredensial masuk, wilayah kerja, dan hak akses admin DPP, DPD, atau DPC."
       }
       headerExtra={
-        <div className="rounded-2xl bg-dashboard-surface/75 p-1.5 dark:bg-muted/35">
-          <FormStepper
-            steps={AKUN_WIZARD_STEPS}
-            currentStep={form.currentStep}
-            completedSteps={form.completedSteps}
-            errorSteps={form.errorSteps}
-            onStepClick={form.handleStepClick}
-            canClickStep={form.canJumpToStep}
-            ariaLabel="Tahapan formulir akun"
-          />
-        </div>
+        <FormStepper
+          steps={AKUN_WIZARD_STEPS}
+          currentStep={form.currentStep}
+          completedSteps={form.completedSteps}
+          errorSteps={form.errorSteps}
+          onStepClick={form.handleStepClick}
+          canClickStep={form.canJumpToStep}
+          ariaLabel="Tahapan formulir akun"
+        />
       }
       footer={footerContent}
     >
       <form id={AKUN_FORM_ID} onSubmit={form.handleSubmit} noValidate>
-        <div className="mb-5">
-          <h3
-            ref={stepHeadingRef}
+        {activeStepMeta.description ? (
+          <p
+            ref={stepContextRef}
             tabIndex={-1}
-            className="text-[15px] font-semibold text-foreground outline-none"
+            className="mb-5 text-[13px] leading-relaxed text-foreground/70 outline-none"
           >
-            {form.currentStep + 1}. {activeStepMeta.label}
-          </h3>
-          {activeStepMeta.description && (
-            <p className="mt-0.5 text-[13px] text-muted-foreground">
-              {activeStepMeta.description}
-            </p>
-          )}
-        </div>
+            {activeStepMeta.description}
+          </p>
+        ) : null}
 
         {form.currentStep === 0 && (
           <StepKredensial

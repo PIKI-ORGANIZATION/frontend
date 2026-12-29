@@ -18,11 +18,11 @@ import { Button } from "@/components/ui/button";
 import { CenteredLoadingOverlay } from "@/components/ui/centered-loading-overlay";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { dashboardInputClass } from "@/components/dashboard/ui/dashboard-primitives";
 import {
-  dashboardGhostButtonClass,
-  dashboardInputClass,
-} from "@/components/dashboard/ui/dashboard-primitives";
-import { StatusDotPill } from "@/components/dashboard/ui/dashboard-sheet";
+  StatusDotPill,
+  drawerGhostButtonClass,
+} from "@/components/dashboard/ui/dashboard-sheet";
 import {
   SingleMediaType,
   SumberVideo,
@@ -66,7 +66,7 @@ const MEDIA_TYPE_CARDS = [
     value: "PHOTO" as const,
     label: "Foto",
     icon: Camera,
-    color: "text-primary",
+    color: "text-primary dark:text-blue-400",
   },
   {
     value: "VIDEO" as const,
@@ -126,10 +126,10 @@ export function StepTipeMedia({
                 aria-checked={isSelected}
                 onClick={() => onTypeChange(t.value)}
                 className={cn(
-                  "flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border p-3.5 text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+                  "flex min-h-[72px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border p-3 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   isSelected
-                    ? "border-primary/50 bg-primary/10 text-foreground"
-                    : "border-transparent bg-dashboard-surface dark:border-transparent dark:bg-dashboard-surface text-muted-foreground hover:bg-muted hover:text-foreground",
+                    ? "border-primary/45 bg-primary/[0.08] text-foreground dark:border-blue-400/40 dark:bg-blue-500/15"
+                    : "border-transparent bg-dashboard-surface text-foreground/70 hover:bg-muted hover:text-foreground dark:border-transparent dark:bg-dashboard-surface",
                 )}
               >
                 <Icon
@@ -194,26 +194,25 @@ export function StepTipeMedia({
                 <Button
                   type="button"
                   variant="ghost"
-                  size="sm"
                   disabled={isUploading}
                   onClick={() => photoInputRef.current?.click()}
                   className={cn(
-                    dashboardGhostButtonClass,
-                    "shrink-0 bg-card hover:bg-muted dark:bg-muted/70",
+                    drawerGhostButtonClass,
+                    "shrink-0 bg-card hover:bg-muted dark:bg-card dark:hover:bg-muted",
                   )}
                 >
                   {isUploading ? (
                     <Loader2
-                      className="mr-1.5 size-4 animate-spin"
+                      className="size-4 animate-spin"
                       aria-hidden="true"
                     />
                   ) : (
-                    <Upload className="mr-1.5 size-4" aria-hidden="true" />
+                    <Upload className="size-4" aria-hidden="true" />
                   )}
                   <span>Unggah Foto</span>
                 </Button>
               </div>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs text-foreground/65">
                 Format didukung: JPEG, PNG, WebP (maksimal 5 MB).
               </p>
               {errors.url && (
@@ -247,15 +246,15 @@ export function StepTipeMedia({
         {/* === B. VIDEO === */}
         {state.type === "VIDEO" && (
           <div className="space-y-4">
-            <div className="inline-flex items-center gap-1 rounded-full bg-card p-1 dark:bg-muted/60">
+            <div className="inline-flex items-center gap-1 rounded-xl bg-card p-1 dark:bg-card">
               <button
                 type="button"
                 onClick={() => onSumberVideoChange("YOUTUBE")}
                 className={cn(
-                  "flex cursor-pointer items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors",
+                  "flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   state.sumberVideo === "YOUTUBE"
                     ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:text-foreground",
+                    : "text-foreground/70 hover:text-foreground",
                 )}
               >
                 <FaYoutube className="size-3.5" aria-hidden="true" />
@@ -265,10 +264,10 @@ export function StepTipeMedia({
                 type="button"
                 onClick={() => onSumberVideoChange("UPLOAD")}
                 className={cn(
-                  "flex cursor-pointer items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors",
+                  "flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   state.sumberVideo === "UPLOAD"
                     ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:text-foreground",
+                    : "text-foreground/70 hover:text-foreground",
                 )}
               >
                 <Upload className="size-3.5" aria-hidden="true" />
@@ -400,37 +399,36 @@ export function StepTipeMedia({
                   className="hidden"
                 />
 
-                <div className="flex flex-col items-center justify-center gap-2.5 rounded-2xl border border-black/[0.04] bg-card p-6 text-center dark:border-transparent">
-                  <div className="flex size-11 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                <div className="flex flex-col items-center justify-center gap-2.5 rounded-xl bg-card p-6 text-center dark:bg-card">
+                  <div className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary dark:bg-blue-500/15 dark:text-blue-400">
                     <FileVideo className="size-5" aria-hidden="true" />
                   </div>
                   <div>
                     <p className="text-[13.5px] font-semibold text-foreground">
                       Pilih Berkas Video (MP4, WebM, MOV)
                     </p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">
+                    <p className="mt-0.5 text-xs text-foreground/65">
                       Batas maksimal 50 MB. Disimpan di server internal PIKI.
                     </p>
                   </div>
                   <Button
                     type="button"
                     variant="ghost"
-                    size="sm"
                     disabled={isUploading}
                     onClick={() => videoInputRef.current?.click()}
-                    className={cn(dashboardGhostButtonClass, "mt-1")}
+                    className={cn(drawerGhostButtonClass, "mt-1")}
                   >
                     {isUploading ? (
                       <>
                         <Loader2
-                          className="mr-1.5 size-4 animate-spin"
+                          className="size-4 animate-spin"
                           aria-hidden="true"
                         />
                         <span>{uploadMessage || "Mengunggah..."}</span>
                       </>
                     ) : (
                       <>
-                        <Upload className="mr-1.5 size-4" aria-hidden="true" />
+                        <Upload className="size-4" aria-hidden="true" />
                         <span>Pilih Berkas Video</span>
                       </>
                     )}
@@ -447,7 +445,7 @@ export function StepTipeMedia({
                   <div className="flex items-center justify-between gap-3 rounded-xl bg-card p-3.5 text-xs dark:bg-card">
                     <div className="flex min-w-0 items-center gap-2.5">
                       <FileVideo
-                        className="size-4 shrink-0 text-primary"
+                        className="size-4 shrink-0 text-primary dark:text-blue-400"
                         aria-hidden="true"
                       />
                       <div className="truncate">
@@ -499,15 +497,14 @@ export function StepTipeMedia({
                     <Button
                       type="button"
                       variant="ghost"
-                      size="sm"
                       disabled={isUploading}
                       onClick={() => thumbInputRef.current?.click()}
                       className={cn(
-                        dashboardGhostButtonClass,
-                        "shrink-0 bg-card hover:bg-muted dark:bg-muted/70",
+                        drawerGhostButtonClass,
+                        "shrink-0 bg-card hover:bg-muted dark:bg-card dark:hover:bg-muted",
                       )}
                     >
-                      <Camera className="mr-1.5 size-4" aria-hidden="true" />
+                      <Camera className="size-4" aria-hidden="true" />
                       <span>Unggah Sampul</span>
                     </Button>
                   </div>
@@ -596,21 +593,20 @@ export function StepTipeMedia({
                 <Button
                   type="button"
                   variant="ghost"
-                  size="sm"
                   disabled={isUploading}
                   onClick={() => thumbInputRef.current?.click()}
                   className={cn(
-                    dashboardGhostButtonClass,
-                    "shrink-0 bg-card hover:bg-muted dark:bg-muted/70",
+                    drawerGhostButtonClass,
+                    "shrink-0 bg-card hover:bg-muted dark:bg-card dark:hover:bg-muted",
                   )}
                 >
                   {isUploading ? (
                     <Loader2
-                      className="mr-1.5 size-4 animate-spin"
+                      className="size-4 animate-spin"
                       aria-hidden="true"
                     />
                   ) : (
-                    <Upload className="mr-1.5 size-4" aria-hidden="true" />
+                    <Upload className="size-4" aria-hidden="true" />
                   )}
                   <span>Unggah Sampul</span>
                 </Button>

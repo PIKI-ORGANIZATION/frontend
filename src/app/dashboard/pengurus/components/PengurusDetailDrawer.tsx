@@ -8,11 +8,10 @@ import {
   DetailField,
   DetailSection,
   StatusDotPill,
+  drawerDestructiveButtonClass,
+  drawerGhostButtonClass,
+  drawerPrimaryButtonClass,
 } from "@/components/dashboard/ui/dashboard-sheet";
-import {
-  dashboardGhostButtonClass,
-  dashboardPrimaryButtonClass,
-} from "@/components/dashboard/ui/dashboard-primitives";
 import { PengurusItem } from "@/features/pengurus/types";
 import {
   ChevronLeft,
@@ -89,7 +88,7 @@ export function PengurusDetailDrawer({
             />
             <StatusDotPill label={kategoriLabel} tone="info" />
             {allItems.length > 1 && currentIndex >= 0 ? (
-              <div className="ml-auto inline-flex items-center gap-1 rounded-full bg-dashboard-surface px-1.5 py-0.5 font-mono text-xs tabular-nums text-muted-foreground dark:bg-muted/70">
+              <div className="ml-auto inline-flex items-center gap-0.5 rounded-xl bg-dashboard-surface p-0.5 font-mono text-xs tabular-nums text-foreground/70 dark:bg-dashboard-surface">
                 <button
                   type="button"
                   disabled={currentIndex <= 0}
@@ -97,11 +96,11 @@ export function PengurusDetailDrawer({
                     currentIndex > 0 && onNavigate?.(allItems[currentIndex - 1])
                   }
                   aria-label="Pengurus sebelumnya"
-                  className="flex size-6 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-card hover:text-foreground disabled:cursor-not-allowed disabled:opacity-35"
+                  className="flex min-h-10 min-w-10 sm:min-h-8 sm:min-w-8 cursor-pointer items-center justify-center rounded-lg transition-colors hover:bg-card hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-35"
                 >
-                  <ChevronLeft className="size-3.5" />
+                  <ChevronLeft className="size-4" aria-hidden="true" />
                 </button>
-                <span className="px-1">
+                <span className="px-1.5">
                   {currentIndex + 1}/{allItems.length}
                 </span>
                 <button
@@ -112,9 +111,9 @@ export function PengurusDetailDrawer({
                     onNavigate?.(allItems[currentIndex + 1])
                   }
                   aria-label="Pengurus selanjutnya"
-                  className="flex size-6 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-card hover:text-foreground disabled:cursor-not-allowed disabled:opacity-35"
+                  className="flex min-h-10 min-w-10 sm:min-h-8 sm:min-w-8 cursor-pointer items-center justify-center rounded-lg transition-colors hover:bg-card hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-35"
                 >
-                  <ChevronRight className="size-3.5" />
+                  <ChevronRight className="size-4" aria-hidden="true" />
                 </button>
               </div>
             ) : null}
@@ -127,15 +126,14 @@ export function PengurusDetailDrawer({
             <Button
               type="button"
               variant="ghost"
-              size="sm"
               onClick={() => {
                 onClose();
                 onDelete(item.id);
               }}
-              className="h-10 cursor-pointer rounded-full px-4 text-[13.5px] font-medium text-destructive hover:bg-destructive/10"
+              className={drawerDestructiveButtonClass}
             >
-              <Trash2 className="mr-1.5 size-4" />
-              Hapus Pengurus
+              <Trash2 className="size-4" aria-hidden="true" />
+              <span>Hapus Pengurus</span>
             </Button>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -143,19 +141,18 @@ export function PengurusDetailDrawer({
                 <Button
                   type="button"
                   variant="ghost"
-                  size="sm"
                   onClick={() => onToggleStatus(item.id)}
-                  className={dashboardGhostButtonClass}
+                  className={drawerGhostButtonClass}
                 >
                   {item.status === "PUBLISHED" ? (
                     <>
-                      <EyeOff className="mr-1.5 size-4" />
-                      Jadikan Draf
+                      <EyeOff className="size-4" aria-hidden="true" />
+                      <span>Jadikan Draf</span>
                     </>
                   ) : (
                     <>
-                      <Eye className="mr-1.5 size-4" />
-                      Tayangkan
+                      <Eye className="size-4" aria-hidden="true" />
+                      <span>Tayangkan</span>
                     </>
                   )}
                 </Button>
@@ -163,15 +160,14 @@ export function PengurusDetailDrawer({
 
               <Button
                 type="button"
-                size="sm"
                 onClick={() => {
                   onClose();
                   onEdit(item);
                 }}
-                className={dashboardPrimaryButtonClass}
+                className={drawerPrimaryButtonClass}
               >
-                <Edit2 className="size-4" />
-                Ubah Data
+                <Edit2 className="size-4" aria-hidden="true" />
+                <span>Ubah Data</span>
               </Button>
             </div>
           </div>

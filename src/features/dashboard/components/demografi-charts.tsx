@@ -1,324 +1,586 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo } from "react";
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
-import { Bar, BarChart, CartesianGrid, Cell, XAxis, YAxis } from "recharts";
-import {
-  ChartConfig,
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-} from "@/components/ui/chart";
+import { ArrowUpRight, RotateCcw } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { FormAlert } from "@/components/ui/form-alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DashboardSurfaceCard } from "@/components/dashboard/ui/dashboard-primitives";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { extractCmsErrorMessage } from "@/lib/cms";
 import { canAccessDashboardPath } from "@/lib/rbac";
-import type { SatuDataAdminResponse } from "@/types/cms";
+import type {
+  SatuDataDemografiFilter,
+  SatuDataDemografiResponse,
+} from "@/types/cms";
+import {
+  DemografiFilterBar,
+  countActiveDemografiFilters,
+  formatAgeRangeLabel,
+} from "./demografi-filter-bar";
+import {
+  InteractiveAgeHistogram,
+  InteractiveBarList,
+  SegmentedDistributionBar,
+  type BarListEntry,
+  type SegmentedEntry,
+} from "./demografi-visuals";
 import type { SatuDataDrilldownTarget } from "./SatuDataDrilldownSheet";
-import { StatusBreakdownCard } from "./status-breakdown-card";
+import { resolveStatusMeta } from "./satu-data.constants";
 
 interface DemografiChartsProps {
-  satuData?: SatuDataAdminResponse;
+  filters: SatuDataDemografiFilter;
+  onChangeFilters: (next: SatuDataDemografiFilter) => void;
+  demografiData?: SatuDataDemografiResponse;
   isLoading?: boolean;
+  isFetching?: boolean;
+  isError?: boolean;
+  error?: unknown;
+  onRetry?: () => void;
+  canReadAnggota?: boolean;
   onDrilldown?: (target: SatuDataDrilldownTarget) => void;
+  onOpenExport?: () => void;
 }
 
-const profesiConfig = {
-  jumlah: {
-    label: "Anggota",
-    color: "var(--chart-1)",
-  },
-} satisfies ChartConfig;
+function toggleListValue(list: string[] | undefined, value: string): string[] {
+  const current = list ?? [];
+  return current.includes(value)
+    ? current.filter((v) => v !== value)
+    : [...current, value];
+}
+
+function toAnggotaDrilldownParams(filters: SatuDataDemografiFilter) {
+  return {
+    pendidikanUuid: filters.pendidikanUuid?.length
+      ? filters.pendidikanUuid
+      : undefined,
+    bidangProfesiUuid: filters.bidangProfesiUuid?.length
+      ? filters.bidangProfesiUuid
+      : undefined,
+    pekerjaanUuid: filters.pekerjaanUuid?.length
+      ? filters.pekerjaanUuid
+      : undefined,
+    kodeProvinsi: filters.kodeProvinsi?.length
+      ? filters.kodeProvinsi
+      : undefined,
+    kodeKabupaten: filters.kodeKabupaten?.length
+      ? filters.kodeKabupaten
+      : undefined,
+    statusKta: filters.statusKta?.length ? filters.statusKta : undefined,
+    statusKeanggotaan: filters.statusKeanggotaan?.length
+      ? filters.statusKeanggotaan
+      : undefined,
+    sumberPendaftaran: filters.sumberPendaftaran?.length
+      ? filters.sumberPendaftaran
+      : undefined,
+    usiaMin: filters.usiaBelumDiisi ? undefined : filters.usiaMin,
+    usiaMax: filters.usiaBelumDiisi ? undefined : filters.usiaMax,
+    usiaBelumDiisi: filters.usiaBelumDiisi || undefined,
+  };
+}
+
+function findDominantLabel(
+  items: Array<{ label: string; count: number; mutedTone?: boolean }>,
+): string | null {
+  const valid = items.filter((i) => !i.mutedTone && i.count > 0);
+  if (valid.length === 0) return null;
+  const total = valid.reduce((sum, i) => sum + i.count, 0);
+  const top = [...valid].sort((a, b) => b.count - a.count)[0];
+  if (!top || total === 0) return null;
+  const pct = Math.round((top.count / total) * 100);
+  return `Dominan: ${top.label} (${pct}%)`;
+}
 
 export function DemografiCharts({
-  satuData,
+  filters,
+  onChangeFilters,
+  demografiData,
   isLoading = false,
+  isFetching = false,
+  isError = false,
+  error,
+  onRetry,
+  canReadAnggota = false,
   onDrilldown,
+  onOpenExport,
 }: DemografiChartsProps) {
   const { user } = useCurrentUser();
-  const [hoveredProfesiIdx, setHoveredProfesiIdx] = useState<number | null>(
-    null,
-  );
 
   const canAccessBidangProfesi = canAccessDashboardPath(
     "/dashboard/bidang-profesi",
     user,
   );
-  const canAccessVerifikasi = canAccessDashboardPath(
-    "/dashboard/verifikasi",
-    user,
+
+  const activeGroupCount = countActiveDemografiFilters(filters);
+  const totalTersaring = demografiData?.ringkasan.totalTersaring ?? 0;
+  const isFilteredEmpty =
+    !isLoading && !isError && activeGroupCount > 0 && totalTersaring === 0;
+
+  // 1. Jenjang Pendidikan (disjunctive counts: opsi lain tetap tampil meredup untuk multi-filter)
+  const pendidikanEntries = useMemo<BarListEntry[]>(
+    () =>
+      (demografiData?.perPendidikan ?? [])
+        .filter((item) => item.jumlah > 0 || (filters.pendidikanUuid ?? []).includes(item.uuid ?? "unmapped"))
+        .map((item) => {
+          const key = item.uuid ?? "unmapped";
+          return {
+            key,
+            label: item.nama,
+            count: item.jumlah,
+            selected: (filters.pendidikanUuid ?? []).includes(key),
+            mutedTone: item.uuid === null,
+          };
+        }),
+    [demografiData?.perPendidikan, filters.pendidikanUuid],
   );
 
-  const profesiData = useMemo(() => {
-    const raw = satuData?.anggota.perBidangProfesi ?? [];
+  const pendidikanInsight = useMemo(
+    () => findDominantLabel(pendidikanEntries),
+    [pendidikanEntries],
+  );
+
+  // 2. Kelompok Usia
+  const usiaBuckets = useMemo(
+    () => demografiData?.perKelompokUsia ?? [],
+    [demografiData?.perKelompokUsia],
+  );
+
+  const usiaInsight = useMemo(() => {
+    const activeAgeLabel = formatAgeRangeLabel(filters);
+    if (activeAgeLabel) return `Rentang aktif: ${activeAgeLabel}`;
+    const valid = usiaBuckets.filter(
+      (b) => b.key !== "UNMAPPED" && b.jumlah > 0,
+    );
+    if (valid.length === 0) return null;
+    const top = [...valid].sort((a, b) => b.jumlah - a.jumlah)[0];
+    return top ? `Terbanyak: ${top.label}` : null;
+  }, [filters, usiaBuckets]);
+
+  // 3. Bidang Profesi
+  const profesiEntries = useMemo<BarListEntry[]>(() => {
+    const raw = demografiData?.perBidangProfesi ?? [];
     const mapped = raw
-      .filter((item) => item.uuid !== null)
+      .filter((item) => item.uuid !== null && (item.jumlah > 0 || (filters.bidangProfesiUuid ?? []).includes(item.uuid)))
       .sort((a, b) => b.jumlah - a.jumlah);
     const unmapped = raw.find((item) => item.uuid === null);
     const combined =
-      unmapped && unmapped.jumlah > 0 ? [...mapped, unmapped] : mapped;
+      unmapped &&
+      (unmapped.jumlah > 0 ||
+        (filters.bidangProfesiUuid ?? []).includes("unmapped"))
+        ? [...mapped, unmapped]
+        : mapped;
 
-    return combined.map((item) => ({
-      uuid: item.uuid,
-      nama: item.nama,
-      namaSingkat:
-        item.nama.length > 22 ? `${item.nama.slice(0, 21)}…` : item.nama,
-      jumlah: item.jumlah,
-      isUnmapped: item.uuid === null,
-    }));
-  }, [satuData?.anggota.perBidangProfesi]);
+    return combined.map((item) => {
+      const key = item.uuid ?? "unmapped";
+      return {
+        key,
+        label: item.nama,
+        count: item.jumlah,
+        selected: (filters.bidangProfesiUuid ?? []).includes(key),
+        mutedTone: item.uuid === null,
+      };
+    });
+  }, [demografiData?.perBidangProfesi, filters.bidangProfesiUuid]);
 
-  const profesiChartHeight = Math.max(
-    240,
-    Math.min(420, profesiData.length * 36),
+  const profesiInsight = useMemo(
+    () => findDominantLabel(profesiEntries),
+    [profesiEntries],
   );
 
-  const triggerProfesiDrilldown = (entry: (typeof profesiData)[number]) => {
+  // 4. Wilayah Segmen
+  const wilayahEntries = useMemo<BarListEntry[]>(
+    () =>
+      (demografiData?.perWilayah ?? []).map((item) => ({
+        key: item.kode,
+        label: item.nama,
+        count: item.jumlah,
+        selected:
+          item.tingkat === "DPD"
+            ? (filters.kodeProvinsi ?? []).includes(item.kode)
+            : (filters.kodeKabupaten ?? []).includes(item.kode),
+      })),
+    [demografiData?.perWilayah, filters.kodeProvinsi, filters.kodeKabupaten],
+  );
+
+  const wilayahInsight = useMemo(() => {
+    if (wilayahEntries.length === 0) return null;
+    const unit = demografiData?.tingkat === "DPD" ? "DPC" : "DPD";
+    return `Tersebar di ${wilayahEntries.length} ${unit}`;
+  }, [wilayahEntries.length, demografiData?.tingkat]);
+
+  // 5. Segmented Strips: Status KTA, Sumber Pendaftaran, Status Keanggotaan
+  const ktaSegments = useMemo<SegmentedEntry[]>(
+    () =>
+      (demografiData?.perStatusKta ?? []).map((item, idx) => {
+        const meta = resolveStatusMeta("kta", item.label, idx);
+        return {
+          key: item.label,
+          label: meta.label,
+          count: item.jumlah,
+          color: meta.color,
+          selected: (filters.statusKta ?? []).includes(item.label),
+        };
+      }),
+    [demografiData?.perStatusKta, filters.statusKta],
+  );
+
+  const sumberSegments = useMemo<SegmentedEntry[]>(
+    () =>
+      (demografiData?.perSumberPendaftaran ?? []).map((item, idx) => {
+        const meta = resolveStatusMeta("sumber", item.label, idx);
+        return {
+          key: item.label,
+          label: meta.label,
+          count: item.jumlah,
+          color: meta.color,
+          selected: (filters.sumberPendaftaran ?? []).includes(item.label),
+        };
+      }),
+    [demografiData?.perSumberPendaftaran, filters.sumberPendaftaran],
+  );
+
+  const keanggotaanSegments = useMemo<SegmentedEntry[]>(
+    () =>
+      (demografiData?.perStatusKeanggotaan ?? []).map((item, idx) => {
+        const meta = resolveStatusMeta("keanggotaan", item.label, idx);
+        return {
+          key: item.label,
+          label: meta.label,
+          count: item.jumlah,
+          color: meta.color,
+          selected: (filters.statusKeanggotaan ?? []).includes(item.label),
+        };
+      }),
+    [demografiData?.perStatusKeanggotaan, filters.statusKeanggotaan],
+  );
+
+  const handleOpenSegmentDrilldown = () => {
     if (!onDrilldown) return;
+    const parts: string[] = [];
+    if (filters.pendidikanUuid?.length) {
+      parts.push(`${filters.pendidikanUuid.length} jenjang pendidikan`);
+    }
+    const ageLabel = formatAgeRangeLabel(filters);
+    if (ageLabel) parts.push(`usia ${ageLabel}`);
+    if (filters.bidangProfesiUuid?.length) {
+      parts.push(`${filters.bidangProfesiUuid.length} bidang profesi`);
+    }
+    if (filters.kodeProvinsi?.length || filters.kodeKabupaten?.length) {
+      parts.push("wilayah terpilih");
+    }
+
     onDrilldown({
       kind: "anggota",
-      title: entry.isUnmapped
-        ? "Anggota Belum Terpetakan Profesi"
-        : `Anggota · ${entry.nama}`,
-      subtitle: entry.isUnmapped
-        ? "Anggota yang belum memiliki pekerjaan atau pekerjaannya belum dipetakan ke bidang profesi."
-        : `Daftar anggota dengan pekerjaan yang tergabung dalam bidang profesi ${entry.nama}.`,
-      badge: `${entry.jumlah.toLocaleString("id-ID")} Anggota`,
-      params: {
-        bidangProfesiUuid: entry.uuid ?? "unmapped",
-      },
+      title:
+        activeGroupCount > 0
+          ? "Daftar Anggota Hasil Filter Demografi"
+          : "Seluruh Anggota dalam Cakupan",
+      subtitle:
+        parts.length > 0
+          ? `Segmen tersaring berdasarkan ${parts.join(", ")}.`
+          : "Menampilkan seluruh anggota sesuai cakupan wilayah akun Anda.",
+      badge: `${totalTersaring.toLocaleString("id-ID")} Anggota`,
+      params: toAnggotaDrilldownParams(filters),
     });
   };
 
   return (
     <div className="space-y-4">
-      {/* Row 1: Bidang Profesi + Donut Status KTA */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="lg:col-span-7">
-          <DashboardSurfaceCard
-            title="Anggota per Bidang Profesi"
-            description={
-              onDrilldown
-                ? "Klik batang bidang profesi untuk melihat daftar anggota di klaster keahlian tersebut."
-                : "Distribusi keahlian anggota berdasarkan pemetaan master pekerjaan ke bidang profesi."
-            }
-            action={
-              canAccessBidangProfesi ? (
-                <Link
-                  href="/dashboard/bidang-profesi"
-                  className="inline-flex items-center gap-1 rounded-full bg-dashboard-surface px-3 py-1.5 text-xs font-medium text-foreground/80 transition-colors hover:bg-primary hover:text-primary-foreground dark:bg-muted/80"
-                >
-                  <span>Kelola Profesi</span>
-                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </Link>
-              ) : undefined
-            }
-            className="h-full [content-visibility:auto] [contain-intrinsic-size:auto_360px]"
-          >
-            {isLoading ? (
-              <Skeleton className="h-[260px] w-full rounded-xl" />
-            ) : profesiData.length === 0 ? (
-              <div className="flex h-[260px] flex-col items-center justify-center rounded-xl bg-dashboard-surface/60 px-4 text-center text-[13px] text-muted-foreground dark:bg-muted/30">
-                <p>Belum ada data sebaran bidang profesi.</p>
-                {canAccessBidangProfesi ? (
-                  <Link
-                    href="/dashboard/bidang-profesi"
-                    className="mt-2 text-xs font-medium text-primary hover:underline"
-                  >
-                    Buat &amp; petakan bidang profesi sekarang →
-                  </Link>
-                ) : null}
-              </div>
-            ) : (
-              <figure
-                aria-label="Grafik jumlah anggota per bidang profesi"
-                className="w-full"
-              >
-                <ChartContainer
-                  config={profesiConfig}
-                  className="w-full"
-                  style={{ height: `${profesiChartHeight}px` }}
-                >
-                  <BarChart
-                    data={profesiData}
-                    layout="vertical"
-                    margin={{ top: 4, right: 20, left: 8, bottom: 4 }}
-                    onMouseLeave={() => setHoveredProfesiIdx(null)}
-                  >
-                    <CartesianGrid
-                      strokeDasharray="3 3"
-                      horizontal={false}
-                      stroke="var(--border)"
-                      opacity={0.45}
-                    />
-                    <XAxis
-                      type="number"
-                      stroke="var(--muted-foreground)"
-                      fontSize={12}
-                      tickLine={false}
-                      axisLine={false}
-                      allowDecimals={false}
-                    />
-                    <YAxis
-                      type="category"
-                      dataKey="namaSingkat"
-                      stroke="var(--muted-foreground)"
-                      fontSize={12}
-                      tickLine={false}
-                      axisLine={false}
-                      width={156}
-                    />
-                    <ChartTooltip
-                      cursor={{ fill: "var(--muted)", opacity: 0.3 }}
-                      content={
-                        <ChartTooltipContent
-                          labelFormatter={(_, payload) => {
-                            const row = payload?.[0]?.payload as
-                              | { nama?: string }
-                              | undefined;
-                            return row?.nama ?? "";
-                          }}
-                          hint={
-                            onDrilldown
-                              ? "Klik untuk lihat daftar anggota →"
-                              : undefined
-                          }
-                        />
-                      }
-                    />
-                    <Bar
-                      dataKey="jumlah"
-                      radius={[0, 6, 6, 0]}
-                      maxBarSize={22}
-                      className={onDrilldown ? "cursor-pointer" : undefined}
-                      onMouseEnter={(_, index) => setHoveredProfesiIdx(index)}
-                      onClick={(_, index) => {
-                        const row = profesiData[index];
-                        if (row) triggerProfesiDrilldown(row);
-                      }}
-                    >
-                      {profesiData.map((entry, idx) => (
-                        <Cell
-                          key={entry.uuid ?? "__unmapped__"}
-                          fill={
-                            entry.isUnmapped ? "#94a3b8" : "var(--chart-1)"
-                          }
-                          opacity={
-                            hoveredProfesiIdx !== null &&
-                            hoveredProfesiIdx !== idx
-                              ? 0.42
-                              : 1
-                          }
-                          className="transition-opacity duration-150"
-                        />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                </ChartContainer>
-              </figure>
+      {/* Compact Single-Row Filter Strip + Live Segment Hero */}
+      <DemografiFilterBar
+        filters={filters}
+        onChangeFilters={onChangeFilters}
+        data={demografiData}
+        isFetching={isFetching}
+        canReadAnggota={canReadAnggota}
+        onOpenDrilldown={handleOpenSegmentDrilldown}
+        onOpenExport={onOpenExport}
+      />
+
+      {/* Error State */}
+      {isError ? (
+        <div className="space-y-3">
+          <FormAlert
+            variant="error"
+            title="Gagal memuat analitik demografi"
+            message={extractCmsErrorMessage(
+              error,
+              "Terjadi kesalahan saat menghitung statistik demografi anggota.",
             )}
-          </DashboardSurfaceCard>
-        </div>
-
-        <div className="lg:col-span-5">
-          <StatusBreakdownCard
-            title="Komposisi Status KTA"
-            description={
-              onDrilldown
-                ? "Klik segmen atau baris status untuk melihat daftar anggota."
-                : "Proporsi keaktifan kartu tanda anggota digital."
-            }
-            domain="kta"
-            items={satuData?.anggota.perStatusKta ?? []}
-            variant="donut"
-            unitLabel="anggota"
-            emptyText="Belum ada data status KTA."
-            isLoading={isLoading}
-            className="h-full"
-            onSelectItem={
-              onDrilldown
-                ? (item) =>
-                    onDrilldown({
-                      kind: "anggota",
-                      title: `Anggota · ${item.label}`,
-                      subtitle: `Daftar anggota dengan status KTA "${item.label}".`,
-                      badge: `${item.value.toLocaleString("id-ID")} Anggota`,
-                      params: { statusKta: item.key },
-                    })
-                : undefined
-            }
           />
+          {onRetry ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={onRetry}
+              className="cursor-pointer rounded-lg px-4 text-xs"
+            >
+              Muat Ulang Data
+            </Button>
+          ) : null}
         </div>
-      </div>
+      ) : null}
 
-      {/* Row 2: Status Keanggotaan + Status Verifikasi Registrasi */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <StatusBreakdownCard
-          title="Status Keanggotaan"
-          description={
-            onDrilldown
-              ? "Klik kategori untuk melihat daftar anggota pada status tersebut."
-              : "Rincian klasifikasi status keanggotaan dalam cakupan Anda."
-          }
-          domain="keanggotaan"
-          items={satuData?.anggota.perStatusKeanggotaan ?? []}
-          variant="bars"
-          unitLabel="anggota"
-          emptyText="Belum ada data status keanggotaan."
-          isLoading={isLoading}
-          onSelectItem={
-            onDrilldown
-              ? (item) =>
-                  onDrilldown({
-                    kind: "anggota",
-                    title: `Anggota · ${item.label}`,
-                    subtitle: `Daftar anggota dengan status keanggotaan "${item.label}".`,
-                    badge: `${item.value.toLocaleString("id-ID")} Anggota`,
-                    params: { statusKeanggotaan: item.key },
-                  })
-              : undefined
-          }
-        />
-
-        <StatusBreakdownCard
-          title="Status Verifikasi Pendaftaran"
-          description={
-            onDrilldown
-              ? "Klik tahapan verifikasi untuk melihat daftar pendaftar."
-              : "Sebaran tahapan verifikasi berkas pendaftar baru."
-          }
-          domain="verifikasi"
-          items={satuData?.registrasi.perStatusVerifikasi ?? []}
-          variant="bars"
-          unitLabel="pendaftar"
-          emptyText="Belum ada data verifikasi pendaftaran."
-          action={
-            canAccessVerifikasi ? (
-              <Link
-                href="/dashboard/verifikasi"
-                className="inline-flex items-center gap-1 rounded-full bg-dashboard-surface px-3 py-1.5 text-xs font-medium text-foreground/80 transition-colors hover:bg-primary hover:text-primary-foreground dark:bg-muted/80"
+      {/* Filtered-to-zero Empty State */}
+      {isFilteredEmpty ? (
+        <div
+          role="status"
+          className="flex flex-col items-center justify-center rounded-2xl border border-black/[0.04] bg-card px-6 py-14 text-center dark:border-transparent"
+        >
+          <p className="text-base font-semibold text-foreground">
+            Tidak ada anggota yang cocok dengan kombinasi filter ini
+          </p>
+          <p className="mt-1.5 max-w-md text-[13px] leading-relaxed text-foreground/70">
+            Longgarkan rentang usia atau hapus salah satu filter aktif di atas
+            untuk melihat distribusi anggota.
+          </p>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => onChangeFilters({})}
+            className="mt-5 min-h-10 cursor-pointer gap-1.5 rounded-lg border border-border/60 bg-background px-4 text-xs font-medium text-foreground hover:bg-dashboard-surface"
+          >
+            <RotateCcw className="size-3.5" aria-hidden="true" />
+            <span>Reset semua filter</span>
+          </Button>
+        </div>
+      ) : !isError ? (
+        <>
+          {/* Row 1: Jenjang Pendidikan (Interactive Bar List) + Sebaran Usia (Interactive Histogram + Slider) */}
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+            <div className="lg:col-span-6">
+              <DashboardSurfaceCard
+                title="Jenjang Pendidikan"
+                description={
+                  pendidikanInsight ?? "Distribusi pendidikan terakhir anggota"
+                }
+                className="h-full"
               >
-                <span>Verifikasi</span>
-                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </Link>
-            ) : undefined
-          }
-          isLoading={isLoading}
-          onSelectItem={
-            onDrilldown
-              ? (item) =>
-                  onDrilldown({
-                    kind: "registrasi",
-                    title: `Pendaftar · ${item.label}`,
-                    subtitle: `Daftar berkas pendaftaran dengan status "${item.label}".`,
-                    badge: `${item.value.toLocaleString("id-ID")} Pendaftar`,
-                    statusVerifikasi: item.key,
-                  })
-              : undefined
-          }
-        />
-      </div>
+                {isLoading ? (
+                  <div className="space-y-2.5">
+                    <Skeleton className="h-10 w-full rounded-xl" />
+                    <Skeleton className="h-10 w-full rounded-xl" />
+                    <Skeleton className="h-10 w-full rounded-xl" />
+                    <Skeleton className="h-10 w-4/5 rounded-xl" />
+                  </div>
+                ) : (
+                  <InteractiveBarList
+                    ariaLabel="Sebaran jenjang pendidikan anggota"
+                    items={pendidikanEntries}
+                    maxVisible={8}
+                    emptyText="Belum ada data jenjang pendidikan anggota."
+                    onToggle={(key) =>
+                      onChangeFilters({
+                        ...filters,
+                        pendidikanUuid: toggleListValue(
+                          filters.pendidikanUuid,
+                          key,
+                        ),
+                      })
+                    }
+                  />
+                )}
+              </DashboardSurfaceCard>
+            </div>
+
+            <div className="lg:col-span-6">
+              <DashboardSurfaceCard
+                title="Sebaran Usia"
+                description={usiaInsight ?? "Berdasarkan tanggal lahir anggota"}
+                className="h-full"
+              >
+                {isLoading ? (
+                  <div className="space-y-3">
+                    <Skeleton className="h-36 w-full rounded-xl" />
+                    <Skeleton className="h-16 w-full rounded-xl" />
+                  </div>
+                ) : (
+                  <InteractiveAgeHistogram
+                    buckets={usiaBuckets}
+                    usiaMin={filters.usiaMin}
+                    usiaMax={filters.usiaMax}
+                    usiaBelumDiisi={filters.usiaBelumDiisi}
+                    onChangeAge={(ageNext) =>
+                      onChangeFilters({ ...filters, ...ageNext })
+                    }
+                  />
+                )}
+              </DashboardSurfaceCard>
+            </div>
+          </div>
+
+          {/* Row 2: Bidang Profesi + Sebaran Wilayah Segmen (Asymmetric 7/5 atau 12) */}
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+            <div
+              className={
+                wilayahEntries.length > 0 || isLoading
+                  ? "lg:col-span-7"
+                  : "lg:col-span-12"
+              }
+            >
+              <DashboardSurfaceCard
+                title="Bidang Profesi"
+                description={
+                  profesiInsight ?? "Klaster keahlian berdasarkan pekerjaan"
+                }
+                action={
+                  canAccessBidangProfesi ? (
+                    <Link
+                      href="/dashboard/bidang-profesi"
+                      className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-dashboard-surface px-2.5 py-1 text-xs font-medium text-foreground/85 transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-muted/80"
+                    >
+                      <span>Kelola</span>
+                      <ArrowUpRight
+                        className="size-3.5"
+                        aria-hidden="true"
+                      />
+                    </Link>
+                  ) : undefined
+                }
+                className="h-full"
+              >
+                {isLoading ? (
+                  <div className="space-y-2.5">
+                    <Skeleton className="h-10 w-full rounded-xl" />
+                    <Skeleton className="h-10 w-full rounded-xl" />
+                    <Skeleton className="h-10 w-full rounded-xl" />
+                  </div>
+                ) : (
+                  <InteractiveBarList
+                    ariaLabel="Sebaran bidang profesi anggota"
+                    items={profesiEntries}
+                    maxVisible={6}
+                    emptyText="Belum ada data bidang profesi pada segmen ini."
+                    onToggle={(key) =>
+                      onChangeFilters({
+                        ...filters,
+                        bidangProfesiUuid: toggleListValue(
+                          filters.bidangProfesiUuid,
+                          key,
+                        ),
+                      })
+                    }
+                  />
+                )}
+              </DashboardSurfaceCard>
+            </div>
+
+            {wilayahEntries.length > 0 || isLoading ? (
+              <div className="lg:col-span-5">
+                <DashboardSurfaceCard
+                  title={
+                    demografiData?.tingkat === "DPD"
+                      ? "Sebaran DPC"
+                      : "Sebaran DPD"
+                  }
+                  description={wilayahInsight ?? "Persebaran wilayah segmen"}
+                  className="h-full"
+                >
+                  {isLoading ? (
+                    <div className="space-y-2.5">
+                      <Skeleton className="h-10 w-full rounded-xl" />
+                      <Skeleton className="h-10 w-full rounded-xl" />
+                      <Skeleton className="h-10 w-full rounded-xl" />
+                    </div>
+                  ) : (
+                    <InteractiveBarList
+                      ariaLabel="Sebaran wilayah anggota pada segmen aktif"
+                      items={wilayahEntries}
+                      maxVisible={6}
+                      emptyText="Belum ada anggota terpetakan pada wilayah."
+                      onToggle={(kode) => {
+                        if (demografiData?.tingkat === "DPD") {
+                          onChangeFilters({
+                            ...filters,
+                            kodeKabupaten: toggleListValue(
+                              filters.kodeKabupaten,
+                              kode,
+                            ),
+                          });
+                        } else {
+                          onChangeFilters({
+                            ...filters,
+                            kodeProvinsi: toggleListValue(
+                              filters.kodeProvinsi,
+                              kode,
+                            ),
+                          });
+                        }
+                      }}
+                    />
+                  )}
+                </DashboardSurfaceCard>
+              </div>
+            ) : null}
+          </div>
+
+          {/* Row 3: 3 Segmented Distribution Strips (Status KTA, Sumber Pendaftaran, Keanggotaan) */}
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <DashboardSurfaceCard title="Status KTA" className="h-full">
+              {isLoading ? (
+                <Skeleton className="h-28 w-full rounded-xl" />
+              ) : (
+                <SegmentedDistributionBar
+                  ariaLabel="Komposisi status KTA digital"
+                  items={ktaSegments}
+                  emptyText="Belum ada data status KTA."
+                  onSelect={(entry) =>
+                    onChangeFilters({
+                      ...filters,
+                      statusKta: toggleListValue(filters.statusKta, entry.key),
+                    })
+                  }
+                />
+              )}
+            </DashboardSurfaceCard>
+
+            <DashboardSurfaceCard title="Sumber Pendaftaran" className="h-full">
+              {isLoading ? (
+                <Skeleton className="h-28 w-full rounded-xl" />
+              ) : (
+                <SegmentedDistributionBar
+                  ariaLabel="Sebaran sumber pendaftaran anggota"
+                  items={sumberSegments}
+                  emptyText="Belum ada data sumber pendaftaran."
+                  onSelect={(entry) =>
+                    onChangeFilters({
+                      ...filters,
+                      sumberPendaftaran: toggleListValue(
+                        filters.sumberPendaftaran,
+                        entry.key,
+                      ),
+                    })
+                  }
+                />
+              )}
+            </DashboardSurfaceCard>
+
+            <DashboardSurfaceCard title="Status Keanggotaan" className="h-full">
+              {isLoading ? (
+                <Skeleton className="h-28 w-full rounded-xl" />
+              ) : (
+                <SegmentedDistributionBar
+                  ariaLabel="Sebaran status keanggotaan"
+                  items={keanggotaanSegments}
+                  emptyText="Belum ada data status keanggotaan."
+                  onSelect={(entry) =>
+                    onChangeFilters({
+                      ...filters,
+                      statusKeanggotaan: toggleListValue(
+                        filters.statusKeanggotaan,
+                        entry.key,
+                      ),
+                    })
+                  }
+                />
+              )}
+            </DashboardSurfaceCard>
+          </div>
+        </>
+      ) : null}
     </div>
   );
 }

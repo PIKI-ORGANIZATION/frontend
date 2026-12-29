@@ -31,10 +31,13 @@ import {
   parseWilayahFilterValue,
   useWilayahFilterOptions,
 } from "@/hooks/api/useWilayahFilterOptions";
+import { appendDemografiFilterParams } from "@/hooks/api/useSatuData";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { apiFetch } from "@/lib/api";
 import { isSuperAdmin } from "@/lib/rbac";
 import { cn } from "@/lib/utils";
+import type { SatuDataDemografiFilter } from "@/types/cms";
+import { computeAgeYearsFromIso, resolveStatusMeta } from "./satu-data.constants";
 
 type FilterScope = "all" | "active" | "inactive";
 
@@ -42,9 +45,17 @@ interface ExportAnggotaItem {
   namaLengkap?: string;
   noKta?: string;
   statusKta?: string;
+  tanggalLahir?: string | null;
   provinsi?: string;
   kotaDomisili?: string;
   noWa?: string;
+  sumberPendaftaran?: string;
+  pendidikanRef?: {
+    nama?: string;
+  } | null;
+  pekerjaanRef?: {
+    nama?: string;
+  } | null;
   akun?: {
     email?: string;
   };
@@ -52,6 +63,15 @@ interface ExportAnggotaItem {
     namaCabang?: string;
     provinsi?: string;
   };
+}
+
+interface DataExportDialogProps {
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  hideTrigger?: boolean;
+  segmentFilters?: SatuDataDemografiFilter;
+  segmentSummary?: string;
+  segmentTotal?: number;
 }
 
 interface AnggotaListApiResponse {
@@ -89,11 +109,22 @@ function sanitizeCsvCell(value: string): string {
   return `"${guarded}"`;
 }
 
-export function DataExportDialog() {
+export function DataExportDialog({
+  open: controlledOpen,
+  onOpenChange: controlledOnOpenChange,
+  hideTrigger = false,
+  segmentFilters,
+  segmentSummary,
+  segmentTotal,
+}: DataExportDialogProps = {}) {
   const { user } = useCurrentUser();
   const isDpp = isSuperAdmin(user);
 
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = controlledOpen !== undefined ? controlledOpen : internalOpen;
+  const setOpen = controlledOnOpenChange ?? setInternalOpen;
+
+  const isSegmentMode = Boolean(segmentFilters);
   const [isExporting, setIsExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
   const [format, setFormat] = useState<"csv" | "json">("csv");
@@ -102,12 +133,12 @@ export function DataExportDialog() {
 
   const { options: wilayahOptions } = useWilayahFilterOptions({
     user,
-    enabled: open && isDpp,
+    enabled: open && isDpp && !isSegmentMode,
   });
 
   const activeWilayahFilter = useMemo(
-    () => (isDpp ? parseWilayahFilterValue(selectedCabang) : {}),
-    [isDpp, selectedCabang],
+    () => (isDpp && !isSegmentMode ? parseWilayahFilterValue(selectedCabang) : {}),
+    [isDpp, isSegmentMode, selectedCabang],
   );
 
   const handleOpenChange = (nextOpen: boolean) => {
@@ -131,24 +162,33 @@ export function DataExportDialog() {
         const queryParams = new URLSearchParams();
         queryParams.append("currentPage", String(page));
         queryParams.append("pageSize", String(batchSize));
-        if (filterScope === "active") queryParams.append("statusKta", "ACTIVE");
-        if (filterScope === "inactive") {
-          queryParams.append("statusKta", "INACTIVE");
-        }
-        if (activeWilayahFilter.kodeProvinsi) {
-          queryParams.append("kodeProvinsi", activeWilayahFilter.kodeProvinsi);
-        }
-        if (activeWilayahFilter.provinsi) {
-          queryParams.append("provinsi", activeWilayahFilter.provinsi);
-        }
-        if (activeWilayahFilter.kodeKabupaten) {
-          queryParams.append(
-            "kodeKabupaten",
-            activeWilayahFilter.kodeKabupaten,
-          );
-        }
-        if (activeWilayahFilter.dpc) {
-          queryParams.append("dpc", activeWilayahFilter.dpc);
+
+        if (isSegmentMode && segmentFilters) {
+          appendDemografiFilterParams(queryParams, segmentFilters);
+        } else {
+          if (filterScope === "active")
+            queryParams.append("statusKta", "ACTIVE");
+          if (filterScope === "inactive") {
+            queryParams.append("statusKta", "INACTIVE");
+          }
+          if (activeWilayahFilter.kodeProvinsi) {
+            queryParams.append(
+              "kodeProvinsi",
+              activeWilayahFilter.kodeProvinsi,
+            );
+          }
+          if (activeWilayahFilter.provinsi) {
+            queryParams.append("provinsi", activeWilayahFilter.provinsi);
+          }
+          if (activeWilayahFilter.kodeKabupaten) {
+            queryParams.append(
+              "kodeKabupaten",
+              activeWilayahFilter.kodeKabupaten,
+            );
+          }
+          if (activeWilayahFilter.dpc) {
+            queryParams.append("dpc", activeWilayahFilter.dpc);
+          }
         }
 
         const json = await apiFetch<AnggotaListApiResponse>(
@@ -167,14 +207,16 @@ export function DataExportDialog() {
       }
 
       const timestamp = new Date().toISOString().slice(0, 10);
-      const wilayahSlug =
-        activeWilayahFilter.label
+      const wilayahSlug = isSegmentMode
+        ? "-segmen-demografi"
+        : activeWilayahFilter.label
           ? `-${activeWilayahFilter.label
               .toLowerCase()
               .replace(/[^a-z0-9]+/g, "-")
               .replace(/(^-|-$)/g, "")}`
           : "";
-      const filename = `Data-Anggota-PIKI${wilayahSlug}-${filterScope}-${timestamp}.${format}`;
+      const scopeSlug = isSegmentMode ? "" : `-${filterScope}`;
+      const filename = `Data-Anggota-PIKI${wilayahSlug}${scopeSlug}-${timestamp}.${format}`;
 
       if (format === "csv") {
         const headers = [
@@ -182,26 +224,44 @@ export function DataExportDialog() {
           "Nama Lengkap",
           "Nomor KTA",
           "Status KTA",
+          "Pendidikan",
+          "Tanggal Lahir",
+          "Usia (Tahun)",
+          "Pekerjaan",
           "Wilayah / DPD",
           "Cabang / DPC",
+          "Sumber Pendaftaran",
           "No WhatsApp",
           "Email Akun",
         ];
 
         const csvRows = [
           headers.join(","),
-          ...records.map((r, idx) =>
-            [
+          ...records.map((r, idx) => {
+            const ageYears = computeAgeYearsFromIso(r.tanggalLahir);
+            const dobFormatted = r.tanggalLahir
+              ? new Date(r.tanggalLahir).toLocaleDateString("id-ID")
+              : "-";
+            const sumberLabel = resolveStatusMeta(
+              "sumber",
+              r.sumberPendaftaran || "WEB_REGISTRASI",
+            ).label;
+            return [
               idx + 1,
               sanitizeCsvCell(r.namaLengkap || "-"),
               sanitizeCsvCell(r.noKta || "-"),
               sanitizeCsvCell(r.statusKta || "INACTIVE"),
+              sanitizeCsvCell(r.pendidikanRef?.nama || "-"),
+              sanitizeCsvCell(dobFormatted),
+              sanitizeCsvCell(ageYears !== null ? String(ageYears) : "-"),
+              sanitizeCsvCell(r.pekerjaanRef?.nama || "-"),
               sanitizeCsvCell(r.provinsi || r.cabang?.provinsi || "-"),
               sanitizeCsvCell(r.cabang?.namaCabang || r.kotaDomisili || "-"),
+              sanitizeCsvCell(sumberLabel),
               sanitizeCsvCell(r.noWa || "-"),
               sanitizeCsvCell(r.akun?.email || "-"),
-            ].join(","),
-          ),
+            ].join(",");
+          }),
         ];
 
         const blob = new Blob(["\uFEFF" + csvRows.join("\r\n")], {
@@ -247,26 +307,29 @@ export function DataExportDialog() {
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogTrigger
-        render={
-          <Button
-            size="sm"
-            className={cn(dashboardPrimaryButtonClass, "gap-2 px-4")}
-          />
-        }
-      >
-        <Download className="h-4 w-4" aria-hidden="true" />
-        <span>Ekspor Data</span>
-      </DialogTrigger>
+      {!hideTrigger ? (
+        <DialogTrigger
+          render={
+            <Button
+              size="sm"
+              className={cn(dashboardPrimaryButtonClass, "gap-2 px-4")}
+            />
+          }
+        >
+          <Download className="h-4 w-4" aria-hidden="true" />
+          <span>Ekspor Data</span>
+        </DialogTrigger>
+      ) : null}
 
       <DialogContent className="sm:max-w-[460px]">
         <DialogHeader className="space-y-1.5 text-left">
           <DialogTitle className="text-[17px] font-semibold tracking-tight text-foreground">
-            Ekspor Data Anggota
+            {isSegmentMode ? "Ekspor Segmen Demografi" : "Ekspor Data Anggota"}
           </DialogTitle>
           <DialogDescription className="text-[13px] leading-relaxed text-muted-foreground">
-            Unduh rekapan anggota terdaftar dan status KTA digital dalam format
-            CSV (Excel) atau JSON.
+            {isSegmentMode
+              ? "Unduh daftar anggota sesuai seluruh filter demografi yang sedang aktif dalam format CSV (Excel) atau JSON."
+              : "Unduh rekapan anggota terdaftar dan status KTA digital dalam format CSV (Excel) atau JSON."}
           </DialogDescription>
         </DialogHeader>
 
@@ -281,6 +344,26 @@ export function DataExportDialog() {
               title="Gagal mengekspor data"
               message={exportError}
             />
+          ) : null}
+
+          {isSegmentMode ? (
+            <div className="rounded-xl bg-dashboard-surface p-3.5 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold text-foreground">
+                  Filter Segmen Aktif
+                </span>
+                {segmentTotal !== undefined ? (
+                  <span className="font-mono font-semibold tabular-nums text-primary dark:text-blue-400">
+                    {segmentTotal.toLocaleString("id-ID")} anggota
+                  </span>
+                ) : null}
+              </div>
+              {segmentSummary ? (
+                <p className="mt-1.5 leading-relaxed text-foreground/75">
+                  {segmentSummary}
+                </p>
+              ) : null}
+            </div>
           ) : null}
 
           {/* 1. Format Berkas */}
@@ -346,8 +429,8 @@ export function DataExportDialog() {
             </div>
           </div>
 
-          {/* 2. Cakupan Wilayah (khusus DPP / Super Admin) */}
-          {isDpp ? (
+          {/* 2. Cakupan Wilayah (khusus DPP / Super Admin saat mode non-segmen) */}
+          {isDpp && !isSegmentMode ? (
             <div className="space-y-2">
               <p className="text-[13px] font-medium text-foreground">
                 Wilayah / Cabang
@@ -373,56 +456,58 @@ export function DataExportDialog() {
             </div>
           ) : null}
 
-          {/* 3. Lingkup Status Anggota */}
-          <div className="space-y-2">
-            <p className="text-[13px] font-medium text-foreground">
-              Lingkup Status Anggota
-            </p>
+          {/* 3. Lingkup Status Anggota (hanya saat mode non-segmen) */}
+          {!isSegmentMode ? (
             <div className="space-y-2">
-              {FILTER_OPTIONS.map((opt) => {
-                const selected = filterScope === opt.id;
-                return (
-                  <label
-                    key={opt.id}
-                    className={cn(
-                      "flex cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-3 transition-colors",
-                      selected
-                        ? "border-primary/60 bg-primary/[0.08]"
-                        : "border-transparent bg-dashboard-surface hover:bg-muted/70",
-                    )}
-                  >
-                    <input
-                      type="radio"
-                      name="export-scope"
-                      value={opt.id}
-                      checked={selected}
-                      onChange={() => setFilterScope(opt.id)}
-                      className="sr-only"
-                    />
-                    <div className="min-w-0 space-y-0.5">
-                      <p className="text-[13.5px] font-medium text-foreground">
-                        {opt.label}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        {opt.desc}
-                      </p>
-                    </div>
-                    <span
-                      aria-hidden="true"
+              <p className="text-[13px] font-medium text-foreground">
+                Lingkup Status Anggota
+              </p>
+              <div className="space-y-2">
+                {FILTER_OPTIONS.map((opt) => {
+                  const selected = filterScope === opt.id;
+                  return (
+                    <label
+                      key={opt.id}
                       className={cn(
-                        "flex size-5 shrink-0 items-center justify-center rounded-full border transition-colors",
+                        "flex cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-3 transition-colors",
                         selected
-                          ? "border-primary bg-primary text-primary-foreground"
-                          : "border-border/80 bg-card",
+                          ? "border-primary/60 bg-primary/[0.08]"
+                          : "border-transparent bg-dashboard-surface hover:bg-muted/70",
                       )}
                     >
-                      {selected ? <Check className="size-3 stroke-[2.75]" /> : null}
-                    </span>
-                  </label>
-                );
-              })}
+                      <input
+                        type="radio"
+                        name="export-scope"
+                        value={opt.id}
+                        checked={selected}
+                        onChange={() => setFilterScope(opt.id)}
+                        className="sr-only"
+                      />
+                      <div className="min-w-0 space-y-0.5">
+                        <p className="text-[13.5px] font-medium text-foreground">
+                          {opt.label}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {opt.desc}
+                        </p>
+                      </div>
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          "flex size-5 shrink-0 items-center justify-center rounded-full border transition-colors",
+                          selected
+                            ? "border-primary bg-primary text-primary-foreground"
+                            : "border-border/80 bg-card",
+                        )}
+                      >
+                        {selected ? <Check className="size-3 stroke-[2.75]" /> : null}
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
             </div>
-          </div>
+          ) : null}
         </fieldset>
 
         <DialogFooter className="gap-2 pt-3">

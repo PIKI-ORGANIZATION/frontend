@@ -381,3 +381,91 @@ export interface SatuDataPublikResponse {
   };
   anggotaPerBidangProfesi: BidangProfesiCountItem[];
 }
+
+export interface SatuDataDemografiFilter {
+  pendidikanUuid?: string[];
+  bidangProfesiUuid?: string[];
+  pekerjaanUuid?: string[];
+  kodeProvinsi?: string[];
+  kodeKabupaten?: string[];
+  statusKta?: string[];
+  statusKeanggotaan?: string[];
+  sumberPendaftaran?: string[];
+  usiaMin?: number;
+  usiaMax?: number;
+  usiaBelumDiisi?: boolean;
+}
+
+export interface DemografiFilterOption {
+  value: string;
+  label: string;
+  count: number;
+  bidangProfesiUuid?: string | null;
+}
+
+export interface DemografiDpcOption {
+  kodeKabupaten: string;
+  nama: string;
+  count: number;
+}
+
+export interface DemografiDpdOption {
+  kodeProvinsi: string;
+  nama: string;
+  count: number;
+  dpcList: DemografiDpcOption[];
+}
+
+export interface DemografiPendidikanItem {
+  uuid: string | null;
+  nama: string;
+  jumlah: number;
+}
+
+export interface DemografiUsiaItem {
+  key: string;
+  label: string;
+  min: number | null;
+  max: number | null;
+  jumlah: number;
+}
+
+export interface DemografiPekerjaanItem {
+  uuid: string | null;
+  nama: string;
+  bidangProfesiUuid: string | null;
+  jumlah: number;
+}
+
+export interface DemografiWilayahItem {
+  kode: string;
+  nama: string;
+  tingkat: "DPD" | "DPC";
+  jumlah: number;
+}
+
+export interface SatuDataDemografiResponse {
+  tingkat: "DPP" | "DPD" | "DPC" | null;
+  ringkasan: {
+    totalPopulasi: number;
+    totalTersaring: number;
+    persentasePopulasi: number;
+    terverifikasiTersaring: number;
+    ktaAktifTersaring: number;
+  };
+  perPendidikan: DemografiPendidikanItem[];
+  perKelompokUsia: DemografiUsiaItem[];
+  perBidangProfesi: BidangProfesiCountItem[];
+  perPekerjaan: DemografiPekerjaanItem[];
+  perWilayah: DemografiWilayahItem[];
+  perStatusKta: LabelCountItem[];
+  perStatusKeanggotaan: LabelCountItem[];
+  perSumberPendaftaran: LabelCountItem[];
+  filterOptions: {
+    pendidikan: DemografiFilterOption[];
+    bidangProfesi: DemografiFilterOption[];
+    pekerjaan: DemografiFilterOption[];
+    dpd: DemografiDpdOption[];
+    dpc: DemografiDpcOption[];
+  };
+}

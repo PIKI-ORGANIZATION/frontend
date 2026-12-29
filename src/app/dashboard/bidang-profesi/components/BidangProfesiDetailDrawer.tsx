@@ -13,14 +13,13 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
-  dashboardGhostButtonClass,
-  dashboardPrimaryButtonClass,
-} from "@/components/dashboard/ui/dashboard-primitives";
-import {
   DashboardDetailSheet,
   DetailField,
   DetailSection,
   StatusDotPill,
+  drawerDestructiveButtonClass,
+  drawerGhostButtonClass,
+  drawerPrimaryButtonClass,
 } from "@/components/dashboard/ui/dashboard-sheet";
 import { getSafeImageSrc } from "@/features/galeri/types";
 import type { BidangProfesi } from "@/types/cms";
@@ -74,11 +73,11 @@ export function BidangProfesiDetailDrawer({
         item && pubMeta ? (
           <div className="flex flex-wrap items-center gap-2">
             <StatusDotPill label={pubMeta.label} tone={pubMeta.tone} />
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-muted/70 px-2.5 py-0.5 text-xs font-medium text-foreground">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-dashboard-surface px-2.5 py-1 text-xs font-medium text-foreground dark:bg-muted/70">
               <BidangProfesiIcon
                 ikon={item.ikon}
                 alt={item.nama}
-                className="size-3.5 text-primary"
+                className="size-3.5 text-primary dark:text-blue-400"
               />
               <span className="font-mono tabular-nums">
                 {item.jumlahAnggota.toLocaleString("id-ID")} anggota
@@ -90,29 +89,27 @@ export function BidangProfesiDetailDrawer({
       }
       footer={
         item && canManage ? (
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
             <div className="flex flex-wrap items-center gap-2">
               <Button
                 type="button"
-                size="sm"
                 variant="ghost"
                 disabled={isBusy}
                 onClick={() => onDelete(item)}
-                className="h-9 rounded-full px-3.5 text-[13px] text-destructive hover:bg-destructive/10 hover:text-destructive cursor-pointer"
+                className={drawerDestructiveButtonClass}
               >
-                <Trash2 className="size-4" />
+                <Trash2 className="size-4" aria-hidden="true" />
                 <span>Hapus</span>
               </Button>
               {item.statusPublikasi !== "ARCHIVED" ? (
                 <Button
                   type="button"
-                  size="sm"
                   variant="ghost"
                   disabled={isBusy}
                   onClick={() => onArchive(item)}
-                  className={dashboardGhostButtonClass}
+                  className={drawerGhostButtonClass}
                 >
-                  <Archive className="size-4" />
+                  <Archive className="size-4" aria-hidden="true" />
                   <span>Arsipkan</span>
                 </Button>
               ) : null}
@@ -121,30 +118,28 @@ export function BidangProfesiDetailDrawer({
             <div className="flex flex-wrap items-center gap-2">
               <Button
                 type="button"
-                size="sm"
-                variant="outline"
+                variant="ghost"
                 disabled={isBusy}
                 onClick={() => onToggleStatus(item)}
-                className="h-9 rounded-full px-4 text-[13px] cursor-pointer"
+                className={drawerGhostButtonClass}
               >
                 {isBusy ? (
-                  <Loader2 className="size-4 animate-spin" />
+                  <Loader2 className="size-4 animate-spin" aria-hidden="true" />
                 ) : item.statusPublikasi === "PUBLISHED" ? (
-                  <EyeOff className="size-4" />
+                  <EyeOff className="size-4" aria-hidden="true" />
                 ) : (
-                  <Globe className="size-4" />
+                  <Globe className="size-4" aria-hidden="true" />
                 )}
                 <span>{getToggleBidangProfesiLabel(item.statusPublikasi)}</span>
               </Button>
               <Button
-                size="sm"
-                className={dashboardPrimaryButtonClass}
+                className={drawerPrimaryButtonClass}
                 nativeButton={false}
                 render={
                   <Link href={`/dashboard/bidang-profesi/${item.uuid}/edit`} />
                 }
               >
-                <Edit2 className="size-4" />
+                <Edit2 className="size-4" aria-hidden="true" />
                 <span>Ubah Bidang</span>
               </Button>
             </div>
@@ -173,7 +168,7 @@ export function BidangProfesiDetailDrawer({
             <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
               <DetailField
                 label="Slug Publik"
-                value={item.slug ? `/bidang-profesi/${item.slug}` : "—"}
+                value={item.slug ? `/bidang-profesi/${item.slug}` : "-"}
                 mono
               />
               <DetailField
@@ -192,7 +187,7 @@ export function BidangProfesiDetailDrawer({
                     <BidangProfesiIcon
                       ikon={item.ikon}
                       alt={item.nama}
-                      className="size-4 text-primary"
+                      className="size-4 text-primary dark:text-blue-400"
                     />
                     <span className="font-mono text-xs text-muted-foreground">
                       {item.ikon || "Default (Briefcase)"}

@@ -16,6 +16,10 @@ import {
   DetailField,
   DetailSection,
   StatusDotPill,
+  drawerDestructiveButtonClass,
+  drawerDestructiveSolidButtonClass,
+  drawerGhostButtonClass,
+  drawerPrimaryButtonClass,
   type StatusPillTone,
 } from "@/components/dashboard/ui/dashboard-sheet";
 import { RegistrasiItem } from "@/hooks/api/useVerifikasi";
@@ -128,7 +132,7 @@ export function ReviewModal({
         type="button"
         variant="ghost"
         onClick={() => handleOpenChange(false)}
-        className="h-10 rounded-full bg-dashboard-surface px-5 text-[13.5px] font-medium text-foreground hover:bg-muted dark:bg-muted/70 cursor-pointer"
+        className={drawerGhostButtonClass}
       >
         Tutup
       </Button>
@@ -140,7 +144,7 @@ export function ReviewModal({
         variant="ghost"
         disabled={isCurrentPending}
         onClick={() => setIsRejecting(true)}
-        className="h-10 rounded-full px-4 text-[13.5px] font-medium text-rose-600 hover:bg-rose-500/10 hover:text-rose-700 dark:text-rose-400 cursor-pointer"
+        className={drawerDestructiveButtonClass}
       >
         Tolak Pendaftaran
       </Button>
@@ -149,7 +153,7 @@ export function ReviewModal({
           type="button"
           variant="ghost"
           onClick={() => handleOpenChange(false)}
-          className="h-10 rounded-full bg-dashboard-surface px-4 text-[13.5px] font-medium text-foreground hover:bg-muted dark:bg-muted/70 cursor-pointer"
+          className={drawerGhostButtonClass}
         >
           Batal
         </Button>
@@ -162,7 +166,7 @@ export function ReviewModal({
               handleOpenChange(false);
             }
           }}
-          className="h-10 gap-1.5 rounded-full bg-primary px-5 text-[13.5px] font-medium text-primary-foreground hover:bg-primary/90 cursor-pointer"
+          className={drawerPrimaryButtonClass}
         >
           {isCurrentPending ? (
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -180,7 +184,7 @@ export function ReviewModal({
         variant="ghost"
         onClick={() => setIsRejecting(false)}
         disabled={isCurrentPending}
-        className="h-10 rounded-full bg-dashboard-surface px-4 text-[13.5px] font-medium text-foreground hover:bg-muted dark:bg-muted/70 cursor-pointer"
+        className={drawerGhostButtonClass}
       >
         Kembali
       </Button>
@@ -193,7 +197,7 @@ export function ReviewModal({
             onReject(selectedItem.id, rejectReason.trim());
           }
         }}
-        className="h-10 gap-1.5 rounded-full px-5 text-[13.5px] font-medium cursor-pointer"
+        className={drawerDestructiveSolidButtonClass}
       >
         {isCurrentPending && (
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />

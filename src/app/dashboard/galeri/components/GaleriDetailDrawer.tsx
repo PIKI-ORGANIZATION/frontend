@@ -18,11 +18,10 @@ import {
   DetailField,
   DetailSection,
   StatusDotPill,
+  drawerDestructiveButtonClass,
+  drawerGhostButtonClass,
+  drawerPrimaryButtonClass,
 } from "@/components/dashboard/ui/dashboard-sheet";
-import {
-  dashboardGhostButtonClass,
-  dashboardPrimaryButtonClass,
-} from "@/components/dashboard/ui/dashboard-primitives";
 import {
   GaleriItem,
   formatTanggalIndo,
@@ -146,7 +145,7 @@ export function GaleriDetailDrawer({
             ) : null}
 
             {allItems.length > 1 && currentIndex >= 0 ? (
-              <div className="ml-auto inline-flex items-center gap-1 rounded-full bg-dashboard-surface px-1.5 py-0.5 font-mono text-xs tabular-nums text-muted-foreground dark:bg-muted/70">
+              <div className="ml-auto inline-flex items-center gap-0.5 rounded-xl bg-dashboard-surface p-0.5 font-mono text-xs tabular-nums text-foreground/70 dark:bg-dashboard-surface">
                 <button
                   type="button"
                   disabled={currentIndex <= 0}
@@ -154,11 +153,11 @@ export function GaleriDetailDrawer({
                     currentIndex > 0 && onNavigate?.(allItems[currentIndex - 1])
                   }
                   aria-label="Dokumentasi sebelumnya"
-                  className="flex size-6 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-card hover:text-foreground disabled:cursor-not-allowed disabled:opacity-35"
+                  className="flex min-h-10 min-w-10 sm:min-h-8 sm:min-w-8 cursor-pointer items-center justify-center rounded-lg transition-colors hover:bg-card hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-35"
                 >
-                  <ChevronLeft className="size-3.5" />
+                  <ChevronLeft className="size-4" aria-hidden="true" />
                 </button>
-                <span className="px-1">
+                <span className="px-1.5">
                   {currentIndex + 1}/{allItems.length}
                 </span>
                 <button
@@ -169,9 +168,9 @@ export function GaleriDetailDrawer({
                     onNavigate?.(allItems[currentIndex + 1])
                   }
                   aria-label="Dokumentasi selanjutnya"
-                  className="flex size-6 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-card hover:text-foreground disabled:cursor-not-allowed disabled:opacity-35"
+                  className="flex min-h-10 min-w-10 sm:min-h-8 sm:min-w-8 cursor-pointer items-center justify-center rounded-lg transition-colors hover:bg-card hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-35"
                 >
-                  <ChevronRight className="size-3.5" />
+                  <ChevronRight className="size-4" aria-hidden="true" />
                 </button>
               </div>
             ) : null}
@@ -184,14 +183,13 @@ export function GaleriDetailDrawer({
             <Button
               type="button"
               variant="ghost"
-              size="sm"
               onClick={() => {
                 onClose();
                 onDelete(item.id);
               }}
-              className="h-10 cursor-pointer rounded-full px-4 text-[13.5px] font-medium text-destructive hover:bg-destructive/10"
+              className={drawerDestructiveButtonClass}
             >
-              <Trash2 className="mr-1.5 size-4" />
+              <Trash2 className="size-4" aria-hidden="true" />
               <span>Hapus</span>
             </Button>
 
@@ -200,15 +198,15 @@ export function GaleriDetailDrawer({
                 <Button
                   type="button"
                   variant="ghost"
-                  size="sm"
                   onClick={() => onToggleFeatured(item.id)}
-                  className={dashboardGhostButtonClass}
+                  className={drawerGhostButtonClass}
                 >
                   <Star
                     className={cn(
-                      "mr-1.5 size-4",
+                      "size-4",
                       item.featured && "fill-amber-500 text-amber-500",
                     )}
+                    aria-hidden="true"
                   />
                   <span>
                     {item.featured ? "Hapus Unggulan" : "Jadikan Unggulan"}
@@ -219,23 +217,22 @@ export function GaleriDetailDrawer({
               <Button
                 type="button"
                 variant="ghost"
-                size="sm"
                 onClick={() => onToggleStatus(item.id)}
-                className={dashboardGhostButtonClass}
+                className={drawerGhostButtonClass}
               >
                 {item.status === "PUBLISHED" ? (
                   <>
-                    <EyeOff className="mr-1.5 size-4" />
+                    <EyeOff className="size-4" aria-hidden="true" />
                     <span>Jadikan Draf</span>
                   </>
                 ) : item.status === "ARCHIVED" ? (
                   <>
-                    <Eye className="mr-1.5 size-4" />
+                    <Eye className="size-4" aria-hidden="true" />
                     <span>Terbitkan</span>
                   </>
                 ) : (
                   <>
-                    <Eye className="mr-1.5 size-4" />
+                    <Eye className="size-4" aria-hidden="true" />
                     <span>Tayangkan</span>
                   </>
                 )}
@@ -243,14 +240,13 @@ export function GaleriDetailDrawer({
 
               <Button
                 type="button"
-                size="sm"
                 onClick={() => {
                   onClose();
                   onEdit(item);
                 }}
-                className={dashboardPrimaryButtonClass}
+                className={drawerPrimaryButtonClass}
               >
-                <Edit2 className="size-4" />
+                <Edit2 className="size-4" aria-hidden="true" />
                 <span>Ubah Data</span>
               </Button>
             </div>

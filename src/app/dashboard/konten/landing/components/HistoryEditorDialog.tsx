@@ -19,12 +19,12 @@ import {
 } from "@/components/ui/select";
 import {
   DashboardDetailSheet,
+  drawerGhostButtonClass,
+  drawerPrimaryButtonClass,
   useSheetSession,
 } from "@/components/dashboard/ui/dashboard-sheet";
 import {
-  dashboardGhostButtonClass,
   dashboardInputClass,
-  dashboardPrimaryButtonClass,
   dashboardSelectTriggerClass,
 } from "@/components/dashboard/ui/dashboard-primitives";
 import { HistoryEvent, HistoryStatus } from "../types";
@@ -212,7 +212,7 @@ function HistoryEditorSheet({
         variant="ghost"
         onClick={() => onOpenChange(false)}
         disabled={isSubmitting}
-        className={dashboardGhostButtonClass}
+        className={drawerGhostButtonClass}
       >
         Batal
       </Button>
@@ -221,7 +221,7 @@ function HistoryEditorSheet({
         form={HISTORY_FORM_ID}
         disabled={isSubmitting || isUploading}
         aria-busy={isSubmitting}
-        className={dashboardPrimaryButtonClass}
+        className={drawerPrimaryButtonClass}
       >
         {isSubmitting && (
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -427,10 +427,10 @@ function HistoryEditorSheet({
                       type="button"
                       onClick={() => setImage(preset.value)}
                       className={cn(
-                        "cursor-pointer rounded-full px-3 py-1.5 text-xs font-medium transition-colors",
+                        "min-h-9 cursor-pointer rounded-lg px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                         isActive
                           ? "bg-primary text-primary-foreground"
-                          : "bg-card text-muted-foreground hover:text-foreground",
+                          : "bg-card text-foreground/70 hover:text-foreground",
                       )}
                     >
                       {preset.label}
@@ -446,7 +446,7 @@ function HistoryEditorSheet({
                   size="sm"
                   disabled={isUploading}
                   onClick={() => fileInputRef.current?.click()}
-                  className="h-8 cursor-pointer gap-1.5 rounded-full bg-card px-3 text-xs font-medium text-foreground hover:bg-muted"
+                  className="min-h-9 cursor-pointer gap-1.5 rounded-lg bg-card px-3 text-xs font-medium text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <ImagePlus className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Unggah</span>
@@ -461,7 +461,7 @@ function HistoryEditorSheet({
                     onClick={() => setImage("")}
                     aria-label="Hapus gambar"
                     title="Hapus gambar"
-                    className="h-8 w-8 cursor-pointer rounded-full bg-card text-destructive hover:bg-destructive/10"
+                    className="min-h-9 min-w-9 cursor-pointer rounded-lg bg-card text-destructive hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                   </Button>
