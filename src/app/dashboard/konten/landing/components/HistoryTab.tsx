@@ -12,7 +12,6 @@ import {
   SlidersHorizontal,
   Archive,
   AlertCircle,
-  Building2,
   MoreVertical,
 } from "lucide-react";
 import { HistoryEvent } from "../types";
@@ -20,7 +19,7 @@ import { HistoryEditorDialog } from "./HistoryEditorDialog";
 import { HistoryPreviewCard } from "./HistoryPreviewCard";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { SearchableSelect } from "@/components/ui/searchable-select";
+import { CabangEntityFilterPopover } from "@/components/dashboard/filters/wilayah-cabang-filters";
 import { SkeletonTimelineList } from "@/components/ui/skeleton-presets";
 import {
   Select,
@@ -49,10 +48,7 @@ import { useSejarah } from "@/features/sejarah/hooks/useSejarah";
 import { getSafeImageSrc } from "@/features/galeri/types";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { resolveLandingCmsAccess, canWriteCabangItem } from "@/lib/rbac";
-import {
-  formatCabangSubLabel,
-  useCabangList,
-} from "@/features/wilayah/hooks/useWilayah";
+import { useCabangList } from "@/features/wilayah/hooks/useWilayah";
 import { cn } from "@/lib/utils";
 
 interface HistoryTabProps {
@@ -95,22 +91,6 @@ export function HistoryTab({
     });
     return map;
   }, [access.scope, cabangList]);
-
-  const cabangSelectOptions = useMemo(
-    () => [
-      { value: "ALL", label: "Semua Wilayah" },
-      ...cabangList.map((c) => {
-        const subLabel = formatCabangSubLabel(c);
-        return {
-          value: c.uuid,
-          label: c.namaCabang,
-          subLabel,
-          searchKey: `${c.namaCabang} ${c.provinsi || ""} ${c.kabupatenKota || ""} ${subLabel || ""}`,
-        };
-      }),
-    ],
-    [cabangList],
-  );
 
   const canManageItem = useMemo(
     () => (item: HistoryEvent) =>
@@ -325,18 +305,15 @@ export function HistoryTab({
               </div>
 
               {access.canSelectCabang && (
-                <div className="w-full sm:w-48 shrink-0">
-                  <SearchableSelect
-                    value={selectedCabang}
-                    onValueChange={setSelectedCabang}
-                    options={cabangSelectOptions}
-                    placeholder="Semua Wilayah"
-                    searchPlaceholder="Cari DPP, DPD, atau DPC..."
-                    emptyMessage="Wilayah tidak ditemukan."
-                    icon={<Building2 className="h-4 w-4 text-muted-foreground" />}
-                    triggerClassName={cn(dashboardSelectTriggerClass, "font-medium")}
-                  />
-                </div>
+                <CabangEntityFilterPopover
+                  cabangList={cabangList}
+                  value={selectedCabang}
+                  onValueChange={setSelectedCabang}
+                  allValue="ALL"
+                  size="md"
+                  triggerVariant="surface"
+                  showIcon
+                />
               )}
             </div>
 

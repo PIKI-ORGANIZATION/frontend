@@ -12,7 +12,6 @@ import {
   getPaginationRowModel,
 } from "@tanstack/react-table";
 import { Button } from "@/components/ui/button";
-import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Tabs } from "@/components/ui/tabs";
 import {
   DropdownMenu,
@@ -56,18 +55,22 @@ import {
   XCircle,
   Users,
   MoreVertical,
-  Building2,
 } from "lucide-react";
+import {
+  formatKeanggotaanSummary,
+  formatUnitOrganisasiLabel,
+} from "@/lib/kta-display";
 import { ReviewModal } from "./components/ReviewModal";
 import { AccessDeniedState } from "@/components/dashboard/AccessDeniedState";
 import {
   SkeletonTablePage,
   SkeletonTableRows,
 } from "@/components/ui/skeleton-presets";
+import { useCabangWilayahFilterData } from "@/hooks/api/useWilayahFilterOptions";
 import {
-  parseWilayahFilterValue,
-  useWilayahFilterOptions,
-} from "@/hooks/api/useWilayahFilterOptions";
+  CabangFilterPopover,
+  WilayahFilterPopover,
+} from "@/components/dashboard/filters/wilayah-cabang-filters";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { canAccessDashboardPath } from "@/lib/rbac";
 import { collatorSortFn, dateSortFn } from "@/lib/table-sorting";
@@ -89,29 +92,31 @@ export default function VerifikasiPage() {
   const canView = canAccessDashboardPath("/dashboard/verifikasi", user);
   const [activeTab, setActiveTab] = useState<TabStatus>("PENDING");
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedCabang, setSelectedCabang] = useState<string>("ALL");
+  const [selectedWilayah, setSelectedWilayah] = useState<string>("");
+  const [selectedDpd, setSelectedDpd] = useState<string>("");
+  const [selectedDpc, setSelectedDpc] = useState<string>("");
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
 
-  const { options: wilayahSelectOptions, canFilterWilayah: canFilterCabang } =
-    useWilayahFilterOptions({
-      user,
-      enabled: isReady && canView,
-    });
-
-  const activeWilayahFilter = useMemo(
-    () =>
-      canFilterCabang ? parseWilayahFilterValue(selectedCabang) : {},
-    [canFilterCabang, selectedCabang],
-  );
+  const {
+    tingkat,
+    canFilterCabang,
+    canFilterWilayah,
+    wilayahOptions,
+    dpdOptions,
+    dpcOptions,
+  } = useCabangWilayahFilterData({
+    user,
+    enabled: isReady && canView,
+  });
 
   const { data, isLoading, error } = useGetRegistrasiList({
     statusVerifikasi: activeTab,
     search: searchTerm,
-    kodeProvinsi: activeWilayahFilter.kodeProvinsi,
-    provinsi: activeWilayahFilter.provinsi,
-    kodeKabupaten: activeWilayahFilter.kodeKabupaten,
-    dpc: activeWilayahFilter.dpc,
+    wilayahProvinsi:
+      canFilterWilayah && selectedWilayah ? selectedWilayah : undefined,
+    kodeProvinsi: canFilterCabang && selectedDpd ? selectedDpd : undefined,
+    kodeKabupaten: canFilterCabang && selectedDpc ? selectedDpc : undefined,
     enabled: isReady && canView,
   });
 
@@ -156,11 +161,15 @@ export default function VerifikasiPage() {
   const counts = data?.meta?.counts;
 
   const hasActiveFilters =
-    searchTerm.length > 0 || (canFilterCabang && selectedCabang !== "ALL");
+    searchTerm.length > 0 ||
+    Boolean(selectedWilayah) ||
+    (canFilterCabang && (Boolean(selectedDpd) || Boolean(selectedDpc)));
 
   const resetAllFilters = useCallback(() => {
     setSearchTerm("");
-    setSelectedCabang("ALL");
+    setSelectedWilayah("");
+    setSelectedDpd("");
+    setSelectedDpc("");
   }, []);
 
   const TABS: {
@@ -258,30 +267,41 @@ export default function VerifikasiPage() {
       {
         id: "cabang",
         accessorFn: (row) =>
-          row.dpc ? `DPC ${row.dpc}` : row.cabang?.namaCabang || "",
+          `${formatKeanggotaanSummary({
+            jenisPengajuan: row.jenisPengajuan,
+            tingkatKeanggotaan: row.tingkatKeanggotaan,
+          })} ${formatUnitOrganisasiLabel({
+            tingkatKeanggotaan: row.tingkatKeanggotaan,
+            cabangNama: row.cabang?.namaCabang,
+            dpc: row.dpc,
+            dpd: row.dpd || row.dpp,
+          })}`,
         sortingFn: collatorSortFn,
         header: ({ column }) => (
-          <DataTableColumnHeader column={column} title="Cabang / Wilayah" />
+          <DataTableColumnHeader column={column} title="Keanggotaan" />
         ),
         cell: ({ row }) => {
           const item = row.original;
-          const namaCabang = item.dpc
-            ? `DPC ${item.dpc}`
-            : item.cabang?.namaCabang || "-";
-          const namaDaerah = item.dpd
-            ? `DPD ${item.dpd}`
-            : item.cabang?.provinsi || item.dpp || "";
+          const unitLabel = formatUnitOrganisasiLabel({
+            tingkatKeanggotaan: item.tingkatKeanggotaan,
+            cabangNama: item.cabang?.namaCabang,
+            dpc: item.dpc,
+            dpd: item.dpd || item.dpp,
+          });
+          const summary = formatKeanggotaanSummary({
+            jenisPengajuan: item.jenisPengajuan,
+            tingkatKeanggotaan: item.tingkatKeanggotaan,
+          });
 
           return (
             <div className="flex flex-col min-w-0">
               <span className="text-[13.5px] font-medium text-foreground truncate">
-                {namaCabang}
+                {unitLabel}
               </span>
-              {namaDaerah && (
-                <span className="text-xs text-muted-foreground truncate">
-                  {namaDaerah}
-                </span>
-              )}
+              <span className="text-xs text-muted-foreground truncate">
+                {summary}
+                {item.kabupatenKotaKtp ? ` · KTP: ${item.kabupatenKotaKtp}` : ""}
+              </span>
             </div>
           );
         },
@@ -620,19 +640,45 @@ export default function VerifikasiPage() {
             onResetFilters={resetAllFilters}
             columnLabels={COLUMN_LABELS}
           >
-            {canFilterCabang && wilayahSelectOptions.length > 1 && (
-              <div className="w-full sm:w-60">
-                <SearchableSelect
-                  value={selectedCabang}
-                  onValueChange={setSelectedCabang}
-                  options={wilayahSelectOptions}
-                  placeholder="Semua Wilayah"
-                  searchPlaceholder="Cari DPD atau DPC..."
-                  emptyMessage="Wilayah tidak ditemukan."
-                  icon={<Building2 className="size-4 text-muted-foreground" />}
-                  triggerClassName="h-10 rounded-xl border-transparent bg-dashboard-surface dark:border-transparent dark:bg-dashboard-surface px-3.5 text-[13.5px] font-medium hover:bg-muted/80"
-                />
-              </div>
+            {canFilterWilayah && wilayahOptions.length > 0 && (
+              <WilayahFilterPopover
+                multiple={false}
+                options={wilayahOptions}
+                selected={selectedWilayah ? [selectedWilayah] : []}
+                onToggle={(kode) =>
+                  setSelectedWilayah((prev) => (prev === kode ? "" : kode))
+                }
+                onClear={() => setSelectedWilayah("")}
+                size="md"
+                triggerVariant="surface"
+                showIcon
+              />
+            )}
+
+            {canFilterCabang && (
+              <CabangFilterPopover
+                multiple={false}
+                tingkat={tingkat}
+                dpdOptions={dpdOptions}
+                dpcOptions={dpcOptions}
+                selectedDpd={selectedDpd ? [selectedDpd] : []}
+                selectedDpc={selectedDpc ? [selectedDpc] : []}
+                onToggleDpd={(kode) => {
+                  setSelectedDpd((prev) => (prev === kode ? "" : kode));
+                  setSelectedDpc("");
+                }}
+                onToggleDpc={(kode) => {
+                  setSelectedDpc((prev) => (prev === kode ? "" : kode));
+                  setSelectedDpd("");
+                }}
+                onClear={() => {
+                  setSelectedDpd("");
+                  setSelectedDpc("");
+                }}
+                size="md"
+                triggerVariant="surface"
+                showIcon
+              />
             )}
           </DataTableToolbar>
         </div>

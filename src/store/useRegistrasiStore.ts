@@ -1,4 +1,9 @@
 import { create } from "zustand";
+import type {
+  JenisPengajuan,
+  LingkupWilayah,
+  TingkatKeanggotaan,
+} from "@/lib/kta-display";
 
 export interface StructuredAddressData {
   kodeProvinsi: string;
@@ -49,6 +54,10 @@ export interface RegistrasiData {
   alamatKtp: string;
   alamatDomisili: string;
   kotaDomisili?: string;
+  kodeProvinsiKtp?: string;
+  provinsiKtp?: string;
+  kodeKabupatenKtp?: string;
+  kabupatenKotaKtp?: string;
 
   // Step 2
   tingkatPendidikan: string;
@@ -61,10 +70,14 @@ export interface RegistrasiData {
   bidangProfesiLainnya?: string;
   motivasiBergabung: string;
 
-  // Step 3
+  // Step 3 (Keanggotaan)
+  lingkupWilayah?: LingkupWilayah;
+  jenisPengajuan?: JenisPengajuan;
+  tingkatKeanggotaan?: TingkatKeanggotaan;
   dpp: string;
   dpc: string;
   dpcId?: string;
+  dpdKode?: string;
   kode_provinsi?: string;
   kode_kabupaten?: string;
 

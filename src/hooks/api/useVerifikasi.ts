@@ -16,6 +16,10 @@ export interface RegistrasiItem {
   kode_provinsi?: string | null;
   kode_kabupaten?: string | null;
   kotaDomisili?: string | null;
+  jenisPengajuan?: "ANGGOTA" | "PENGURUS";
+  tingkatKeanggotaan?: "DPP" | "DPD" | "DPC";
+  provinsiKtp?: string | null;
+  kabupatenKotaKtp?: string | null;
   dpp?: string;
   cabang?: {
     namaCabang: string;
@@ -51,10 +55,13 @@ export interface GetRegistrasiParams {
   statusVerifikasi?: "ALL" | "PENDING" | "APPROVED" | "REJECTED" | string;
   search?: string;
   cabangUuid?: string;
-  kodeProvinsi?: string;
+  wilayahProvinsi?: string | string[];
+  kodeProvinsi?: string | string[];
   provinsi?: string;
-  kodeKabupaten?: string;
+  kodeKabupaten?: string | string[];
   dpc?: string;
+  jenisPengajuan?: string;
+  tingkatKeanggotaan?: string;
   currentPage?: number;
   pageSize?: number;
   enabled?: boolean;
@@ -65,10 +72,13 @@ export function useGetRegistrasiList(params: GetRegistrasiParams = {}) {
     statusVerifikasi = "ALL",
     search,
     cabangUuid,
+    wilayahProvinsi,
     kodeProvinsi,
     provinsi,
     kodeKabupaten,
     dpc,
+    jenisPengajuan,
+    tingkatKeanggotaan,
     currentPage = 1,
     pageSize = 50,
     enabled = true,
@@ -80,16 +90,28 @@ export function useGetRegistrasiList(params: GetRegistrasiParams = {}) {
       statusVerifikasi,
       search,
       cabangUuid,
+      wilayahProvinsi,
       kodeProvinsi,
       provinsi,
       kodeKabupaten,
       dpc,
+      jenisPengajuan,
+      tingkatKeanggotaan,
       currentPage,
       pageSize,
     ],
     enabled,
     queryFn: async () => {
       const queryParams = new URLSearchParams();
+      const setSingleOrList = (key: string, val?: string | string[]) => {
+        if (!val) return;
+        if (Array.isArray(val)) {
+          if (val.length > 0) queryParams.set(key, val.join(","));
+          return;
+        }
+        if (val.trim()) queryParams.set(key, val.trim());
+      };
+
       if (statusVerifikasi && statusVerifikasi !== "ALL") {
         queryParams.set("statusVerifikasi", statusVerifikasi);
       }
@@ -99,10 +121,17 @@ export function useGetRegistrasiList(params: GetRegistrasiParams = {}) {
       if (cabangUuid && cabangUuid !== "ALL") {
         queryParams.set("cabangUuid", cabangUuid);
       }
-      if (kodeProvinsi) queryParams.set("kodeProvinsi", kodeProvinsi);
+      setSingleOrList("wilayahProvinsi", wilayahProvinsi);
+      setSingleOrList("kodeProvinsi", kodeProvinsi);
       if (provinsi) queryParams.set("provinsi", provinsi);
-      if (kodeKabupaten) queryParams.set("kodeKabupaten", kodeKabupaten);
+      setSingleOrList("kodeKabupaten", kodeKabupaten);
       if (dpc) queryParams.set("dpc", dpc);
+      if (jenisPengajuan && jenisPengajuan !== "ALL") {
+        queryParams.set("jenisPengajuan", jenisPengajuan);
+      }
+      if (tingkatKeanggotaan && tingkatKeanggotaan !== "ALL") {
+        queryParams.set("tingkatKeanggotaan", tingkatKeanggotaan);
+      }
       if (currentPage) {
         queryParams.set("skip", String((currentPage - 1) * pageSize));
       }

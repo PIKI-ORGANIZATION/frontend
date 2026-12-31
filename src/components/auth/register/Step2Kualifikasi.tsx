@@ -228,16 +228,16 @@ export function Step2Kualifikasi({
   }
 
   const triggerBase =
-    "h-12 w-full rounded-sm border-input bg-transparent px-4 text-base md:text-sm font-normal";
+    "h-12 w-full rounded-lg border-input bg-transparent px-4 text-base font-normal md:text-sm dark:bg-input/30";
 
   return (
     <Form {...form}>
       <form
         noValidate
         onSubmit={form.handleSubmit(onSubmit)}
-        className="space-y-5 sm:space-y-6"
+        className="space-y-6"
       >
-        <div className="grid grid-cols-1 gap-4 sm:gap-5">
+        <div className="grid grid-cols-1 gap-y-6">
           {/* 1. Tingkat Pendidikan */}
           <FormField
             control={form.control}
@@ -340,6 +340,7 @@ export function Step2Kualifikasi({
                     <Input
                       enterKeyHint="next"
                       placeholder="Contoh: Kelautan & Perikanan, Penerbangan, Seni Pertunjukan"
+                      className="rounded-lg"
                       {...field}
                     />
                   </FormControl>
@@ -432,6 +433,7 @@ export function Step2Kualifikasi({
                       autoComplete="organization-title"
                       enterKeyHint="next"
                       placeholder="Contoh: Wiraswasta, Konsultan Pajak, Arsitek"
+                      className="rounded-lg"
                       {...field}
                     />
                   </FormControl>
@@ -454,6 +456,7 @@ export function Step2Kualifikasi({
                   <Textarea
                     rows={3}
                     placeholder="Ceritakan alasan dan kontribusi yang ingin Anda berikan di PIKI..."
+                    className="rounded-lg px-4 py-3 text-base md:text-sm"
                     {...field}
                   />
                 </FormControl>
@@ -466,20 +469,20 @@ export function Step2Kualifikasi({
           />
         </div>
 
-        <div className="flex flex-col-reverse sm:flex-row sm:justify-between gap-2.5 pt-3 sm:pt-4">
+        <div className="flex flex-col-reverse gap-3 pt-6 sm:flex-row sm:justify-between">
           <Button
             type="button"
             variant="ghost"
             onClick={onPrev}
             size="lg"
-            className="w-full sm:w-auto cursor-pointer"
+            className="min-h-11 w-full cursor-pointer rounded-lg sm:w-auto"
           >
             <ArrowLeft className="mr-2 w-4 h-4" aria-hidden="true" /> Kembali
           </Button>
           <Button
             type="submit"
             size="lg"
-            className="w-full sm:w-auto cursor-pointer"
+            className="min-h-11 w-full cursor-pointer rounded-lg sm:w-auto"
           >
             Lanjut <ArrowRight className="ml-2 w-4 h-4" aria-hidden="true" />
           </Button>

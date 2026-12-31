@@ -2,16 +2,14 @@
 
 import React, { useMemo, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2, RotateCcw } from "lucide-react";
-import { useForm } from "react-hook-form";
+import { Loader2, Lock, RotateCcw } from "lucide-react";
+import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import * as z from "zod";
 import {
-  dashboardGhostButtonClass,
   dashboardInputClass,
-  dashboardPrimaryButtonClass,
+  dashboardSelectTriggerClass,
 } from "@/components/dashboard/ui/dashboard-primitives";
-import { StatusDotPill } from "@/components/dashboard/ui/dashboard-sheet";
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import {
@@ -24,8 +22,18 @@ import {
 } from "@/components/ui/form";
 import { FormAlert } from "@/components/ui/form-alert";
 import { Input } from "@/components/ui/input";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  usePublicMasterPekerjaan,
+  usePublicMasterPendidikan,
+} from "@/hooks/api/useBidangProfesi";
 import { ProfileResponse, useUpdateProfile } from "@/hooks/api/useProfile";
+import {
+  formatKeanggotaanSummary,
+  formatUnitOrganisasiLabel,
+  resolveKtaWilayahLabel,
+} from "@/lib/kta-display";
 import { cn } from "@/lib/utils";
 
 export const profileSchema = z.object({
@@ -37,6 +45,8 @@ export const profileSchema = z.object({
     .regex(/^[0-9+\s-]+$/, "Gunakan hanya angka, tanda +, spasi, atau tanda hubung."),
   tempatLahir: z.string().trim().min(3, "Tempat lahir minimal 3 karakter."),
   tanggalLahir: z.string().min(1, "Tanggal lahir wajib dipilih."),
+  pendidikanUuid: z.string().optional(),
+  pekerjaanUuid: z.string().optional(),
   alamat: z.string().optional(),
   provinsi: z.string().optional(),
   kotaDomisili: z.string().optional(),
@@ -53,8 +63,15 @@ interface ProfileFormProps {
   profile: ProfileResponse;
 }
 
+const portalInputClass = cn(dashboardInputClass, "min-h-11 sm:min-h-10 text-base sm:text-[13.5px]");
+
+const portalSelectTriggerClass = cn(
+  dashboardSelectTriggerClass,
+  "min-h-11 sm:min-h-10 w-full text-base sm:text-[13.5px]",
+);
+
 const recessedTextareaClass =
-  "min-h-24 rounded-xl border-transparent bg-dashboard-surface px-3.5 py-2.5 text-[13.5px] placeholder:text-muted-foreground/75 focus-visible:border-primary/40 focus-visible:bg-card focus-visible:ring-0 aria-invalid:border-destructive/60 dark:border-transparent dark:bg-dashboard-surface dark:focus-visible:border-primary/50 dark:focus-visible:bg-card";
+  "min-h-24 rounded-xl border-transparent bg-dashboard-surface px-3.5 py-2.5 text-base sm:text-[13.5px] placeholder:text-foreground/50 focus-visible:border-primary/40 focus-visible:bg-card focus-visible:ring-0 aria-invalid:border-destructive/60 dark:border-transparent dark:bg-dashboard-surface dark:focus-visible:border-primary/50 dark:focus-visible:bg-card";
 
 function toLocalYmd(iso?: string | null): string {
   if (!iso) return "";
@@ -68,6 +85,10 @@ function toLocalYmd(iso?: string | null): string {
 
 export function ProfileForm({ profile }: ProfileFormProps) {
   const updateProfile = useUpdateProfile();
+  const { data: pendidikanList = [], isLoading: isLoadingPendidikan } =
+    usePublicMasterPendidikan();
+  const { data: pekerjaanList = [], isLoading: isLoadingPekerjaan } =
+    usePublicMasterPekerjaan();
   const [serverError, setServerError] = useState<string | null>(null);
 
   const initialValues = useMemo<ProfileFormValues>(
@@ -76,6 +97,8 @@ export function ProfileForm({ profile }: ProfileFormProps) {
       noWa: profile.noWa || "",
       tempatLahir: profile.tempatLahir || "",
       tanggalLahir: toLocalYmd(profile.tanggalLahir),
+      pendidikanUuid: profile.pendidikanUuid || "",
+      pekerjaanUuid: profile.pekerjaanUuid || "",
       alamat: profile.alamat || "",
       provinsi: profile.provinsi || "",
       kotaDomisili: profile.kotaDomisili || "",
@@ -88,6 +111,30 @@ export function ProfileForm({ profile }: ProfileFormProps) {
     [profile],
   );
 
+  const pendidikanOptions = useMemo(
+    () => [
+      { value: "__CLEAR__", label: "Belum dipilih" },
+      ...pendidikanList.map((item) => ({
+        value: item.uuid,
+        label: item.nama,
+      })),
+    ],
+    [pendidikanList],
+  );
+
+  const pekerjaanOptions = useMemo(
+    () => [
+      { value: "__CLEAR__", label: "Belum dipilih" },
+      ...pekerjaanList.map((item) => ({
+        value: item.uuid,
+        label: item.nama,
+        subLabel: item.bidangProfesi?.nama ?? undefined,
+        searchKey: `${item.nama} ${item.bidangProfesi?.nama ?? ""}`,
+      })),
+    ],
+    [pekerjaanList],
+  );
+
   const profileForm = useForm<ProfileFormValues>({
     resolver: zodResolver(profileSchema),
     mode: "onTouched",
@@ -95,16 +142,27 @@ export function ProfileForm({ profile }: ProfileFormProps) {
     defaultValues: initialValues,
   });
 
+  const watchedPekerjaanUuid = useWatch({
+    control: profileForm.control,
+    name: "pekerjaanUuid",
+  });
+  const selectedPekerjaan = useMemo(
+    () => pekerjaanList.find((item) => item.uuid === watchedPekerjaanUuid),
+    [pekerjaanList, watchedPekerjaanUuid],
+  );
+
   const currentYear = new Date().getFullYear();
   const maxBirthDate = useMemo(() => new Date(), []);
   const defaultBirthMonth = useMemo(() => new Date(2000, 0, 1), []);
-  const isActive = profile.statusAkun === "ACTIVE";
-  const cabangLabel =
-    profile.cabang?.namaCabang || profile.dpc || profile.dpd || "Belum ditetapkan";
 
   const onSubmit = (values: ProfileFormValues) => {
     setServerError(null);
-    updateProfile.mutate(values, {
+    const payload = {
+      ...values,
+      pendidikanUuid: values.pendidikanUuid || null,
+      pekerjaanUuid: values.pekerjaanUuid || null,
+    };
+    updateProfile.mutate(payload, {
       onSuccess: () => {
         toast.success("Profil berhasil diperbarui.");
         profileForm.reset(values);
@@ -142,47 +200,71 @@ export function ProfileForm({ profile }: ProfileFormProps) {
           />
         ) : null}
 
-        {/* Ringkasan Identitas Terdaftar (Read-only, tanpa fake input disabled) */}
-        <section className="space-y-3">
-          <div>
-            <h2
-              id="profile-form-heading"
-              className="text-base font-semibold tracking-tight text-foreground"
-            >
-              Informasi Pribadi &amp; Keanggotaan
-            </h2>
-            <p className="mt-0.5 text-[13px] text-muted-foreground">
-              Data identitas resmi diverifikasi oleh pengurus cabang dan tidak
-              dapat diubah langsung dari formulir ini.
-            </p>
-          </div>
+        <div>
+          <h2
+            id="profile-form-heading"
+            className="text-base font-semibold tracking-tight text-foreground"
+          >
+            Biodata &amp; Kontak
+          </h2>
+          <p className="mt-0.5 text-[13px] text-foreground/65">
+            Data keanggotaan dan wilayah KTP terhubung dengan KTA Digital.
+            Perubahan data identitas terverifikasi dilakukan melalui pengurus
+            cabang atau DPP.
+          </p>
+        </div>
 
-          <dl className="grid grid-cols-1 gap-4 rounded-xl bg-dashboard-surface p-4 sm:grid-cols-2 lg:grid-cols-4">
+        {/* Info Identitas Terverifikasi (Read-Only) */}
+        <section
+          aria-label="Data keanggotaan dan wilayah KTP terverifikasi"
+          className="rounded-2xl bg-dashboard-surface p-4 sm:p-5"
+        >
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h3 className="text-[13px] font-semibold text-foreground">
+              Data Terverifikasi pada KTA
+            </h3>
+            <span className="inline-flex items-center gap-1 text-[11.5px] font-medium text-foreground/65">
+              <Lock className="size-3" aria-hidden="true" />
+              Dikelola Pengurus
+            </span>
+          </div>
+          <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-[13px] sm:grid-cols-2">
             <div className="min-w-0">
-              <dt className="text-xs text-muted-foreground">Nama Lengkap</dt>
-              <dd className="mt-1 truncate text-[13.5px] font-semibold text-foreground">
-                {profile.namaLengkap || "-"}
+              <dt className="text-[11.5px] font-medium text-foreground/65">
+                Keanggotaan &amp; Unit
+              </dt>
+              <dd className="mt-0.5 font-medium text-foreground">
+                {formatKeanggotaanSummary({
+                  jenisPengajuan: profile.jenisPengajuan,
+                  tingkatKeanggotaan: profile.tingkatKeanggotaan,
+                })}{" "}
+                ·{" "}
+                {formatUnitOrganisasiLabel({
+                  tingkatKeanggotaan: profile.tingkatKeanggotaan,
+                  cabangNama: profile.cabang?.namaCabang,
+                  dpc: profile.dpc,
+                  dpd: profile.dpd,
+                })}
               </dd>
             </div>
             <div className="min-w-0">
-              <dt className="text-xs text-muted-foreground">Email Terdaftar</dt>
-              <dd className="mt-1 truncate text-[13.5px] font-medium text-foreground">
-                {profile.email || "-"}
-              </dd>
-            </div>
-            <div className="min-w-0">
-              <dt className="text-xs text-muted-foreground">Wilayah / Cabang</dt>
-              <dd className="mt-1 truncate text-[13.5px] font-medium text-foreground">
-                {cabangLabel}
-              </dd>
-            </div>
-            <div className="min-w-0">
-              <dt className="text-xs text-muted-foreground">Status Keanggotaan</dt>
-              <dd className="mt-1">
-                <StatusDotPill
-                  label={isActive ? "Aktif" : "Menunggu"}
-                  tone={isActive ? "positive" : "warning"}
-                />
+              <dt className="text-[11.5px] font-medium text-foreground/65">
+                Wilayah KTP (Tercetak di KTA)
+              </dt>
+              <dd className="mt-0.5 font-medium text-foreground">
+                {[
+                  resolveKtaWilayahLabel({
+                    kabupatenKotaKtp: profile.kabupatenKotaKtp,
+                    alamatKtp: profile.alamatKtp,
+                    kotaDomisili: profile.kotaDomisili,
+                    dpc: profile.dpc,
+                    cabangNama: profile.cabang?.namaCabang,
+                    fallback: "",
+                  }),
+                  profile.provinsiKtp,
+                ]
+                  .filter(Boolean)
+                  .join(", ") || "Belum ditetapkan"}
               </dd>
             </div>
           </dl>
@@ -196,10 +278,6 @@ export function ProfileForm({ profile }: ProfileFormProps) {
 
           {/* Bagian 1: Biodata & Kontak */}
           <section className="space-y-4">
-            <h3 className="text-sm font-semibold tracking-tight text-foreground">
-              Biodata &amp; Kontak
-            </h3>
-
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
               <FormField
                 control={profileForm.control}
@@ -214,7 +292,7 @@ export function ProfileForm({ profile }: ProfileFormProps) {
                         autoComplete="nickname"
                         enterKeyHint="next"
                         placeholder="Nama panggilan sehari-hari"
-                        className={dashboardInputClass}
+                        className={portalInputClass}
                         {...field}
                       />
                     </FormControl>
@@ -240,7 +318,7 @@ export function ProfileForm({ profile }: ProfileFormProps) {
                         spellCheck={false}
                         enterKeyHint="next"
                         placeholder="081234567890"
-                        className={cn(dashboardInputClass, "font-mono tabular-nums")}
+                        className={cn(portalInputClass, "font-mono tabular-nums")}
                         {...field}
                       />
                     </FormControl>
@@ -261,7 +339,7 @@ export function ProfileForm({ profile }: ProfileFormProps) {
                       <Input
                         enterKeyHint="next"
                         placeholder="Contoh: Jakarta"
-                        className={dashboardInputClass}
+                        className={portalInputClass}
                         {...field}
                       />
                     </FormControl>
@@ -312,7 +390,7 @@ export function ProfileForm({ profile }: ProfileFormProps) {
                         inputMode="numeric"
                         enterKeyHint="next"
                         placeholder="Contoh: 2024"
-                        className={cn(dashboardInputClass, "font-mono tabular-nums")}
+                        className={cn(portalInputClass, "font-mono tabular-nums")}
                         {...field}
                       />
                     </FormControl>
@@ -325,7 +403,94 @@ export function ProfileForm({ profile }: ProfileFormProps) {
 
           <div className="h-px w-full bg-border/40" />
 
-          {/* Bagian 2: Domisili */}
+          {/* Bagian 2: Pendidikan & Pekerjaan */}
+          <section className="space-y-4">
+            <div>
+              <h3 className="text-sm font-semibold tracking-tight text-foreground">
+                Pendidikan &amp; Pekerjaan
+              </h3>
+              <p className="mt-0.5 text-xs text-foreground/65">
+                Lengkapi jenjang pendidikan terakhir dan pekerjaan Anda untuk
+                pemetaan keahlian anggota PIKI.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+              <FormField
+                control={profileForm.control}
+                name="pendidikanUuid"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-[13px] font-medium">
+                      Pendidikan Terakhir
+                    </FormLabel>
+                    <FormControl>
+                      <SearchableSelect
+                        value={field.value || ""}
+                        onValueChange={(val) =>
+                          field.onChange(val === "__CLEAR__" ? "" : val)
+                        }
+                        options={pendidikanOptions}
+                        disabled={isLoadingPendidikan}
+                        placeholder={
+                          isLoadingPendidikan
+                            ? "Memuat daftar pendidikan..."
+                            : "Pilih pendidikan terakhir"
+                        }
+                        searchPlaceholder="Cari jenjang pendidikan..."
+                        emptyMessage="Jenjang pendidikan tidak ditemukan."
+                        triggerClassName={portalSelectTriggerClass}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={profileForm.control}
+                name="pekerjaanUuid"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-[13px] font-medium">
+                      Pekerjaan
+                    </FormLabel>
+                    <FormControl>
+                      <SearchableSelect
+                        value={field.value || ""}
+                        onValueChange={(val) =>
+                          field.onChange(val === "__CLEAR__" ? "" : val)
+                        }
+                        options={pekerjaanOptions}
+                        disabled={isLoadingPekerjaan}
+                        placeholder={
+                          isLoadingPekerjaan
+                            ? "Memuat daftar pekerjaan..."
+                            : "Pilih pekerjaan saat ini"
+                        }
+                        searchPlaceholder="Cari pekerjaan atau bidang profesi..."
+                        emptyMessage="Pekerjaan belum tersedia."
+                        triggerClassName={portalSelectTriggerClass}
+                      />
+                    </FormControl>
+                    {selectedPekerjaan?.bidangProfesi?.nama ? (
+                      <p className="text-xs text-foreground/65">
+                        Bidang profesi:{" "}
+                        <span className="font-medium text-foreground">
+                          {selectedPekerjaan.bidangProfesi.nama}
+                        </span>
+                      </p>
+                    ) : null}
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+          </section>
+
+          <div className="h-px w-full bg-border/40" />
+
+          {/* Bagian 3: Domisili */}
           <section className="space-y-4">
             <h3 className="text-sm font-semibold tracking-tight text-foreground">
               Alamat Domisili
@@ -345,7 +510,7 @@ export function ProfileForm({ profile }: ProfileFormProps) {
                         autoComplete="address-level1"
                         enterKeyHint="next"
                         placeholder="Contoh: DKI Jakarta"
-                        className={dashboardInputClass}
+                        className={portalInputClass}
                         {...field}
                       />
                     </FormControl>
@@ -367,7 +532,7 @@ export function ProfileForm({ profile }: ProfileFormProps) {
                         autoComplete="address-level2"
                         enterKeyHint="next"
                         placeholder="Contoh: Jakarta Pusat"
-                        className={dashboardInputClass}
+                        className={portalInputClass}
                         {...field}
                       />
                     </FormControl>
@@ -466,7 +631,7 @@ export function ProfileForm({ profile }: ProfileFormProps) {
                         spellCheck={false}
                         enterKeyHint="next"
                         placeholder="@username"
-                        className={dashboardInputClass}
+                        className={portalInputClass}
                         {...field}
                       />
                     </FormControl>
@@ -490,7 +655,7 @@ export function ProfileForm({ profile }: ProfileFormProps) {
                         spellCheck={false}
                         enterKeyHint="done"
                         placeholder="Nama akun atau tautan profil"
-                        className={dashboardInputClass}
+                        className={portalInputClass}
                         {...field}
                       />
                     </FormControl>
@@ -502,7 +667,7 @@ export function ProfileForm({ profile }: ProfileFormProps) {
           </section>
         </fieldset>
 
-        <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-border/40 pt-5">
+        <div className="flex flex-col-reverse gap-2.5 border-t border-border/40 pt-5 sm:flex-row sm:items-center sm:justify-end">
           {profileForm.formState.isDirty ? (
             <Button
               type="button"
@@ -512,7 +677,7 @@ export function ProfileForm({ profile }: ProfileFormProps) {
                 profileForm.reset(initialValues);
                 setServerError(null);
               }}
-              className={cn(dashboardGhostButtonClass, "gap-1.5")}
+              className="min-h-11 sm:min-h-10 w-full cursor-pointer justify-center gap-1.5 rounded-xl bg-dashboard-surface px-4 text-[13.5px] font-medium text-foreground transition-colors active:scale-[0.99] hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-auto"
             >
               <RotateCcw className="size-3.5" aria-hidden="true" />
               <span>Batalkan Perubahan</span>
@@ -522,7 +687,7 @@ export function ProfileForm({ profile }: ProfileFormProps) {
           <Button
             type="submit"
             disabled={updateProfile.isPending}
-            className={dashboardPrimaryButtonClass}
+            className="min-h-11 sm:min-h-10 w-full cursor-pointer justify-center gap-1.5 rounded-xl bg-primary px-5 text-[13.5px] font-medium text-primary-foreground transition-colors active:scale-[0.99] hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:w-auto"
           >
             {updateProfile.isPending ? (
               <Loader2 className="size-4 animate-spin" aria-hidden="true" />

@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { AlertCircle, Building2, Plus, RotateCcw, Search, X } from "lucide-react";
+import { AlertCircle, Plus, RotateCcw, Search, X } from "lucide-react";
 import { toast } from "sonner";
 import { AccessDeniedState } from "@/components/dashboard/AccessDeniedState";
+import { CabangEntityFilterPopover } from "@/components/dashboard/filters/wilayah-cabang-filters";
 import {
   DashboardPageHeader,
   DashboardPageShell,
@@ -29,10 +30,7 @@ import {
 import { SkeletonTablePage } from "@/components/ui/skeleton-presets";
 import { Tabs } from "@/components/ui/tabs";
 import { useBidangList } from "@/features/pengurus/hooks/usePengurus";
-import {
-  formatCabangSubLabel,
-  useCabangList,
-} from "@/features/wilayah/hooks/useWilayah";
+import { useCabangList } from "@/features/wilayah/hooks/useWilayah";
 import {
   useAdminProgramKerjaList,
   useArchiveProgramKerja,
@@ -115,23 +113,6 @@ export default function ProgramKerjaCmsPage() {
       })),
     ],
     [bidangList],
-  );
-
-  const cabangSelectOptions = useMemo(
-    () => [
-      { value: "ALL", label: "Semua Wilayah" },
-      { value: "pusat", label: "Pusat / Nasional (DPP)" },
-      ...cabangList.map((c) => {
-        const subLabel = formatCabangSubLabel(c);
-        return {
-          value: c.uuid,
-          label: c.namaCabang,
-          subLabel,
-          searchKey: `${c.namaCabang} ${c.provinsi || ""} ${c.kabupatenKota || ""} ${subLabel || ""}`,
-        };
-      }),
-    ],
-    [cabangList],
   );
 
   const query = useAdminProgramKerjaList(
@@ -433,23 +414,19 @@ export default function ProgramKerjaCmsPage() {
             </div>
 
             {access.canSelectCabang ? (
-              <div className="w-56">
-                <SearchableSelect
-                  value={cabangUuid}
-                  onValueChange={(value) => {
-                    setCabangUuid(value);
-                    setCurrentPage(1);
-                  }}
-                  options={cabangSelectOptions}
-                  placeholder="Semua Wilayah"
-                  searchPlaceholder="Cari DPP, DPD, atau DPC..."
-                  emptyMessage="Wilayah tidak ditemukan."
-                  icon={
-                    <Building2 className="size-3.5 text-muted-foreground" />
-                  }
-                  triggerClassName={cn(dashboardSelectTriggerClass, "w-full")}
-                />
-              </div>
+              <CabangEntityFilterPopover
+                cabangList={cabangList}
+                value={cabangUuid}
+                onValueChange={(value) => {
+                  setCabangUuid(value);
+                  setCurrentPage(1);
+                }}
+                allValue="ALL"
+                includePusatOption
+                size="md"
+                triggerVariant="surface"
+                showIcon
+              />
             ) : null}
 
             {hasActiveFilters ? (

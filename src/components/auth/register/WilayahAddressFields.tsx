@@ -146,20 +146,22 @@ export function WilayahAddressFields({
   };
 
   const triggerBase =
-    "h-12 w-full rounded-sm border-input bg-transparent px-4 text-base md:text-sm font-normal";
+    "h-12 w-full rounded-lg border-input bg-transparent px-4 text-base font-normal md:text-sm dark:bg-input/30";
 
   return (
-    <div className="space-y-4 border-t border-border/60 pt-5">
-      <div>
+    <div className="space-y-5 border-t border-border/50 pt-7">
+      <div className="space-y-1">
         <h3 className="text-sm font-semibold text-foreground">{title}</h3>
         {subtitle ? (
-          <p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            {subtitle}
+          </p>
         ) : null}
       </div>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-5 gap-y-6 md:grid-cols-2">
         {/* Provinsi */}
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <label
             htmlFor={`${idPrefix}-provinsi`}
             className="block text-sm font-medium text-foreground"
@@ -193,7 +195,7 @@ export function WilayahAddressFields({
         </div>
 
         {/* Kabupaten / Kota */}
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <label
             htmlFor={`${idPrefix}-kabupaten`}
             className="block text-sm font-medium text-foreground"
@@ -233,7 +235,7 @@ export function WilayahAddressFields({
         </div>
 
         {/* Kecamatan */}
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <label
             htmlFor={`${idPrefix}-kecamatan`}
             className="block text-sm font-medium text-foreground"
@@ -273,7 +275,7 @@ export function WilayahAddressFields({
         </div>
 
         {/* Kelurahan / Desa */}
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <label
             htmlFor={`${idPrefix}-kelurahan`}
             className="block text-sm font-medium text-foreground"
@@ -313,7 +315,7 @@ export function WilayahAddressFields({
         </div>
 
         {/* Detail Jalan / RT / RW */}
-        <div className="space-y-1.5 md:col-span-2">
+        <div className="space-y-2 md:col-span-2">
           <label
             htmlFor={`${idPrefix}-detail`}
             className="block text-sm font-medium text-foreground"
@@ -332,6 +334,7 @@ export function WilayahAddressFields({
             placeholder={detailPlaceholder}
             aria-invalid={Boolean(errors?.detailAlamat)}
             className={cn(
+              "rounded-lg px-4 py-3 text-base md:text-sm",
               errors?.detailAlamat &&
                 "border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20",
             )}

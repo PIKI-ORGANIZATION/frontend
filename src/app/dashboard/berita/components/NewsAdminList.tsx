@@ -7,7 +7,6 @@ import { toast } from "sonner";
 import {
   AlertCircle,
   Archive,
-  Building2,
   ExternalLink,
   MapPin,
   MoreVertical,
@@ -21,7 +20,7 @@ import {
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { SearchableSelect } from "@/components/ui/searchable-select";
+import { CabangEntityFilterPopover } from "@/components/dashboard/filters/wilayah-cabang-filters";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -44,7 +43,6 @@ import { Tabs } from "@/components/ui/tabs";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { PaginationControls } from "@/components/ui/pagination-controls";
 import { AccessDeniedState } from "@/components/dashboard/AccessDeniedState";
-import { formatCabangSubLabel } from "@/features/wilayah/hooks/useWilayah";
 import {
   DashboardPageHeader,
   DashboardPageShell,
@@ -145,22 +143,6 @@ export function NewsAdminList() {
   const items = useMemo(() => query.data?.items ?? [], [query.data?.items]);
   const totalItems = query.data?.pagination?.total ?? items.length;
   const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
-
-  const cabangSelectOptions = useMemo(
-    () => [
-      { value: "__all__", label: "Semua Wilayah" },
-      ...(cabangQuery.data ?? []).map((c) => {
-        const subLabel = formatCabangSubLabel(c);
-        return {
-          value: c.uuid,
-          label: c.namaCabang,
-          subLabel,
-          searchKey: `${c.namaCabang} ${c.provinsi || ""} ${c.kabupatenKota || ""} ${subLabel || ""}`,
-        };
-      }),
-    ],
-    [cabangQuery.data],
-  );
 
   const hasActiveFilters =
     Boolean(search.trim()) ||
@@ -348,23 +330,18 @@ export function NewsAdminList() {
             </div>
 
             {scope.isManageAll ? (
-              <div className="sm:w-60">
-                <SearchableSelect
-                  value={cabangUuid || "__all__"}
-                  onValueChange={(value) => {
-                    setCabangUuid(value === "__all__" ? "" : value);
-                    setCurrentPage(1);
-                  }}
-                  options={cabangSelectOptions}
-                  placeholder="Semua Wilayah"
-                  searchPlaceholder="Cari DPP, DPD, atau DPC..."
-                  emptyMessage="Wilayah tidak ditemukan."
-                  icon={
-                    <Building2 className="size-3.5 text-muted-foreground" />
-                  }
-                  triggerClassName={cn(dashboardSelectTriggerClass, "w-full")}
-                />
-              </div>
+              <CabangEntityFilterPopover
+                cabangList={cabangQuery.data ?? []}
+                value={cabangUuid || "__all__"}
+                onValueChange={(value) => {
+                  setCabangUuid(value === "__all__" ? "" : value);
+                  setCurrentPage(1);
+                }}
+                allValue="__all__"
+                size="md"
+                triggerVariant="surface"
+                showIcon
+              />
             ) : (
               <div className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-dashboard-surface px-3.5 text-[13px] font-medium text-muted-foreground">
                 <MapPin

@@ -158,6 +158,17 @@ select optgroup {
   color: #18181b;
 }
 
+/* Prevent browser autofill from painting a mismatched blue/yellow slab on dark or light inputs */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+  -webkit-text-fill-color: var(--foreground);
+  caret-color: var(--foreground);
+  transition: background-color 99999s ease-in-out 0s;
+}
+
 .news-body h2,
 .news-body h3,
 .news-body h4 {

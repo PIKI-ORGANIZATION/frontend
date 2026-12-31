@@ -198,6 +198,10 @@ export function Step1Identitas({ onNext }: { onNext: () => void }) {
       alamatKtp: formatStructuredAddress(alamatKtp),
       alamatDomisili: formatStructuredAddress(effectiveDomisili),
       kotaDomisili: effectiveDomisili.namaKabupaten,
+      kodeProvinsiKtp: alamatKtp.kodeProvinsi,
+      provinsiKtp: alamatKtp.namaProvinsi,
+      kodeKabupatenKtp: alamatKtp.kodeKabupaten,
+      kabupatenKotaKtp: alamatKtp.namaKabupaten,
     });
     onNext();
   }
@@ -207,10 +211,10 @@ export function Step1Identitas({ onNext }: { onNext: () => void }) {
       <form
         noValidate
         onSubmit={form.handleSubmit(onSubmit)}
-        className="space-y-5 sm:space-y-6"
+        className="space-y-7"
       >
         {/* 1. Data Pribadi Dasar */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+        <div className="grid grid-cols-1 gap-x-5 gap-y-6 md:grid-cols-2">
           <FormField
             control={form.control}
             name="namaLengkap"
@@ -224,6 +228,7 @@ export function Step1Identitas({ onNext }: { onNext: () => void }) {
                     autoComplete="name"
                     enterKeyHint="next"
                     placeholder="Nama lengkap sesuai KTP"
+                    className="rounded-lg"
                     {...field}
                   />
                 </FormControl>
@@ -254,7 +259,7 @@ export function Step1Identitas({ onNext }: { onNext: () => void }) {
                     startYear={1940}
                     endYear={new Date().getFullYear()}
                     monthStyle="long"
-                    triggerClassName="h-12 rounded-sm border border-input bg-transparent pl-4 pr-3.5 text-base md:text-sm hover:bg-muted/30 dark:border-input dark:bg-input/30 dark:hover:bg-input/50"
+                    triggerClassName="h-12 rounded-lg border border-input bg-transparent pl-4 pr-3.5 text-base md:text-sm hover:bg-muted/30 dark:border-input dark:bg-input/30 dark:hover:bg-input/50"
                   />
                 </FormControl>
                 <FormMessage />
@@ -280,6 +285,7 @@ export function Step1Identitas({ onNext }: { onNext: () => void }) {
                     spellCheck={false}
                     enterKeyHint="next"
                     placeholder="nama@email.com"
+                    className="rounded-lg"
                     {...field}
                   />
                 </FormControl>
@@ -306,6 +312,7 @@ export function Step1Identitas({ onNext }: { onNext: () => void }) {
                     spellCheck={false}
                     enterKeyHint="next"
                     placeholder="Ulangi alamat email"
+                    className="rounded-lg"
                     {...field}
                   />
                 </FormControl>
@@ -329,6 +336,7 @@ export function Step1Identitas({ onNext }: { onNext: () => void }) {
                     autoComplete="tel"
                     enterKeyHint="next"
                     placeholder="Contoh: 081234567890"
+                    className="rounded-lg"
                     {...field}
                   />
                 </FormControl>
@@ -346,7 +354,7 @@ export function Step1Identitas({ onNext }: { onNext: () => void }) {
         <WilayahAddressFields
           idPrefix="ktp"
           title="Alamat Sesuai KTP"
-          subtitle="Pilih wilayah administratif dan tuliskan detail alamat sesuai Kartu Tanda Penduduk."
+          subtitle="Kabupaten/kota pada KTP akan tercantum sebagai wilayah resmi pada KTA Digital Anda."
           detailLabel="Detail Alamat KTP"
           detailPlaceholder="Contoh: Jl. Sudirman No. 12, RT 002 / RW 005"
           value={alamatKtp}
@@ -412,11 +420,11 @@ export function Step1Identitas({ onNext }: { onNext: () => void }) {
           />
         ) : null}
 
-        <div className="flex justify-end pt-3 sm:pt-4">
+        <div className="flex justify-end pt-6">
           <Button
             type="submit"
             size="lg"
-            className="w-full sm:w-auto cursor-pointer"
+            className="min-h-11 w-full cursor-pointer rounded-lg sm:w-auto"
           >
             Lanjut <ArrowRight className="ml-2 w-4 h-4" aria-hidden="true" />
           </Button>

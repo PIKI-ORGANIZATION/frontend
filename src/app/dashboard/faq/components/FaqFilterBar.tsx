@@ -1,10 +1,9 @@
 "use client";
 
-import { useMemo } from "react";
-import { Building2, RotateCcw, Search, X } from "lucide-react";
+import { RotateCcw, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { SearchableSelect } from "@/components/ui/searchable-select";
+import { CabangEntityFilterPopover } from "@/components/dashboard/filters/wilayah-cabang-filters";
 import {
   Select,
   SelectContent,
@@ -18,7 +17,6 @@ import {
 } from "@/components/dashboard/ui/dashboard-primitives";
 import { FAQ_KATEGORI_OPTIONS, FaqKategori } from "@/features/faq/types";
 import { FaqViewStatus } from "@/features/faq/utils";
-import { formatCabangSubLabel } from "@/features/wilayah/hooks/useWilayah";
 import { cn } from "@/lib/utils";
 
 interface CabangSelectOptionSource {
@@ -48,7 +46,7 @@ interface FaqFilterBarProps {
   onResetFilters: () => void;
 }
 
-/** Bar pencarian dan filter ringkas (Kategori, Wilayah, Status). */
+/** Bar pencarian dan filter ringkas (Kategori, Cabang, Status). */
 export function FaqFilterBar({
   search,
   onSearchChange,
@@ -64,22 +62,6 @@ export function FaqFilterBar({
   hasActiveFilters,
   onResetFilters,
 }: FaqFilterBarProps) {
-  const cabangSelectOptions = useMemo(
-    () => [
-      { value: "ALL", label: "Semua Wilayah" },
-      ...cabangOptions.map((c) => {
-        const subLabel = formatCabangSubLabel(c);
-        return {
-          value: c.uuid,
-          label: c.namaCabang,
-          subLabel,
-          searchKey: `${c.namaCabang} ${c.provinsi || ""} ${c.kabupatenKota || ""} ${subLabel || ""}`,
-        };
-      }),
-    ],
-    [cabangOptions],
-  );
-
   return (
     <div className="flex flex-col gap-2.5 border-b border-border/50 px-4 py-3.5 sm:px-5 lg:flex-row lg:items-center">
       <div className="relative min-w-0 flex-1">
@@ -131,18 +113,15 @@ export function FaqFilterBar({
         </div>
 
         {canSelectCabang && (
-          <div className="sm:w-56">
-            <SearchableSelect
-              value={cabangValue}
-              onValueChange={onCabangChange}
-              options={cabangSelectOptions}
-              placeholder="Semua Wilayah"
-              searchPlaceholder="Cari DPP, DPD, atau DPC..."
-              emptyMessage="Wilayah tidak ditemukan."
-              icon={<Building2 className="size-3.5 text-muted-foreground" />}
-              triggerClassName={cn(dashboardSelectTriggerClass, "w-full")}
-            />
-          </div>
+          <CabangEntityFilterPopover
+            cabangList={cabangOptions}
+            value={cabangValue}
+            onValueChange={onCabangChange}
+            allValue="ALL"
+            size="md"
+            triggerVariant="surface"
+            showIcon
+          />
         )}
 
         <div className="sm:w-36">

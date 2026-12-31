@@ -7,7 +7,6 @@ import {
   DashboardSurfaceCard,
   DashboardTabsList,
   DashboardTabsTrigger,
-  dashboardGhostButtonClass,
 } from "@/components/dashboard/ui/dashboard-primitives";
 import { PasswordForm } from "@/components/portal/pengaturan/PasswordForm";
 import { PhotoUploadCard } from "@/components/portal/pengaturan/PhotoUploadCard";
@@ -21,7 +20,6 @@ import {
 } from "@/components/ui/skeleton-presets";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { useGetProfile } from "@/hooks/api/useProfile";
-import { cn } from "@/lib/utils";
 
 export default function PengaturanPortalPage() {
   const { data: profile, isLoading, error, refetch } = useGetProfile();
@@ -35,15 +33,15 @@ export default function PengaturanPortalPage() {
           <Skeleton className="h-4 w-80 max-w-full" style={shimmerDelay(1)} />
         </div>
 
-        <Skeleton className="h-11 w-64 rounded-full" style={shimmerDelay(1)} />
+        <Skeleton className="h-11 w-64 rounded-xl" style={shimmerDelay(1)} />
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div className="rounded-2xl border border-black/[0.04] bg-card p-6 dark:border-transparent lg:col-span-4">
             <div className="flex flex-col items-center space-y-4">
               <Skeleton className="size-36 rounded-full" />
-              <Skeleton className="h-5 w-28" style={shimmerDelay(1)} />
+              <Skeleton className="h-5 w-32" style={shimmerDelay(1)} />
               <Skeleton
-                className="h-10 w-full rounded-full"
+                className="h-10 w-full rounded-xl"
                 style={shimmerDelay(2)}
               />
             </div>
@@ -71,7 +69,7 @@ export default function PengaturanPortalPage() {
       <div className="space-y-6">
         <DashboardPageHeader
           title="Profil Saya"
-          description="Perbarui foto profil, informasi biodata keanggotaan, dan keamanan kata sandi akun Anda."
+          description="Perbarui foto profil, biodata keanggotaan, dan kata sandi akun Anda."
         />
         <DashboardSurfaceCard className="max-w-2xl">
           <div className="space-y-4">
@@ -87,7 +85,7 @@ export default function PengaturanPortalPage() {
               type="button"
               variant="ghost"
               onClick={() => refetch()}
-              className={cn(dashboardGhostButtonClass, "gap-1.5")}
+              className="min-h-11 sm:min-h-10 cursor-pointer gap-1.5 rounded-xl bg-dashboard-surface px-4 text-[13.5px] font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <RotateCcw className="size-3.5" aria-hidden="true" />
               <span>Coba Lagi</span>
@@ -99,43 +97,49 @@ export default function PengaturanPortalPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 sm:space-y-6">
       <DashboardPageHeader
         title="Profil Saya"
-        description="Perbarui foto profil, informasi biodata keanggotaan, dan keamanan kata sandi akun Anda."
+        description="Perbarui foto profil, biodata keanggotaan, dan kata sandi akun Anda."
       />
 
       <Tabs
         value={activeTab}
         onValueChange={(val) => setActiveTab(val as "profil" | "keamanan")}
-        className="space-y-6"
+        className="space-y-5 sm:space-y-6"
       >
-        <DashboardTabsList aria-label="Kategori pengaturan profil">
-          <DashboardTabsTrigger value="profil">
+        <DashboardTabsList
+          aria-label="Kategori pengaturan profil"
+          className="grid w-full grid-cols-2 rounded-xl p-1 sm:inline-flex sm:w-auto"
+        >
+          <DashboardTabsTrigger
+            value="profil"
+            className="min-h-11 sm:min-h-9 justify-center rounded-lg text-foreground/70"
+          >
             Profil &amp; Biodata
           </DashboardTabsTrigger>
-          <DashboardTabsTrigger value="keamanan">
+          <DashboardTabsTrigger
+            value="keamanan"
+            className="min-h-11 sm:min-h-9 justify-center rounded-lg text-foreground/70"
+          >
             Keamanan Akun
           </DashboardTabsTrigger>
         </DashboardTabsList>
 
         <TabsContent value="profil" className="mt-0">
-          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+          <div className="grid grid-cols-1 items-start gap-5 sm:gap-6 lg:grid-cols-12">
             <div className="lg:sticky lg:top-24 lg:col-span-4">
-              <PhotoUploadCard
-                currentImageUrl={profile.profileImg}
-                namaLengkap={profile.namaLengkap || profile.username}
-              />
+              <PhotoUploadCard profile={profile} />
             </div>
 
-            <DashboardSurfaceCard className="lg:col-span-8">
+            <DashboardSurfaceCard className="p-4 sm:p-6 lg:col-span-8">
               <ProfileForm profile={profile} />
             </DashboardSurfaceCard>
           </div>
         </TabsContent>
 
         <TabsContent value="keamanan" className="mt-0">
-          <DashboardSurfaceCard className="max-w-3xl">
+          <DashboardSurfaceCard className="max-w-3xl p-4 sm:p-6">
             <PasswordForm />
           </DashboardSurfaceCard>
         </TabsContent>

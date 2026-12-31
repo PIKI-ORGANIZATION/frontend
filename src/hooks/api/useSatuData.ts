@@ -30,6 +30,7 @@ export function appendDemografiFilterParams(
   appendArray("pendidikanUuid", filters.pendidikanUuid);
   appendArray("bidangProfesiUuid", filters.bidangProfesiUuid);
   appendArray("pekerjaanUuid", filters.pekerjaanUuid);
+  appendArray("wilayahProvinsi", filters.wilayahProvinsi);
   appendArray("kodeProvinsi", filters.kodeProvinsi);
   appendArray("kodeKabupaten", filters.kodeKabupaten);
   appendArray("statusKta", filters.statusKta);

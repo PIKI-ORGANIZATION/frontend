@@ -20,6 +20,11 @@ import {
 } from "@/features/pengurus/types";
 import { useGetDaftarAnggota } from "@/hooks/api/useAnggota";
 import { useCabangList } from "@/features/wilayah/hooks/useWilayah";
+import { useMasterProvinsi } from "@/hooks/api/useWilayah";
+import {
+  CabangEntityFilterPopover,
+  WilayahFilterPopover,
+} from "@/components/dashboard/filters/wilayah-cabang-filters";
 import { PengurusEditorDialog } from "./components/PengurusEditorDialog";
 import { PeriodeEditorDialog } from "./components/PeriodeEditorDialog";
 import { PengurusDetailDrawer } from "./components/PengurusDetailDrawer";
@@ -98,6 +103,8 @@ export default function PengurusCMSPage() {
 
   const [activeTab, setActiveTab] = useState<ActiveTab>("struktur");
   const [selectedPeriodeUuid, setSelectedPeriodeUuid] = useState<string>("ALL");
+  const [selectedWilayah, setSelectedWilayah] = useState<string>("");
+  const [selectedCabangUuid, setSelectedCabangUuid] = useState<string>("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedKategori, setSelectedKategori] =
     useState<FilterKategori>("ALL");
@@ -142,8 +149,31 @@ export default function PengurusCMSPage() {
   );
   const { data: cabangList = [] } = useCabangList({
     pageSize: 500,
-    enabled: isReady && access.canSelectCabang,
+    enabled: isReady && access.canView,
   });
+  const { data: masterProvinsi = [] } = useMasterProvinsi();
+
+  const wilayahOptions = useMemo(
+    () =>
+      [...masterProvinsi]
+        .filter((p) => Boolean(p.kode_provinsi && p.nama_provinsi))
+        .map((p) => ({
+          kodeProvinsi: p.kode_provinsi.replace(/\./g, "").trim(),
+          nama: p.nama_provinsi.trim(),
+        }))
+        .sort((a, b) => a.nama.localeCompare(b.nama, "id")),
+    [masterProvinsi],
+  );
+
+  const cabangByUuid = useMemo(
+    () => new Map(cabangList.map((c) => [c.uuid, c])),
+    [cabangList],
+  );
+
+  const provNameByCode = useMemo(
+    () => new Map(wilayahOptions.map((w) => [w.kodeProvinsi, w.nama])),
+    [wilayahOptions],
+  );
 
   // Mutations
   const { createPeriode, updatePeriode, deletePeriode } = usePeriodeMutations();
@@ -188,10 +218,40 @@ export default function PengurusCMSPage() {
   );
 
   const filteredItems = useMemo(() => {
+    const selectedProvName = selectedWilayah
+      ? (provNameByCode.get(selectedWilayah) || "").toLowerCase()
+      : "";
+
     return items
       .filter((item) => {
         if (selectedKategori !== "ALL" && item.kategori !== selectedKategori) {
           return false;
+        }
+        if (selectedCabangUuid !== "ALL") {
+          if (selectedCabangUuid === "pusat") {
+            const c = item.cabangUuid ? cabangByUuid.get(item.cabangUuid) : null;
+            if (item.cabangUuid && c?.isCabang !== false) return false;
+          } else if (item.cabangUuid !== selectedCabangUuid) {
+            return false;
+          }
+        }
+        if (selectedWilayah) {
+          const c = item.cabangUuid ? cabangByUuid.get(item.cabangUuid) : null;
+          const itemProvCode = c?.dpdRef?.kodeProvinsi
+            ?.replace(/\./g, "")
+            .trim();
+          const itemProvName = (c?.provinsi || c?.dpdRef?.dpd || "")
+            .trim()
+            .toLowerCase();
+          const codeMatch =
+            Boolean(itemProvCode) && itemProvCode === selectedWilayah;
+          const nameMatch =
+            Boolean(itemProvName) &&
+            Boolean(selectedProvName) &&
+            (itemProvName === selectedProvName ||
+              itemProvName.includes(selectedProvName) ||
+              selectedProvName.includes(itemProvName));
+          if (!codeMatch && !nameMatch) return false;
         }
         if (searchQuery.trim()) {
           const q = searchQuery.toLowerCase();
@@ -203,7 +263,15 @@ export default function PengurusCMSPage() {
         return true;
       })
       .sort((a, b) => a.urutan - b.urutan);
-  }, [items, selectedKategori, searchQuery]);
+  }, [
+    items,
+    selectedKategori,
+    selectedCabangUuid,
+    selectedWilayah,
+    cabangByUuid,
+    provNameByCode,
+    searchQuery,
+  ]);
 
   const stats = useMemo(
     () => ({
@@ -219,11 +287,15 @@ export default function PengurusCMSPage() {
   const hasActiveStrukturFilters =
     selectedKategori !== "ALL" ||
     selectedPeriodeUuid !== "ALL" ||
+    Boolean(selectedWilayah) ||
+    selectedCabangUuid !== "ALL" ||
     searchQuery.trim() !== "";
 
   const handleResetStrukturFilters = () => {
     setSelectedKategori("ALL");
     setSelectedPeriodeUuid("ALL");
+    setSelectedWilayah("");
+    setSelectedCabangUuid("ALL");
     setSearchQuery("");
   };
 
@@ -449,6 +521,34 @@ export default function PengurusCMSPage() {
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
+                {wilayahOptions.length > 0 ? (
+                  <WilayahFilterPopover
+                    multiple={false}
+                    options={wilayahOptions}
+                    selected={selectedWilayah ? [selectedWilayah] : []}
+                    onToggle={(kode) =>
+                      setSelectedWilayah((prev) => (prev === kode ? "" : kode))
+                    }
+                    onClear={() => setSelectedWilayah("")}
+                    size="md"
+                    triggerVariant="surface"
+                    showIcon
+                  />
+                ) : null}
+
+                {access.canSelectCabang && cabangList.length > 0 ? (
+                  <CabangEntityFilterPopover
+                    cabangList={cabangList}
+                    value={selectedCabangUuid}
+                    onValueChange={setSelectedCabangUuid}
+                    allValue="ALL"
+                    includePusatOption
+                    size="md"
+                    triggerVariant="surface"
+                    showIcon
+                  />
+                ) : null}
+
                 <div className="w-full sm:w-48">
                   <Select
                     value={selectedKategori}

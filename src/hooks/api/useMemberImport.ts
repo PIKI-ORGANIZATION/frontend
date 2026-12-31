@@ -90,7 +90,13 @@ export interface CreateCmsAnggotaPayload {
   bidangProfesi?: string;
   pekerjaan?: string;
   motivasiBergabung?: string;
-  dpc: string;
+  jenisPengajuan?: "ANGGOTA" | "PENGURUS";
+  tingkatKeanggotaan?: "DPP" | "DPD" | "DPC";
+  kodeProvinsiKtp?: string;
+  provinsiKtp?: string;
+  kodeKabupatenKtp?: string;
+  kabupatenKotaKtp?: string;
+  dpc?: string;
   dpd?: string;
   kode_provinsi?: string;
   kode_kabupaten?: string;

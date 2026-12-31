@@ -106,7 +106,7 @@ export function DatePickerField({
               aria-describedby={ariaDescribedBy}
               className={cn(
                 dashboardSelectTriggerClass,
-                "w-full cursor-pointer justify-between font-normal text-left",
+                "min-h-11 sm:min-h-10 w-full cursor-pointer justify-between text-base sm:text-[13.5px] font-normal text-left",
                 !selectedDate && "text-muted-foreground/80",
                 clearable && selectedDate && "pr-16",
                 ariaInvalid &&
@@ -128,7 +128,7 @@ export function DatePickerField({
         />
 
         <PopoverContent
-          className="w-auto rounded-2xl p-1"
+          className="w-auto max-w-[calc(100vw-2rem)] overflow-x-auto rounded-2xl p-1"
           align="start"
           sideOffset={6}
         >

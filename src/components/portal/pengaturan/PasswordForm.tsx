@@ -8,10 +8,7 @@ import { Eye, EyeOff, Loader2, LogOut } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import * as z from "zod";
-import {
-  dashboardInputClass,
-  dashboardPrimaryButtonClass,
-} from "@/components/dashboard/ui/dashboard-primitives";
+import { dashboardInputClass } from "@/components/dashboard/ui/dashboard-primitives";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
@@ -44,6 +41,11 @@ export const passwordSchema = z
   });
 
 type PasswordFormValues = z.infer<typeof passwordSchema>;
+
+const portalPasswordInputClass = cn(
+  dashboardInputClass,
+  "min-h-11 sm:min-h-10 pr-12 text-base sm:text-[13.5px]",
+);
 
 export function PasswordForm() {
   const router = useRouter();
@@ -122,9 +124,9 @@ export function PasswordForm() {
           >
             Ubah Kata Sandi
           </h2>
-          <p className="mt-0.5 text-[13px] text-muted-foreground">
-            Gunakan kata sandi yang kuat dan unik minimal 6 karakter untuk
-            menjaga keamanan akses akun Anda.
+          <p className="mt-0.5 text-[13px] text-foreground/65">
+            Minimal 6 karakter. Mengubah kata sandi otomatis mengakhiri sesi
+            login di perangkat lain.
           </p>
         </div>
 
@@ -166,7 +168,7 @@ export function PasswordForm() {
                         autoComplete="current-password"
                         enterKeyHint="next"
                         placeholder="Masukkan kata sandi saat ini"
-                        className={cn(dashboardInputClass, "pr-11")}
+                        className={portalPasswordInputClass}
                         {...field}
                       />
                     </FormControl>
@@ -179,7 +181,7 @@ export function PasswordForm() {
                           : "Tampilkan kata sandi saat ini"
                       }
                       onClick={() => setShowOld((prev) => !prev)}
-                      className="absolute right-1.5 top-1/2 flex size-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="absolute right-0.5 top-1/2 flex min-h-11 min-w-11 sm:min-h-8 sm:min-w-8 sm:right-1.5 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-foreground/65 transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       {showOld ? (
                         <EyeOff className="size-4" aria-hidden="true" />
@@ -203,7 +205,7 @@ export function PasswordForm() {
                   <FormLabel className="text-[13px] font-medium">
                     Kata Sandi Baru <span className="text-destructive">*</span>
                   </FormLabel>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-xs text-foreground/65">
                     Minimal 6 karakter, disarankan kombinasi huruf dan angka.
                   </p>
                   <div className="relative">
@@ -213,7 +215,7 @@ export function PasswordForm() {
                         autoComplete="new-password"
                         enterKeyHint="next"
                         placeholder="Masukkan kata sandi baru"
-                        className={cn(dashboardInputClass, "pr-11")}
+                        className={portalPasswordInputClass}
                         {...field}
                       />
                     </FormControl>
@@ -226,7 +228,7 @@ export function PasswordForm() {
                           : "Tampilkan kata sandi baru"
                       }
                       onClick={() => setShowNew((prev) => !prev)}
-                      className="absolute right-1.5 top-1/2 flex size-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="absolute right-0.5 top-1/2 flex min-h-11 min-w-11 sm:min-h-8 sm:min-w-8 sm:right-1.5 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-foreground/65 transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       {showNew ? (
                         <EyeOff className="size-4" aria-hidden="true" />
@@ -249,7 +251,7 @@ export function PasswordForm() {
                     Konfirmasi Kata Sandi Baru{" "}
                     <span className="text-destructive">*</span>
                   </FormLabel>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-xs text-foreground/65">
                     Ketik ulang kata sandi baru untuk memastikan kesesuaian.
                   </p>
                   <div className="relative">
@@ -259,7 +261,7 @@ export function PasswordForm() {
                         autoComplete="new-password"
                         enterKeyHint="done"
                         placeholder="Ketik ulang kata sandi baru"
-                        className={cn(dashboardInputClass, "pr-11")}
+                        className={portalPasswordInputClass}
                         {...field}
                       />
                     </FormControl>
@@ -272,7 +274,7 @@ export function PasswordForm() {
                           : "Tampilkan konfirmasi kata sandi"
                       }
                       onClick={() => setShowConfirm((prev) => !prev)}
-                      className="absolute right-1.5 top-1/2 flex size-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="absolute right-0.5 top-1/2 flex min-h-11 min-w-11 sm:min-h-8 sm:min-w-8 sm:right-1.5 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-foreground/65 transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       {showConfirm ? (
                         <EyeOff className="size-4" aria-hidden="true" />
@@ -288,11 +290,11 @@ export function PasswordForm() {
           </div>
         </fieldset>
 
-        <div className="flex justify-end border-t border-border/40 pt-5">
+        <div className="flex flex-col border-t border-border/40 pt-5 sm:flex-row sm:justify-end">
           <Button
             type="submit"
             disabled={changePassword.isPending}
-            className={dashboardPrimaryButtonClass}
+            className="min-h-11 sm:min-h-10 w-full cursor-pointer justify-center gap-1.5 rounded-xl bg-primary px-5 text-[13.5px] font-medium text-primary-foreground transition-colors active:scale-[0.99] hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:w-auto"
           >
             {changePassword.isPending ? (
               <Loader2 className="size-4 animate-spin" aria-hidden="true" />
@@ -312,7 +314,7 @@ export function PasswordForm() {
           <h3 className="text-[14.5px] font-semibold tracking-tight text-foreground">
             Keluar dari Semua Perangkat
           </h3>
-          <p className="max-w-xl text-[13px] leading-relaxed text-muted-foreground">
+          <p className="max-w-xl text-[13px] leading-relaxed text-foreground/65">
             Akhiri seluruh sesi login yang aktif di komputer, tablet, atau ponsel
             lain secara bersamaan. Anda perlu masuk kembali di perangkat ini.
           </p>
@@ -322,7 +324,7 @@ export function PasswordForm() {
           variant="ghost"
           disabled={isLoggingOutAll}
           onClick={() => setConfirmLogoutAll(true)}
-          className="h-10 shrink-0 cursor-pointer gap-2 rounded-full bg-destructive/10 px-4 text-[13.5px] font-medium text-destructive hover:bg-destructive/15"
+          className="min-h-11 sm:min-h-10 w-full shrink-0 cursor-pointer justify-center gap-2 rounded-xl bg-destructive/10 px-4 text-[13.5px] font-medium text-red-700 transition-colors active:scale-[0.99] hover:bg-destructive/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-red-300 sm:w-auto"
         >
           {isLoggingOutAll ? (
             <Loader2 className="size-4 animate-spin" aria-hidden="true" />

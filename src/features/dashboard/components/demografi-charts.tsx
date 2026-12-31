@@ -61,6 +61,9 @@ function toAnggotaDrilldownParams(filters: SatuDataDemografiFilter) {
     pekerjaanUuid: filters.pekerjaanUuid?.length
       ? filters.pekerjaanUuid
       : undefined,
+    wilayahProvinsi: filters.wilayahProvinsi?.length
+      ? filters.wilayahProvinsi
+      : undefined,
     kodeProvinsi: filters.kodeProvinsi?.length
       ? filters.kodeProvinsi
       : undefined,
@@ -473,10 +476,10 @@ export function DemografiCharts({
                 <DashboardSurfaceCard
                   title={
                     demografiData?.tingkat === "DPD"
-                      ? "Sebaran DPC"
-                      : "Sebaran DPD"
+                      ? "Sebaran Cabang DPC"
+                      : "Sebaran Cabang DPD"
                   }
-                  description={wilayahInsight ?? "Persebaran wilayah segmen"}
+                  description={wilayahInsight ?? "Persebaran cabang segmen"}
                   className="h-full"
                 >
                   {isLoading ? (
@@ -487,10 +490,10 @@ export function DemografiCharts({
                     </div>
                   ) : (
                     <InteractiveBarList
-                      ariaLabel="Sebaran wilayah anggota pada segmen aktif"
+                      ariaLabel="Sebaran cabang anggota pada segmen aktif"
                       items={wilayahEntries}
                       maxVisible={6}
-                      emptyText="Belum ada anggota terpetakan pada wilayah."
+                      emptyText="Belum ada anggota terpetakan pada cabang."
                       onToggle={(kode) => {
                         if (demografiData?.tingkat === "DPD") {
                           onChangeFilters({

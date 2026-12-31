@@ -24,6 +24,11 @@ import {
 } from "@/components/dashboard/ui/dashboard-sheet";
 import { RegistrasiItem } from "@/hooks/api/useVerifikasi";
 import { getSumberPendaftaranMeta } from "@/hooks/api/useAnggota";
+import {
+  formatKeanggotaanSummary,
+  formatUnitOrganisasiLabel,
+  resolveKtaWilayahLabel,
+} from "@/lib/kta-display";
 import { format } from "date-fns";
 import { id as localeId } from "date-fns/locale";
 
@@ -250,19 +255,36 @@ export function ReviewModal({
                 mono
               />
               <DetailField
-                label="Tingkat Cabang (DPC)"
-                value={
-                  selectedItem.dpc
-                    ? `DPC ${selectedItem.dpc}`
-                    : selectedItem.cabang?.namaCabang || "-"
-                }
+                label="Pengajuan & Tingkat"
+                value={formatKeanggotaanSummary({
+                  jenisPengajuan: selectedItem.jenisPengajuan,
+                  tingkatKeanggotaan: selectedItem.tingkatKeanggotaan,
+                })}
               />
               <DetailField
-                label="Tingkat Daerah (DPD)"
+                label="Unit Organisasi"
+                value={formatUnitOrganisasiLabel({
+                  tingkatKeanggotaan: selectedItem.tingkatKeanggotaan,
+                  cabangNama: selectedItem.cabang?.namaCabang,
+                  dpc: selectedItem.dpc,
+                  dpd: selectedItem.dpd || selectedItem.dpp,
+                })}
+              />
+              <DetailField
+                label="Wilayah KTP (KTA)"
                 value={
-                  selectedItem.dpd
-                    ? `DPD ${selectedItem.dpd}`
-                    : selectedItem.cabang?.provinsi || selectedItem.dpp || "-"
+                  [
+                    resolveKtaWilayahLabel({
+                      kabupatenKotaKtp: selectedItem.kabupatenKotaKtp,
+                      kotaDomisili: selectedItem.kotaDomisili,
+                      dpc: selectedItem.dpc,
+                      cabangNama: selectedItem.cabang?.namaCabang,
+                      fallback: "",
+                    }),
+                    selectedItem.provinsiKtp,
+                  ]
+                    .filter(Boolean)
+                    .join(", ") || "-"
                 }
               />
               <DetailField

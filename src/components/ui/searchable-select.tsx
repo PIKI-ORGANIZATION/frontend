@@ -94,12 +94,15 @@ export function SearchableSelect({
           align="start"
           sideOffset={6}
           className={cn(
-            "w-[var(--anchor-width,300px)] min-w-[260px] p-0 z-[100] rounded-2xl overflow-hidden",
+            "w-[var(--anchor-width,300px)] min-w-[min(260px,calc(100vw-2rem))] max-w-[calc(100vw-2rem)] p-0 z-[100] rounded-2xl overflow-hidden",
             contentClassName
           )}
         >
           <Command className="w-full">
-            <CommandInput placeholder={searchPlaceholder} />
+            <CommandInput
+              placeholder={searchPlaceholder}
+              className="text-base sm:text-sm"
+            />
             <CommandList
               data-lenis-prevent
               data-lenis-prevent-wheel

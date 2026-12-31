@@ -9,14 +9,13 @@ import {
   Check,
   ChevronDown,
   AlertCircle,
-  Building2,
   RotateCcw,
   Search,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { SearchableSelect } from "@/components/ui/searchable-select";
+import { CabangEntityFilterPopover } from "@/components/dashboard/filters/wilayah-cabang-filters";
 import { Tabs } from "@/components/ui/tabs";
 import {
   SkeletonArticleList,
@@ -62,10 +61,7 @@ import { GaleriDeleteDialog } from "./components/GaleriDeleteDialog";
 import { AccessDeniedState } from "@/components/dashboard/AccessDeniedState";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { resolveGaleriAccess, canWriteCabangItem } from "@/lib/rbac";
-import {
-  formatCabangSubLabel,
-  useCabangList,
-} from "@/features/wilayah/hooks/useWilayah";
+import { useCabangList } from "@/features/wilayah/hooks/useWilayah";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -89,22 +85,6 @@ export default function GaleriCMSPage() {
     pageSize: 500,
     enabled: isReady && access.canView && access.scope !== "DPC",
   });
-
-  const cabangSelectOptions = useMemo(
-    () => [
-      { value: "ALL", label: "Semua Wilayah" },
-      ...cabangList.map((c) => {
-        const subLabel = formatCabangSubLabel(c);
-        return {
-          value: c.uuid,
-          label: c.namaCabang,
-          subLabel,
-          searchKey: `${c.namaCabang} ${c.provinsi || ""} ${c.kabupatenKota || ""} ${subLabel || ""}`,
-        };
-      }),
-    ],
-    [cabangList],
-  );
 
   const cabangNameMap = useMemo(() => {
     if (access.scope === "DPC") return undefined;
@@ -523,20 +503,17 @@ export default function GaleriCMSPage() {
               </PopoverContent>
             </Popover>
 
-            {/* Filter Cabang (DPP) */}
+            {/* Filter Cabang (DPP / DPD / DPC) */}
             {access.canSelectCabang && cabangList.length > 0 && (
-              <div className="w-full sm:w-56">
-                <SearchableSelect
-                  value={selectedCabang}
-                  onValueChange={setSelectedCabang}
-                  options={cabangSelectOptions}
-                  placeholder="Semua Wilayah"
-                  searchPlaceholder="Cari DPP, DPD, atau DPC..."
-                  emptyMessage="Wilayah tidak ditemukan."
-                  icon={<Building2 className="size-3.5 text-muted-foreground" />}
-                  triggerClassName={cn(dashboardSelectTriggerClass, "w-full")}
-                />
-              </div>
+              <CabangEntityFilterPopover
+                cabangList={cabangList}
+                value={selectedCabang}
+                onValueChange={setSelectedCabang}
+                allValue="ALL"
+                size="md"
+                triggerVariant="surface"
+                showIcon
+              />
             )}
 
             {hasActiveFilters && (

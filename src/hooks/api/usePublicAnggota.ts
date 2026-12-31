@@ -11,6 +11,10 @@ export interface PublicAnggotaProfile {
   noWa: string | null;
   provinsi: string | null;
   kotaDomisili: string | null;
+  jenisPengajuan?: "ANGGOTA" | "PENGURUS";
+  tingkatKeanggotaan?: "DPP" | "DPD" | "DPC";
+  provinsiKtp?: string | null;
+  kabupatenKotaKtp?: string | null;
   statusKeanggotaan: string; // "AKTIF" | "MEMBER" | "NON_MEMBER" | dll
   statusKta: string | null; // "ACTIVE" | "INACTIVE"
   tglAktivasiKta: string | null; // Tanggal aktivasi (berlaku sejak)
@@ -23,15 +27,21 @@ export interface PublicAnggotaProfile {
     namaCabang: string;
     provinsi: string;
   } | null;
-  pendidikanRef: { nama: string } | null;
-  pekerjaanRef: { nama: string } | null;
-  bidangStudiRef: { nama: string } | null;
-  bidangMinatRef: { nama: string } | null;
+  pendidikanRef: { uuid?: string; nama: string } | null;
+  pekerjaanRef: {
+    uuid?: string;
+    nama: string;
+    bidangProfesi?: { uuid: string; nama: string } | null;
+  } | null;
+  bidangStudiRef: { uuid?: string; nama: string } | null;
+  bidangMinatRef: { uuid?: string; nama: string } | null;
   registrasi: {
     id: string;
     statusVerifikasi: string;
-    statusPembayaran: string;
-    langkahSekarang: number;
+    statusPembayaran?: string;
+    langkahSekarang?: number;
+    jenisPengajuan?: "ANGGOTA" | "PENGURUS";
+    tingkatKeanggotaan?: "DPP" | "DPD" | "DPC";
     dpd: string | null;
     dpc: string | null;
     tglVerifikasi?: string | null;

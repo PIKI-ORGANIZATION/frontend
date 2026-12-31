@@ -70,6 +70,7 @@ function parseFiltersFromSearchParams(
     pendidikanUuid: parseListParam(sp.get("pendidikanUuid")),
     bidangProfesiUuid: parseListParam(sp.get("bidangProfesiUuid")),
     pekerjaanUuid: parseListParam(sp.get("pekerjaanUuid")),
+    wilayahProvinsi: parseListParam(sp.get("wilayahProvinsi")),
     kodeProvinsi: parseListParam(sp.get("kodeProvinsi")),
     kodeKabupaten: parseListParam(sp.get("kodeKabupaten")),
     statusKta: parseListParam(sp.get("statusKta")),
@@ -191,11 +192,19 @@ function DashboardFeatureContent() {
         `Profesi: ${demografiFilters.bidangProfesiUuid.map((v) => map.get(v) ?? v).join(", ")}`,
       );
     }
+    if (demografiFilters.wilayahProvinsi?.length) {
+      const map = new Map(
+        (opts?.wilayah ?? []).map((o) => [o.kodeProvinsi, o.nama]),
+      );
+      pieces.push(
+        `Wilayah: ${demografiFilters.wilayahProvinsi.map((v) => map.get(v) ?? v).join(", ")}`,
+      );
+    }
     if (demografiFilters.kodeProvinsi?.length) {
-      pieces.push(`${demografiFilters.kodeProvinsi.length} DPD terpilih`);
+      pieces.push(`Cabang: ${demografiFilters.kodeProvinsi.length} DPD terpilih`);
     }
     if (demografiFilters.kodeKabupaten?.length) {
-      pieces.push(`${demografiFilters.kodeKabupaten.length} DPC terpilih`);
+      pieces.push(`Cabang: ${demografiFilters.kodeKabupaten.length} DPC terpilih`);
     }
     if (demografiFilters.pekerjaanUuid?.length) {
       pieces.push(`${demografiFilters.pekerjaanUuid.length} pekerjaan terpilih`);

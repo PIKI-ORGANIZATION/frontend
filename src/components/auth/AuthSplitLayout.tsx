@@ -2,8 +2,10 @@
 
 import type { ReactNode } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
-import { Check, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Check, ShieldCheck } from "lucide-react";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { InteractiveGridPattern } from "@/components/ui/interactive-grid-pattern";
 import { cn } from "@/lib/utils";
 
@@ -17,24 +19,63 @@ interface AuthSplitLayoutProps {
   children: ReactNode;
   recoverySteps?: AuthRecoveryStep[];
   securityFootnote?: string;
+  backHref?: string;
+  backLabel?: string;
 }
 
 export function AuthSplitLayout({
   children,
   recoverySteps,
   securityFootnote = "Tautan pemulihan hanya berlaku 1 jam dan mencabut seluruh sesi lama setelah kata sandi diperbarui.",
+  backHref = "/login",
+  backLabel = "Halaman Masuk",
 }: AuthSplitLayoutProps) {
   const prefersReducedMotion = useReducedMotion();
 
   return (
     <section className="min-h-[calc(100vh-140px)] bg-white p-2.5 text-black antialiased [font-synthesis:none] dark:bg-[#050505] dark:text-white sm:p-3">
       <div className="grid min-h-[calc(100vh-1.5rem)] gap-4 lg:gap-0 lg:grid-cols-[0.94fr_1.06fr]">
-        {/* Left Side — Focused Form Column (tanpa border, menyatu dengan panel kanan) */}
-        <div className="relative flex min-h-[60vh] items-center justify-center rounded-2xl bg-white px-4 py-8 dark:bg-[#0a0a0c] sm:min-h-[540px] sm:px-10 sm:py-16 lg:min-h-0 lg:rounded-l-md lg:rounded-r-none lg:px-14 lg:py-20 xl:px-20">
-          <div className="mx-auto w-full max-w-[460px]">{children}</div>
+        {/* Left Side: Focused Form Column */}
+        <div className="relative flex min-h-[calc(100dvh-1.5rem)] flex-col justify-between rounded-2xl bg-white px-5 py-6 dark:bg-[#0a0a0c] sm:px-10 sm:py-8 lg:min-h-0 lg:rounded-l-md lg:rounded-r-none lg:px-12 xl:px-16">
+          {/* Top Bar */}
+          <div className="flex items-center justify-between gap-3">
+            <Link
+              href={backHref}
+              className="inline-flex min-h-10 items-center gap-2 rounded-lg px-2 -ml-2 text-sm font-medium text-foreground/70 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
+              <span>{backLabel}</span>
+            </Link>
+
+            <ThemeToggle variant="dropdown" />
+          </div>
+
+          {/* Main Centered Form Content */}
+          <main className="mx-auto my-auto w-full max-w-[400px] py-10 sm:py-12">
+            {/* Brand lockup hanya di mobile/tablet (desktop sudah tampil di panel kanan) */}
+            <div className="mb-7 flex items-center gap-2.5 lg:hidden">
+              <Image
+                src="/logo1.png"
+                alt="Logo PIKI"
+                width={32}
+                height={32}
+                className="size-8 shrink-0 object-contain"
+              />
+              <span className="text-sm font-semibold tracking-tight text-foreground">
+                DPP PIKI
+              </span>
+            </div>
+
+            {children}
+          </main>
+
+          {/* Footer ringkas kiri */}
+          <p className="text-center text-xs text-foreground/65 lg:text-left">
+            © {new Date().getFullYear()} DPP PIKI · Pemulihan Akses Akun
+          </p>
         </div>
 
-        {/* Right Side — Editorial Brand & Recovery Flow Panel */}
+        {/* Right Side: Editorial Brand & Recovery Flow Panel */}
         <div className="relative flex min-h-[380px] flex-col justify-between overflow-hidden rounded-2xl bg-linear-to-b from-black to-white p-6 text-white dark:to-[#050505] sm:min-h-[460px] sm:p-10 md:p-12 lg:min-h-0 lg:rounded-l-none lg:rounded-r-md lg:p-16">
           {/* Interactive Grid Background (seimbang & halus, identik dengan Login) */}
           <div className="absolute inset-0 z-0 overflow-hidden">

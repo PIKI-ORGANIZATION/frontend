@@ -1,4 +1,9 @@
-import { useQuery, keepPreviousData } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  keepPreviousData,
+} from "@tanstack/react-query";
 import { apiFetch, ApiError } from "@/lib/api";
 
 export type SumberPendaftaran =
@@ -41,6 +46,12 @@ export interface AnggotaItem {
   noWa: string;
   provinsi: string;
   kotaDomisili: string;
+  jenisPengajuan?: "ANGGOTA" | "PENGURUS";
+  tingkatKeanggotaan?: "DPP" | "DPD" | "DPC";
+  kodeProvinsiKtp?: string | null;
+  provinsiKtp?: string | null;
+  kodeKabupatenKtp?: string | null;
+  kabupatenKotaKtp?: string | null;
   statusKeanggotaan: string;
   sumberPendaftaran?: SumberPendaftaran;
   importBatchId?: string | null;
@@ -86,9 +97,12 @@ export interface DaftarAnggotaParams {
   cabangUuid?: string;
   statusKta?: string | string[];
   statusKeanggotaan?: string | string[];
+  jenisPengajuan?: "ANGGOTA" | "PENGURUS" | string;
+  tingkatKeanggotaan?: "DPP" | "DPD" | "DPC" | string;
   sumberPendaftaran?: SumberPendaftaran | string | string[];
   importBatchId?: string;
   approvalStatus?: "pending" | "approved";
+  wilayahProvinsi?: string | string[];
   kodeProvinsi?: string | string[];
   provinsi?: string;
   kodeKabupaten?: string | string[];
@@ -133,12 +147,19 @@ export function useGetDaftarAnggota(
       if (params?.cabangUuid)
         queryParams.append("cabangUuid", params.cabangUuid);
       appendSingleOrList("statusKta", params?.statusKta);
+      if (params?.jenisPengajuan) {
+        queryParams.append("jenisPengajuan", params.jenisPengajuan);
+      }
+      if (params?.tingkatKeanggotaan) {
+        queryParams.append("tingkatKeanggotaan", params.tingkatKeanggotaan);
+      }
       appendSingleOrList("statusKeanggotaan", params?.statusKeanggotaan);
       appendSingleOrList("sumberPendaftaran", params?.sumberPendaftaran);
       if (params?.importBatchId)
         queryParams.append("importBatchId", params.importBatchId);
       if (params?.approvalStatus)
         queryParams.append("approvalStatus", params.approvalStatus);
+      appendSingleOrList("wilayahProvinsi", params?.wilayahProvinsi);
       appendSingleOrList("kodeProvinsi", params?.kodeProvinsi);
       if (params?.provinsi) queryParams.append("provinsi", params.provinsi);
       appendSingleOrList("kodeKabupaten", params?.kodeKabupaten);
@@ -193,5 +214,46 @@ export function useGetAnggotaDetail(uuid: string | null) {
       return apiFetch<Record<string, any>>(`/anggotas/${uuid}`);
     },
     enabled: !!uuid,
+  });
+}
+
+export interface UpdateAnggotaPayload {
+  tanggalLahir?: string | null;
+  pendidikanUuid?: string | null;
+  pekerjaanUuid?: string | null;
+  jenisPengajuan?: "ANGGOTA" | "PENGURUS";
+  tingkatKeanggotaan?: "DPP" | "DPD" | "DPC";
+  kodeProvinsiKtp?: string | null;
+  provinsiKtp?: string | null;
+  kodeKabupatenKtp?: string | null;
+  kabupatenKotaKtp?: string | null;
+}
+
+export function useUpdateAnggota() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      uuid,
+      payload,
+    }: {
+      uuid: string;
+      payload: UpdateAnggotaPayload;
+    }) => {
+      return apiFetch<{ message: string; data?: Record<string, unknown> }>(
+        `/anggotas/${uuid}`,
+        {
+          method: "POST",
+          body: JSON.stringify(payload),
+        },
+      );
+    },
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: ["anggota", "detail", variables.uuid],
+      });
+      queryClient.invalidateQueries({ queryKey: ["anggota"] });
+      queryClient.invalidateQueries({ queryKey: ["satu-data"] });
+    },
   });
 }

@@ -1,9 +1,8 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import { toast } from "sonner";
 import {
-  Building2,
   Check,
   Download,
   FileJson,
@@ -21,16 +20,15 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { FormAlert } from "@/components/ui/form-alert";
-import { SearchableSelect } from "@/components/ui/searchable-select";
+import {
+  CabangFilterPopover,
+  WilayahFilterPopover,
+} from "@/components/dashboard/filters/wilayah-cabang-filters";
 import {
   dashboardGhostButtonClass,
   dashboardPrimaryButtonClass,
-  dashboardSelectTriggerClass,
 } from "@/components/dashboard/ui/dashboard-primitives";
-import {
-  parseWilayahFilterValue,
-  useWilayahFilterOptions,
-} from "@/hooks/api/useWilayahFilterOptions";
+import { useCabangWilayahFilterData } from "@/hooks/api/useWilayahFilterOptions";
 import { appendDemografiFilterParams } from "@/hooks/api/useSatuData";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { apiFetch } from "@/lib/api";
@@ -88,7 +86,7 @@ const FILTER_OPTIONS: Array<{ id: FilterScope; label: string; desc: string }> =
     {
       id: "all",
       label: "Semua Anggota",
-      desc: "Seluruh basis data dalam cakupan wilayah terpilih",
+      desc: "Seluruh basis data dalam cakupan wilayah dan cabang terpilih",
     },
     {
       id: "active",
@@ -129,17 +127,15 @@ export function DataExportDialog({
   const [exportError, setExportError] = useState<string | null>(null);
   const [format, setFormat] = useState<"csv" | "json">("csv");
   const [filterScope, setFilterScope] = useState<FilterScope>("all");
-  const [selectedCabang, setSelectedCabang] = useState<string>("ALL");
+  const [selectedWilayah, setSelectedWilayah] = useState<string>("");
+  const [selectedDpd, setSelectedDpd] = useState<string>("");
+  const [selectedDpc, setSelectedDpc] = useState<string>("");
 
-  const { options: wilayahOptions } = useWilayahFilterOptions({
-    user,
-    enabled: open && isDpp && !isSegmentMode,
-  });
-
-  const activeWilayahFilter = useMemo(
-    () => (isDpp && !isSegmentMode ? parseWilayahFilterValue(selectedCabang) : {}),
-    [isDpp, isSegmentMode, selectedCabang],
-  );
+  const { tingkat, wilayahOptions, dpdOptions, dpcOptions } =
+    useCabangWilayahFilterData({
+      user,
+      enabled: open && isDpp && !isSegmentMode,
+    });
 
   const handleOpenChange = (nextOpen: boolean) => {
     setOpen(nextOpen);
@@ -171,23 +167,14 @@ export function DataExportDialog({
           if (filterScope === "inactive") {
             queryParams.append("statusKta", "INACTIVE");
           }
-          if (activeWilayahFilter.kodeProvinsi) {
-            queryParams.append(
-              "kodeProvinsi",
-              activeWilayahFilter.kodeProvinsi,
-            );
+          if (selectedWilayah) {
+            queryParams.append("wilayahProvinsi", selectedWilayah);
           }
-          if (activeWilayahFilter.provinsi) {
-            queryParams.append("provinsi", activeWilayahFilter.provinsi);
+          if (selectedDpd) {
+            queryParams.append("kodeProvinsi", selectedDpd);
           }
-          if (activeWilayahFilter.kodeKabupaten) {
-            queryParams.append(
-              "kodeKabupaten",
-              activeWilayahFilter.kodeKabupaten,
-            );
-          }
-          if (activeWilayahFilter.dpc) {
-            queryParams.append("dpc", activeWilayahFilter.dpc);
+          if (selectedDpc) {
+            queryParams.append("kodeKabupaten", selectedDpc);
           }
         }
 
@@ -207,10 +194,17 @@ export function DataExportDialog({
       }
 
       const timestamp = new Date().toISOString().slice(0, 10);
+      const selectedLocLabel = selectedDpc
+        ? dpcOptions.find((d) => d.kodeKabupaten === selectedDpc)?.nama
+        : selectedDpd
+          ? `dpd-${dpdOptions.find((d) => d.kodeProvinsi === selectedDpd)?.nama ?? selectedDpd}`
+          : selectedWilayah
+            ? wilayahOptions.find((w) => w.kodeProvinsi === selectedWilayah)?.nama
+            : undefined;
       const wilayahSlug = isSegmentMode
         ? "-segmen-demografi"
-        : activeWilayahFilter.label
-          ? `-${activeWilayahFilter.label
+        : selectedLocLabel
+          ? `-${selectedLocLabel
               .toLowerCase()
               .replace(/[^a-z0-9]+/g, "-")
               .replace(/(^-|-$)/g, "")}`
@@ -228,8 +222,8 @@ export function DataExportDialog({
           "Tanggal Lahir",
           "Usia (Tahun)",
           "Pekerjaan",
-          "Wilayah / DPD",
-          "Cabang / DPC",
+          "Wilayah (Provinsi)",
+          "Cabang (DPP/DPD/DPC)",
           "Sumber Pendaftaran",
           "No WhatsApp",
           "Email Akun",
@@ -429,30 +423,49 @@ export function DataExportDialog({
             </div>
           </div>
 
-          {/* 2. Cakupan Wilayah (khusus DPP / Super Admin saat mode non-segmen) */}
+          {/* 2. Filter Wilayah & Cabang (khusus DPP / Super Admin saat mode non-segmen) */}
           {isDpp && !isSegmentMode ? (
             <div className="space-y-2">
               <p className="text-[13px] font-medium text-foreground">
-                Wilayah / Cabang
+                Wilayah &amp; Cabang
               </p>
-              <SearchableSelect
-                value={selectedCabang}
-                onValueChange={setSelectedCabang}
-                options={wilayahOptions}
-                placeholder="Semua Wilayah (Nasional)"
-                searchPlaceholder="Cari DPD atau DPC..."
-                emptyMessage="Wilayah tidak ditemukan."
-                icon={
-                  <Building2
-                    className="size-4 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                }
-                triggerClassName={cn(
-                  dashboardSelectTriggerClass,
-                  "w-full font-normal",
-                )}
-              />
+              <div className="flex flex-wrap items-center gap-2">
+                <WilayahFilterPopover
+                  multiple={false}
+                  options={wilayahOptions}
+                  selected={selectedWilayah ? [selectedWilayah] : []}
+                  onToggle={(kode) =>
+                    setSelectedWilayah((prev) => (prev === kode ? "" : kode))
+                  }
+                  onClear={() => setSelectedWilayah("")}
+                  size="md"
+                  triggerVariant="surface"
+                  showIcon
+                />
+                <CabangFilterPopover
+                  multiple={false}
+                  tingkat={tingkat}
+                  dpdOptions={dpdOptions}
+                  dpcOptions={dpcOptions}
+                  selectedDpd={selectedDpd ? [selectedDpd] : []}
+                  selectedDpc={selectedDpc ? [selectedDpc] : []}
+                  onToggleDpd={(kode) => {
+                    setSelectedDpd((prev) => (prev === kode ? "" : kode));
+                    setSelectedDpc("");
+                  }}
+                  onToggleDpc={(kode) => {
+                    setSelectedDpc((prev) => (prev === kode ? "" : kode));
+                    setSelectedDpd("");
+                  }}
+                  onClear={() => {
+                    setSelectedDpd("");
+                    setSelectedDpc("");
+                  }}
+                  size="md"
+                  triggerVariant="surface"
+                  showIcon
+                />
+              </div>
             </div>
           ) : null}
 

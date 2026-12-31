@@ -1,12 +1,17 @@
 "use client";
 
-import React, { useState } from "react";
-import { AlertCircle, Shield } from "lucide-react";
+import React, { useMemo, useState } from "react";
+import { AlertCircle, Check, Loader2, Pencil, Shield } from "lucide-react";
 import { FaFacebook, FaInstagram } from "react-icons/fa";
 import { format } from "date-fns";
 import { id as localeId } from "date-fns/locale";
+import { toast } from "sonner";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { DatePickerField } from "@/components/ui/date-picker-field";
+import { FormAlert } from "@/components/ui/form-alert";
+import { Label } from "@/components/ui/label";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { SkeletonFormSections } from "@/components/ui/skeleton-presets";
 import {
   DashboardDetailSheet,
@@ -14,12 +19,29 @@ import {
   DetailSection,
   StatusDotPill,
   drawerGhostButtonClass,
+  drawerPrimaryButtonClass,
   type StatusPillTone,
 } from "@/components/dashboard/ui/dashboard-sheet";
 import {
   getSumberPendaftaranMeta,
   useGetAnggotaDetail,
+  useUpdateAnggota,
 } from "@/hooks/api/useAnggota";
+import {
+  usePublicMasterPekerjaan,
+  usePublicMasterPendidikan,
+} from "@/hooks/api/useBidangProfesi";
+import {
+  useMasterKabupaten,
+  useMasterProvinsi,
+} from "@/hooks/api/useWilayah";
+import {
+  formatKeanggotaanSummary,
+  formatUnitOrganisasiLabel,
+  resolveKtaWilayahLabel,
+  type JenisPengajuan,
+  type TingkatKeanggotaan,
+} from "@/lib/kta-display";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { hasPermission, isSuperAdmin } from "@/lib/rbac";
 import { AssignAdminCabangDialog } from "./AssignAdminCabangDialog";
@@ -108,12 +130,41 @@ function formatVerificationStatus(status?: string | null): {
   return { label: status.replace(/_/g, " "), tone: "neutral" };
 }
 
+function toLocalYmd(iso?: string | null): string {
+  if (!iso) return "";
+  const match = /^(\d{4}-\d{2}-\d{2})/.exec(iso);
+  if (match) return match[1];
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
 export function AnggotaDetailModal({ uuid, onClose }: AnggotaDetailModalProps) {
   const { user } = useCurrentUser();
   const canAssignAdmin =
     isSuperAdmin(user) || hasPermission(user, "AKUN_UPDATE");
+  const canEditDemografi =
+    isSuperAdmin(user) ||
+    hasPermission(user, "ANGGOTA_UPDATE") ||
+    hasPermission(user, "SENIOR_UPDATE");
   const { data, isLoading, error } = useGetAnggotaDetail(uuid);
+  const updateAnggota = useUpdateAnggota();
   const [assignDialogOpen, setAssignDialogOpen] = useState(false);
+
+  const [editingUuid, setEditingUuid] = useState<string | null>(null);
+  const [draftPendidikanUuid, setDraftPendidikanUuid] = useState("");
+  const [draftPekerjaanUuid, setDraftPekerjaanUuid] = useState("");
+  const [draftTanggalLahir, setDraftTanggalLahir] = useState("");
+  const [draftJenisPengajuan, setDraftJenisPengajuan] =
+    useState<JenisPengajuan>("ANGGOTA");
+  const [draftTingkatKeanggotaan, setDraftTingkatKeanggotaan] =
+    useState<TingkatKeanggotaan>("DPC");
+  const [draftKodeProvinsiKtp, setDraftKodeProvinsiKtp] = useState("");
+  const [draftProvinsiKtp, setDraftProvinsiKtp] = useState("");
+  const [draftKodeKabupatenKtp, setDraftKodeKabupatenKtp] = useState("");
+  const [draftKabupatenKotaKtp, setDraftKabupatenKotaKtp] = useState("");
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   // Backend might return { data: ... } or just the object itself
   const fetchedAnggota =
@@ -128,8 +179,146 @@ export function AnggotaDetailModal({ uuid, onClose }: AnggotaDetailModalProps) {
 
   const isOpen = Boolean(uuid);
   const anggota = fetchedAnggota ?? cachedAnggota;
+  const isEditingDemografi = Boolean(
+    isOpen && anggota?.uuid && editingUuid === anggota.uuid,
+  );
   const showLoading = isOpen && isLoading;
   const showError = isOpen && !isLoading && (Boolean(error) || !fetchedAnggota);
+
+  const { data: pendidikanList = [], isLoading: isLoadingPendidikan } =
+    usePublicMasterPendidikan({ enabled: isEditingDemografi });
+  const { data: pekerjaanList = [], isLoading: isLoadingPekerjaan } =
+    usePublicMasterPekerjaan({ enabled: isEditingDemografi });
+  const provinsiKtpQuery = useMasterProvinsi();
+  const kabupatenKtpQuery = useMasterKabupaten(
+    isEditingDemografi && draftKodeProvinsiKtp
+      ? draftKodeProvinsiKtp
+      : undefined,
+  );
+  const isUserSuperAdmin = isSuperAdmin(user);
+
+  const provinsiKtpOptions = useMemo(
+    () =>
+      (provinsiKtpQuery.data ?? []).map((p) => ({
+        value: p.kode_provinsi,
+        label: p.nama_provinsi,
+        searchKey: `${p.nama_provinsi} ${p.kode_provinsi}`,
+      })),
+    [provinsiKtpQuery.data],
+  );
+
+  const kabupatenKtpOptions = useMemo(
+    () =>
+      (kabupatenKtpQuery.data ?? []).map((k) => ({
+        value: k.kode_kabupaten,
+        label: k.nama_kabupaten,
+        searchKey: `${k.nama_kabupaten} ${k.kode_kabupaten}`,
+      })),
+    [kabupatenKtpQuery.data],
+  );
+
+  const pendidikanOptions = useMemo(
+    () => [
+      { value: "__CLEAR__", label: "Belum diisi" },
+      ...pendidikanList.map((item) => ({
+        value: item.uuid,
+        label: item.nama,
+      })),
+    ],
+    [pendidikanList],
+  );
+
+  const pekerjaanOptions = useMemo(
+    () => [
+      { value: "__CLEAR__", label: "Belum diisi" },
+      ...pekerjaanList.map((item) => ({
+        value: item.uuid,
+        label: item.nama,
+        subLabel: item.bidangProfesi?.nama ?? undefined,
+        searchKey: `${item.nama} ${item.bidangProfesi?.nama ?? ""}`,
+      })),
+    ],
+    [pekerjaanList],
+  );
+
+  const todayMax = useMemo(() => new Date(), []);
+  const defaultBirthMonth = useMemo(() => new Date(1995, 0, 1), []);
+
+  const handleStartEditDemografi = () => {
+    if (!anggota?.uuid) return;
+    setDraftPendidikanUuid(anggota.pendidikanUuid || "");
+    setDraftPekerjaanUuid(anggota.pekerjaanUuid || "");
+    setDraftTanggalLahir(toLocalYmd(anggota.tanggalLahir));
+    const initJenis: JenisPengajuan =
+      anggota.jenisPengajuan === "PENGURUS" ||
+      anggota.registrasi?.jenisPengajuan === "PENGURUS"
+        ? "PENGURUS"
+        : "ANGGOTA";
+    const rawTingkat =
+      anggota.tingkatKeanggotaan || anggota.registrasi?.tingkatKeanggotaan;
+    const initTingkat: TingkatKeanggotaan =
+      rawTingkat === "DPP" || rawTingkat === "DPD" ? rawTingkat : "DPC";
+    setDraftJenisPengajuan(initJenis);
+    setDraftTingkatKeanggotaan(initTingkat);
+    setDraftKodeProvinsiKtp(
+      anggota.kodeProvinsiKtp || anggota.registrasi?.kodeProvinsiKtp || "",
+    );
+    setDraftProvinsiKtp(
+      anggota.provinsiKtp || anggota.registrasi?.provinsiKtp || "",
+    );
+    setDraftKodeKabupatenKtp(
+      anggota.kodeKabupatenKtp || anggota.registrasi?.kodeKabupatenKtp || "",
+    );
+    setDraftKabupatenKotaKtp(
+      anggota.kabupatenKotaKtp || anggota.registrasi?.kabupatenKotaKtp || "",
+    );
+    setSaveError(null);
+    setEditingUuid(anggota.uuid);
+  };
+
+  const handleSaveDemografi = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!anggota?.uuid) return;
+    setSaveError(null);
+
+    if (draftTingkatKeanggotaan === "DPD" && draftJenisPengajuan === "ANGGOTA") {
+      setSaveError(
+        "Tingkat DPD khusus untuk Pengurus. Pilih Pengurus atau ubah tingkat ke DPC/DPP.",
+      );
+      return;
+    }
+
+    updateAnggota.mutate(
+      {
+        uuid: anggota.uuid,
+        payload: {
+          pendidikanUuid: draftPendidikanUuid || null,
+          pekerjaanUuid: draftPekerjaanUuid || null,
+          tanggalLahir: draftTanggalLahir || null,
+          jenisPengajuan: draftJenisPengajuan,
+          tingkatKeanggotaan: draftTingkatKeanggotaan,
+          kodeProvinsiKtp: draftKodeProvinsiKtp || null,
+          provinsiKtp: draftProvinsiKtp || null,
+          kodeKabupatenKtp: draftKodeKabupatenKtp || null,
+          kabupatenKotaKtp: draftKabupatenKotaKtp || null,
+        },
+      },
+      {
+        onSuccess: () => {
+          toast.success("Data keanggotaan, wilayah KTP, dan demografi diperbarui.");
+          setEditingUuid(null);
+        },
+        onError: (err) => {
+          const message =
+            err instanceof Error
+              ? err.message
+              : "Gagal menyimpan perubahan data anggota.";
+          setSaveError(message);
+          toast.error(message);
+        },
+      },
+    );
+  };
 
   const membershipMeta = anggota
     ? formatMembershipStatus(anggota.statusKeanggotaan)
@@ -170,7 +359,13 @@ export function AnggotaDetailModal({ uuid, onClose }: AnggotaDetailModalProps) {
     <>
       <DashboardDetailSheet
         open={isOpen}
-        onOpenChange={(open) => !open && onClose()}
+        onOpenChange={(open) => {
+          if (!open) {
+            setEditingUuid(null);
+            setSaveError(null);
+            onClose();
+          }
+        }}
         size="lg"
         title="Detail Informasi Anggota"
         description={
@@ -276,15 +471,45 @@ export function AnggotaDetailModal({ uuid, onClose }: AnggotaDetailModalProps) {
           <DetailSection title="Organisasi & Pendaftaran">
             <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
               <DetailField
-                label="Cabang / DPC"
-                value={
-                  anggota.cabang?.namaCabang || anggota.registrasi?.dpc || "-"
-                }
+                label="Pengajuan & Tingkat"
+                value={formatKeanggotaanSummary({
+                  jenisPengajuan:
+                    anggota.jenisPengajuan ?? anggota.registrasi?.jenisPengajuan,
+                  tingkatKeanggotaan:
+                    anggota.tingkatKeanggotaan ??
+                    anggota.registrasi?.tingkatKeanggotaan,
+                })}
               />
               <DetailField
-                label="Provinsi / DPD"
+                label="Unit Organisasi"
+                value={formatUnitOrganisasiLabel({
+                  tingkatKeanggotaan:
+                    anggota.tingkatKeanggotaan ??
+                    anggota.registrasi?.tingkatKeanggotaan,
+                  cabangNama: anggota.cabang?.namaCabang,
+                  dpc: anggota.registrasi?.dpc,
+                  dpd: anggota.registrasi?.dpd,
+                })}
+              />
+              <DetailField
+                label="Wilayah KTP (Tercetak di KTA)"
                 value={
-                  anggota.cabang?.provinsi || anggota.registrasi?.dpd || "-"
+                  [
+                    resolveKtaWilayahLabel({
+                      kabupatenKotaKtp:
+                        anggota.kabupatenKotaKtp ||
+                        anggota.registrasi?.kabupatenKotaKtp,
+                      alamatKtp:
+                        anggota.alamatKtp || anggota.registrasi?.alamatKtp,
+                      kotaDomisili: anggota.kotaDomisili,
+                      dpc: anggota.registrasi?.dpc,
+                      cabangNama: anggota.cabang?.namaCabang,
+                      fallback: "",
+                    }),
+                    anggota.provinsiKtp || anggota.registrasi?.provinsiKtp,
+                  ]
+                    .filter(Boolean)
+                    .join(", ") || "-"
                 }
               />
               <DetailField
@@ -361,34 +586,287 @@ export function AnggotaDetailModal({ uuid, onClose }: AnggotaDetailModalProps) {
             )}
           </DetailSection>
 
-          {/* 4. Kualifikasi & Minat */}
-          <DetailSection title="Kualifikasi & Minat">
-            <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-3">
-              <DetailField
-                label="Pendidikan Terakhir"
-                value={
-                  anggota.pendidikanRef?.nama ||
-                  anggota.registrasi?.tingkatPendidikan ||
-                  "-"
-                }
-              />
-              <DetailField
-                label="Pekerjaan"
-                value={
-                  anggota.pekerjaanRef?.nama ||
-                  anggota.registrasi?.pekerjaan ||
-                  "-"
-                }
-              />
-              <DetailField
-                label="Bidang Minat"
-                value={
-                  anggota.bidangMinatRef?.nama ||
-                  anggota.registrasi?.minatBidang ||
-                  "-"
-                }
-              />
-            </dl>
+          {/* 4. Kualifikasi & Demografi */}
+          <DetailSection
+            title="Kualifikasi & Demografi"
+            action={
+              canEditDemografi && !isEditingDemografi ? (
+                <button
+                  type="button"
+                  onClick={handleStartEditDemografi}
+                  className="inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-primary transition-colors hover:bg-primary/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-blue-400 dark:hover:bg-blue-500/15"
+                >
+                  <Pencil className="size-3.5" aria-hidden="true" />
+                  <span>Lengkapi / Ubah</span>
+                </button>
+              ) : null
+            }
+          >
+            {isEditingDemografi ? (
+              <form onSubmit={handleSaveDemografi} className="space-y-4">
+                {saveError ? (
+                  <FormAlert
+                    variant="error"
+                    title="Gagal menyimpan perubahan"
+                    message={saveError}
+                    onDismiss={() => setSaveError(null)}
+                  />
+                ) : null}
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label
+                      htmlFor="detail-pendidikan"
+                      className="text-xs font-medium text-foreground"
+                    >
+                      Pendidikan Terakhir
+                    </Label>
+                    <SearchableSelect
+                      id="detail-pendidikan"
+                      value={draftPendidikanUuid}
+                      onValueChange={(val) =>
+                        setDraftPendidikanUuid(val === "__CLEAR__" ? "" : val)
+                      }
+                      options={pendidikanOptions}
+                      disabled={isLoadingPendidikan || updateAnggota.isPending}
+                      placeholder={
+                        isLoadingPendidikan
+                          ? "Memuat pendidikan..."
+                          : "Pilih pendidikan terakhir"
+                      }
+                      searchPlaceholder="Cari jenjang pendidikan..."
+                      emptyMessage="Jenjang pendidikan tidak ditemukan."
+                      triggerClassName="h-10 w-full rounded-xl border-transparent bg-card px-3.5 text-[13.5px] hover:bg-card/80 dark:bg-card"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label
+                      htmlFor="detail-pekerjaan"
+                      className="text-xs font-medium text-foreground"
+                    >
+                      Pekerjaan
+                    </Label>
+                    <SearchableSelect
+                      id="detail-pekerjaan"
+                      value={draftPekerjaanUuid}
+                      onValueChange={(val) =>
+                        setDraftPekerjaanUuid(val === "__CLEAR__" ? "" : val)
+                      }
+                      options={pekerjaanOptions}
+                      disabled={isLoadingPekerjaan || updateAnggota.isPending}
+                      placeholder={
+                        isLoadingPekerjaan
+                          ? "Memuat pekerjaan..."
+                          : "Pilih pekerjaan"
+                      }
+                      searchPlaceholder="Cari pekerjaan atau bidang profesi..."
+                      emptyMessage="Pekerjaan belum tersedia."
+                      triggerClassName="h-10 w-full rounded-xl border-transparent bg-card px-3.5 text-[13.5px] hover:bg-card/80 dark:bg-card"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5 sm:col-span-2">
+                    <Label className="text-xs font-medium text-foreground">
+                      Tanggal Lahir
+                    </Label>
+                    <DatePickerField
+                      value={draftTanggalLahir}
+                      onChange={setDraftTanggalLahir}
+                      placeholder="Pilih tanggal lahir"
+                      startYear={1940}
+                      endYear={todayMax.getFullYear()}
+                      maxDate={todayMax}
+                      defaultMonth={defaultBirthMonth}
+                      monthStyle="long"
+                      disabled={updateAnggota.isPending}
+                    />
+                  </div>
+
+                  {/* Koreksi Keanggotaan (Jenis + Tingkat) */}
+                  <div className="space-y-1.5">
+                    <Label
+                      htmlFor="detail-jenis-pengajuan"
+                      className="text-xs font-medium text-foreground"
+                    >
+                      Jenis Pengajuan
+                    </Label>
+                    <SearchableSelect
+                      id="detail-jenis-pengajuan"
+                      value={draftJenisPengajuan}
+                      onValueChange={(val) => {
+                        const next = (val === "PENGURUS" ? "PENGURUS" : "ANGGOTA") as JenisPengajuan;
+                        setDraftJenisPengajuan(next);
+                        if (next === "ANGGOTA" && draftTingkatKeanggotaan === "DPD") {
+                          setDraftTingkatKeanggotaan("DPC");
+                        }
+                      }}
+                      options={[
+                        { value: "ANGGOTA", label: "Anggota" },
+                        { value: "PENGURUS", label: "Pengurus" },
+                      ]}
+                      disabled={updateAnggota.isPending}
+                      placeholder="Pilih jenis pengajuan"
+                      triggerClassName="h-10 w-full rounded-xl border-transparent bg-card px-3.5 text-[13.5px] hover:bg-card/80 dark:bg-card"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label
+                      htmlFor="detail-tingkat-keanggotaan"
+                      className="text-xs font-medium text-foreground"
+                    >
+                      Tingkat Keanggotaan
+                    </Label>
+                    <SearchableSelect
+                      id="detail-tingkat-keanggotaan"
+                      value={draftTingkatKeanggotaan}
+                      onValueChange={(val) => {
+                        if (val === "DPP" || val === "DPD" || val === "DPC") {
+                          setDraftTingkatKeanggotaan(val);
+                        }
+                      }}
+                      options={[
+                        ...(isUserSuperAdmin
+                          ? [{ value: "DPP", label: "DPP (Pusat)" }]
+                          : []),
+                        ...(draftJenisPengajuan === "PENGURUS"
+                          ? [{ value: "DPD", label: "DPD (Provinsi - Pengurus)" }]
+                          : []),
+                        { value: "DPC", label: "DPC (Kabupaten / Kota)" },
+                      ]}
+                      disabled={updateAnggota.isPending}
+                      placeholder="Pilih tingkat"
+                      triggerClassName="h-10 w-full rounded-xl border-transparent bg-card px-3.5 text-[13.5px] hover:bg-card/80 dark:bg-card"
+                    />
+                  </div>
+
+                  {/* Koreksi Wilayah KTP (Tercetak di KTA) */}
+                  <div className="space-y-1.5">
+                    <Label
+                      htmlFor="detail-provinsi-ktp"
+                      className="text-xs font-medium text-foreground"
+                    >
+                      Provinsi KTP
+                    </Label>
+                    <SearchableSelect
+                      id="detail-provinsi-ktp"
+                      value={draftKodeProvinsiKtp}
+                      onValueChange={(kodeProv) => {
+                        const found = provinsiKtpQuery.data?.find(
+                          (p) => p.kode_provinsi === kodeProv,
+                        );
+                        setDraftKodeProvinsiKtp(kodeProv);
+                        setDraftProvinsiKtp(found?.nama_provinsi || "");
+                        setDraftKodeKabupatenKtp("");
+                        setDraftKabupatenKotaKtp("");
+                      }}
+                      options={provinsiKtpOptions}
+                      disabled={provinsiKtpQuery.isLoading || updateAnggota.isPending}
+                      placeholder={
+                        draftProvinsiKtp || "Pilih provinsi sesuai KTP"
+                      }
+                      searchPlaceholder="Cari provinsi KTP..."
+                      emptyMessage="Provinsi tidak ditemukan."
+                      triggerClassName="h-10 w-full rounded-xl border-transparent bg-card px-3.5 text-[13.5px] hover:bg-card/80 dark:bg-card"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label
+                      htmlFor="detail-kabupaten-ktp"
+                      className="text-xs font-medium text-foreground"
+                    >
+                      Kabupaten / Kota KTP (KTA)
+                    </Label>
+                    <SearchableSelect
+                      id="detail-kabupaten-ktp"
+                      value={draftKodeKabupatenKtp}
+                      onValueChange={(kodeKab) => {
+                        const found = kabupatenKtpQuery.data?.find(
+                          (k) => k.kode_kabupaten === kodeKab,
+                        );
+                        setDraftKodeKabupatenKtp(kodeKab);
+                        setDraftKabupatenKotaKtp(found?.nama_kabupaten || "");
+                      }}
+                      options={kabupatenKtpOptions}
+                      disabled={
+                        !draftKodeProvinsiKtp ||
+                        kabupatenKtpQuery.isLoading ||
+                        updateAnggota.isPending
+                      }
+                      placeholder={
+                        !draftKodeProvinsiKtp
+                          ? draftKabupatenKotaKtp || "Pilih provinsi KTP dulu"
+                          : "Pilih kabupaten / kota KTP"
+                      }
+                      searchPlaceholder="Cari kabupaten / kota KTP..."
+                      emptyMessage="Kabupaten/kota tidak ditemukan."
+                      triggerClassName="h-10 w-full rounded-xl border-transparent bg-card px-3.5 text-[13.5px] hover:bg-card/80 dark:bg-card"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    disabled={updateAnggota.isPending}
+                    onClick={() => {
+                      setEditingUuid(null);
+                      setSaveError(null);
+                    }}
+                    className={drawerGhostButtonClass}
+                  >
+                    Batal
+                  </Button>
+                  <Button
+                    type="submit"
+                    disabled={updateAnggota.isPending}
+                    className={drawerPrimaryButtonClass}
+                  >
+                    {updateAnggota.isPending ? (
+                      <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Check className="size-4" aria-hidden="true" />
+                    )}
+                    <span>
+                      {updateAnggota.isPending
+                        ? "Menyimpan..."
+                        : "Simpan Data"}
+                    </span>
+                  </Button>
+                </div>
+              </form>
+            ) : (
+              <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-3">
+                <DetailField
+                  label="Pendidikan Terakhir"
+                  value={
+                    anggota.pendidikanRef?.nama ||
+                    anggota.registrasi?.tingkatPendidikan ||
+                    "-"
+                  }
+                />
+                <DetailField
+                  label="Pekerjaan"
+                  value={
+                    anggota.pekerjaanRef?.nama ||
+                    anggota.registrasi?.pekerjaan ||
+                    "-"
+                  }
+                />
+                <DetailField
+                  label="Bidang Profesi / Minat"
+                  value={
+                    anggota.pekerjaanRef?.bidangProfesi?.nama ||
+                    anggota.bidangMinatRef?.nama ||
+                    anggota.registrasi?.minatBidang ||
+                    "-"
+                  }
+                />
+              </dl>
+            )}
           </DetailSection>
 
           {/* 5. Riwayat Validasi Keanggotaan */}

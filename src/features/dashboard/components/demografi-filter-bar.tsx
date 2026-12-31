@@ -3,25 +3,21 @@
 import React, { useMemo, useRef, useState } from "react";
 import {
   Check,
-  ChevronDown,
   Download,
   Loader2,
   RotateCcw,
   Search,
   Users,
-  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+  CabangFilterPopover,
+  InlineFilterToken,
+  WilayahFilterPopover,
+} from "@/components/dashboard/filters/wilayah-cabang-filters";
 import { cn } from "@/lib/utils";
 import type {
-  DemografiDpcOption,
-  DemografiDpdOption,
   DemografiFilterOption,
   SatuDataDemografiFilter,
   SatuDataDemografiResponse,
@@ -59,6 +55,7 @@ export function countActiveDemografiFilters(
   }
   if (filters.bidangProfesiUuid?.length) count += 1;
   if (filters.pekerjaanUuid?.length) count += 1;
+  if (filters.wilayahProvinsi?.length) count += 1;
   if (filters.kodeProvinsi?.length || filters.kodeKabupaten?.length) count += 1;
   if (filters.statusKta?.length) count += 1;
   if (filters.statusKeanggotaan?.length) count += 1;
@@ -84,106 +81,6 @@ function summarizeSelectedLabels(
   if (values.length === 0) return "";
   if (values.length === 1) return labelMap.get(values[0]) ?? values[0];
   return `${values.length} dipilih`;
-}
-
-interface InlineFacetTokenProps {
-  label: string;
-  activeSummary: string;
-  open: boolean;
-  onClear?: () => void;
-  icon?: React.ReactNode;
-  children: React.ReactNode;
-  onOpenChange: (open: boolean) => void;
-  contentClassName?: string;
-}
-
-/**
- * Kontrol filter 1-baris dengan token aktif inline (tidak perlu baris chip duplikat).
- * Saat aktif, tombol menampilkan "Label: Nilai" + tombol hapus (×) 1-klik di sisinya.
- */
-function InlineFacetToken({
-  label,
-  activeSummary,
-  open,
-  onClear,
-  icon,
-  children,
-  onOpenChange,
-  contentClassName,
-}: InlineFacetTokenProps) {
-  const isActive = Boolean(activeSummary);
-
-  return (
-    <div
-      className={cn(
-        "inline-flex items-stretch overflow-hidden rounded-lg border transition-colors",
-        isActive
-          ? "border-primary/25 bg-primary/[0.08] dark:border-blue-400/30 dark:bg-blue-500/15"
-          : "border-border/60 bg-background hover:border-border dark:border-white/[0.08] dark:bg-dashboard-surface",
-      )}
-    >
-      <Popover open={open} onOpenChange={onOpenChange}>
-        <PopoverTrigger
-          render={
-            <button
-              type="button"
-              data-toolbar-item="true"
-              className={cn(
-                "inline-flex min-h-11 sm:min-h-9 cursor-pointer items-center gap-1.5 px-3 text-[13px] font-medium transition-colors active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-                isActive
-                  ? "text-primary dark:text-blue-300"
-                  : "text-foreground/85 hover:text-foreground",
-              )}
-            />
-          }
-        >
-          {icon}
-          <span
-            className={cn(
-              isActive && "font-normal text-foreground/70 dark:text-blue-200/80",
-            )}
-          >
-            {label}
-          </span>
-          {isActive ? (
-            <span className="max-w-[140px] truncate font-semibold text-primary dark:text-blue-300">
-              {activeSummary}
-            </span>
-          ) : null}
-          <ChevronDown
-            className={cn(
-              "size-3.5 shrink-0 opacity-65 transition-transform duration-150",
-              open && "rotate-180",
-            )}
-            aria-hidden="true"
-          />
-        </PopoverTrigger>
-
-        <PopoverContent
-          align="start"
-          sideOffset={8}
-          className={cn(
-            "w-72 max-w-[calc(100vw-2rem)] p-2.5",
-            contentClassName,
-          )}
-        >
-          {children}
-        </PopoverContent>
-      </Popover>
-
-      {isActive && onClear ? (
-        <button
-          type="button"
-          data-toolbar-item="true"
-          onClick={onClear}
-          aria-label={`Hapus filter ${label}`}
-          className="inline-flex min-w-9 sm:min-w-8 cursor-pointer items-center justify-center border-l border-primary/20 text-primary transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring dark:border-blue-400/25 dark:text-blue-300 dark:hover:bg-blue-500 dark:hover:text-white"
-        >
-          <X className="size-3.5" aria-hidden="true" />
-        </button>
-      ) : null}
-    </div>
-  );
 }
 
 interface MultiSelectFacetProps {
@@ -223,7 +120,7 @@ function MultiSelectFacet({
   }, [options, query]);
 
   return (
-    <InlineFacetToken
+    <InlineFilterToken
       label={label}
       activeSummary={activeSummary}
       open={open}
@@ -312,7 +209,7 @@ function MultiSelectFacet({
           })
         )}
       </div>
-    </InlineFacetToken>
+    </InlineFilterToken>
   );
 }
 
@@ -384,7 +281,7 @@ function AgeFilterFacet({ filters, onApply }: AgeFilterFacetProps) {
   };
 
   return (
-    <InlineFacetToken
+    <InlineFilterToken
       label="Usia"
       activeSummary={activeSummary}
       open={open}
@@ -537,257 +434,7 @@ function AgeFilterFacet({ filters, onApply }: AgeFilterFacetProps) {
           </Button>
         </div>
       </form>
-    </InlineFacetToken>
-  );
-}
-
-interface WilayahFilterFacetProps {
-  tingkat: "DPP" | "DPD" | "DPC" | null;
-  dpdOptions: DemografiDpdOption[];
-  dpcOptions: DemografiDpcOption[];
-  selectedProvinsi: string[];
-  selectedKabupaten: string[];
-  onToggleProvinsi: (kode: string) => void;
-  onToggleKabupaten: (kode: string) => void;
-  onClear: () => void;
-}
-
-function WilayahFilterFacet({
-  tingkat,
-  dpdOptions,
-  dpcOptions,
-  selectedProvinsi,
-  selectedKabupaten,
-  onToggleProvinsi,
-  onToggleKabupaten,
-  onClear,
-}: WilayahFilterFacetProps) {
-  const [open, setOpen] = useState(false);
-  const [mode, setMode] = useState<"dpd" | "dpc">(
-    tingkat === "DPD" ? "dpc" : "dpd",
-  );
-  const [query, setQuery] = useState("");
-
-  const availableDpcs = useMemo(() => {
-    if (tingkat === "DPD") return dpcOptions;
-    if (selectedProvinsi.length > 0) {
-      return dpdOptions
-        .filter((d) => selectedProvinsi.includes(d.kodeProvinsi))
-        .flatMap((d) => d.dpcList);
-    }
-    return dpdOptions.flatMap((d) => d.dpcList);
-  }, [tingkat, dpcOptions, dpdOptions, selectedProvinsi]);
-
-  const filteredDpd = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return dpdOptions;
-    return dpdOptions.filter((d) => d.nama.toLowerCase().includes(q));
-  }, [dpdOptions, query]);
-
-  const filteredDpc = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return availableDpcs;
-    return availableDpcs.filter((c) => c.nama.toLowerCase().includes(q));
-  }, [availableDpcs, query]);
-
-  const activeSummary = useMemo(() => {
-    const total = selectedProvinsi.length + selectedKabupaten.length;
-    if (total === 0) return "";
-    if (selectedKabupaten.length === 1 && selectedProvinsi.length === 0) {
-      const found = availableDpcs.find(
-        (c) => c.kodeKabupaten === selectedKabupaten[0],
-      );
-      return found?.nama ?? "1 DPC";
-    }
-    if (selectedProvinsi.length === 1 && selectedKabupaten.length === 0) {
-      const found = dpdOptions.find(
-        (d) => d.kodeProvinsi === selectedProvinsi[0],
-      );
-      return found?.nama ?? "1 DPD";
-    }
-    return `${total} wilayah`;
-  }, [selectedProvinsi, selectedKabupaten, availableDpcs, dpdOptions]);
-
-  if (tingkat === "DPC") return null;
-
-  return (
-    <InlineFacetToken
-      label={tingkat === "DPD" ? "Wilayah DPC" : "Wilayah"}
-      activeSummary={activeSummary}
-      open={open}
-      onOpenChange={(next) => {
-        setOpen(next);
-        if (!next) setQuery("");
-      }}
-      onClear={onClear}
-      contentClassName="w-80 p-2.5"
-    >
-      <div className="flex items-center justify-between px-1 pb-1">
-        <span className="text-xs font-semibold text-foreground">
-          {tingkat === "DPD" ? "Filter DPC Provinsi" : "Filter Wilayah"}
-        </span>
-        {activeSummary ? (
-          <button
-            type="button"
-            onClick={onClear}
-            className="cursor-pointer rounded px-1 py-0.5 text-[11.5px] font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-blue-400"
-          >
-            Hapus
-          </button>
-        ) : null}
-      </div>
-
-      {tingkat === "DPP" ? (
-        <div
-          className="grid grid-cols-2 gap-1 rounded-lg bg-dashboard-surface p-1"
-          role="group"
-          aria-label="Pilih tingkat wilayah"
-        >
-          <button
-            type="button"
-            aria-pressed={mode === "dpd"}
-            onClick={() => {
-              setMode("dpd");
-              setQuery("");
-            }}
-            className={cn(
-              "min-h-9 sm:min-h-8 cursor-pointer rounded-md text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-              mode === "dpd"
-                ? "bg-card text-foreground shadow-xs"
-                : "text-foreground/70 hover:text-foreground",
-            )}
-          >
-            DPD ({selectedProvinsi.length})
-          </button>
-          <button
-            type="button"
-            aria-pressed={mode === "dpc"}
-            onClick={() => {
-              setMode("dpc");
-              setQuery("");
-            }}
-            className={cn(
-              "min-h-9 sm:min-h-8 cursor-pointer rounded-md text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-              mode === "dpc"
-                ? "bg-card text-foreground shadow-xs"
-                : "text-foreground/70 hover:text-foreground",
-            )}
-          >
-            DPC ({selectedKabupaten.length})
-          </button>
-        </div>
-      ) : null}
-
-      <div className="relative">
-        <Search
-          className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
-          aria-hidden="true"
-        />
-        <Input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={
-            mode === "dpd" && tingkat === "DPP"
-              ? "Cari provinsi DPD..."
-              : "Cari kabupaten / kota DPC..."
-          }
-          className="h-9 rounded-lg border-0 bg-dashboard-surface pl-8 text-base sm:text-xs shadow-none"
-        />
-      </div>
-
-      <div className="no-scrollbar max-h-60 space-y-0.5 overflow-y-auto overscroll-contain">
-        {mode === "dpd" && tingkat === "DPP" ? (
-          filteredDpd.length === 0 ? (
-            <p className="px-2 py-4 text-center text-xs text-muted-foreground">
-              Provinsi tidak ditemukan.
-            </p>
-          ) : (
-            filteredDpd.map((dpd) => {
-              const checked = selectedProvinsi.includes(dpd.kodeProvinsi);
-              return (
-                <button
-                  key={dpd.kodeProvinsi}
-                  type="button"
-                  role="checkbox"
-                  aria-checked={checked}
-                  onClick={() => onToggleProvinsi(dpd.kodeProvinsi)}
-                  className={cn(
-                    "flex min-h-11 sm:min-h-8 w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    checked
-                      ? "bg-primary/10 font-medium text-foreground dark:bg-blue-500/15"
-                      : "text-foreground/85 hover:bg-dashboard-surface dark:hover:bg-white/[0.06]",
-                  )}
-                >
-                  <span className="flex min-w-0 items-center gap-2.5">
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        "flex size-4 shrink-0 items-center justify-center rounded-[4px] border transition-colors",
-                        checked
-                          ? "border-primary bg-primary text-primary-foreground"
-                          : "border-border bg-card",
-                      )}
-                    >
-                      {checked ? (
-                        <Check className="size-3" strokeWidth={2.5} />
-                      ) : null}
-                    </span>
-                    <span className="truncate">{dpd.nama}</span>
-                  </span>
-                  <span className="shrink-0 font-mono text-[11.5px] tabular-nums text-foreground/65">
-                    {dpd.count.toLocaleString("id-ID")}
-                  </span>
-                </button>
-              );
-            })
-          )
-        ) : filteredDpc.length === 0 ? (
-          <p className="px-2 py-4 text-center text-xs text-muted-foreground">
-            Kabupaten / kota tidak ditemukan.
-          </p>
-        ) : (
-          filteredDpc.map((dpc) => {
-            const checked = selectedKabupaten.includes(dpc.kodeKabupaten);
-            return (
-              <button
-                key={dpc.kodeKabupaten}
-                type="button"
-                role="checkbox"
-                aria-checked={checked}
-                onClick={() => onToggleKabupaten(dpc.kodeKabupaten)}
-                className={cn(
-                  "flex min-h-11 sm:min-h-8 w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  checked
-                    ? "bg-primary/10 font-medium text-foreground dark:bg-blue-500/15"
-                    : "text-foreground/85 hover:bg-dashboard-surface dark:hover:bg-white/[0.06]",
-                )}
-              >
-                <span className="flex min-w-0 items-center gap-2.5">
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      "flex size-4 shrink-0 items-center justify-center rounded-[4px] border transition-colors",
-                      checked
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "border-border bg-card",
-                    )}
-                  >
-                    {checked ? (
-                      <Check className="size-3" strokeWidth={2.5} />
-                    ) : null}
-                  </span>
-                  <span className="truncate">{dpc.nama}</span>
-                </span>
-                <span className="shrink-0 font-mono text-[11.5px] tabular-nums text-foreground/65">
-                  {dpc.count.toLocaleString("id-ID")}
-                </span>
-              </button>
-            );
-          })
-        )}
-      </div>
-    </InlineFacetToken>
+    </InlineFilterToken>
   );
 }
 
@@ -920,19 +567,36 @@ export function DemografiFilterBar({
             }
           />
 
-          <WilayahFilterFacet
+          <WilayahFilterPopover
+            options={opts?.wilayah ?? []}
+            selected={filters.wilayahProvinsi ?? []}
+            onToggle={(kode) =>
+              onChangeFilters({
+                ...filters,
+                wilayahProvinsi: toggleValue(filters.wilayahProvinsi, kode),
+              })
+            }
+            onClear={() =>
+              onChangeFilters({
+                ...filters,
+                wilayahProvinsi: [],
+              })
+            }
+          />
+
+          <CabangFilterPopover
             tingkat={data?.tingkat ?? null}
             dpdOptions={opts?.dpd ?? []}
             dpcOptions={opts?.dpc ?? []}
-            selectedProvinsi={filters.kodeProvinsi ?? []}
-            selectedKabupaten={filters.kodeKabupaten ?? []}
-            onToggleProvinsi={(kode) =>
+            selectedDpd={filters.kodeProvinsi ?? []}
+            selectedDpc={filters.kodeKabupaten ?? []}
+            onToggleDpd={(kode) =>
               onChangeFilters({
                 ...filters,
                 kodeProvinsi: toggleValue(filters.kodeProvinsi, kode),
               })
             }
-            onToggleKabupaten={(kode) =>
+            onToggleDpc={(kode) =>
               onChangeFilters({
                 ...filters,
                 kodeKabupaten: toggleValue(filters.kodeKabupaten, kode),

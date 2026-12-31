@@ -2,9 +2,17 @@
 
 import { useMemo } from "react";
 import { useDpdList } from "@/features/wilayah/hooks/useWilayah";
-import { useRegisteredDpcList } from "@/hooks/api/useWilayah";
+import {
+  useMasterProvinsi,
+  useRegisteredDpcList,
+} from "@/hooks/api/useWilayah";
 import { isSuperAdmin } from "@/lib/rbac";
 import type { UserPayload } from "@/lib/utils";
+import type {
+  CabangDpcOption,
+  CabangDpdOption,
+  WilayahProvinsiOption,
+} from "@/components/dashboard/filters/wilayah-cabang-filters";
 
 export interface WilayahFilterParams {
   kodeProvinsi?: string;
@@ -141,5 +149,112 @@ export function useWilayahFilterOptions(params: {
     options,
     canFilterWilayah,
     isLoading: loadingDpd || loadingDpc,
+  };
+}
+
+/**
+ * Menyediakan data terpisah untuk dua filter berbeda sesuai nomenklatur PIKI:
+ * - Wilayah: daftar 38 Provinsi dari data_master_wilayah
+ * - Cabang: daftar DPD dan DPC terpisah (untuk filter tab DPD | DPC)
+ */
+export function useCabangWilayahFilterData(params: {
+  user: UserPayload | null | undefined;
+  enabled: boolean;
+}) {
+  const { user, enabled } = params;
+  const superAdmin = isSuperAdmin(user);
+  const tingkat: "DPP" | "DPD" | "DPC" | null = superAdmin
+    ? "DPP"
+    : user?.tingkat === "DPD"
+      ? "DPD"
+      : user?.tingkat === "DPC"
+        ? "DPC"
+        : null;
+
+  const canFilterCabang = Boolean(user && tingkat !== "DPC");
+  const canFilterWilayah = Boolean(user);
+
+  const { data: masterProvinsi = [], isLoading: loadingProvinsi } =
+    useMasterProvinsi();
+
+  const { data: dpdRes, isLoading: loadingDpd } = useDpdList({
+    pageSize: 100,
+    enabled: enabled && canFilterCabang && superAdmin,
+  });
+
+  const { data: dpcList = [], isLoading: loadingDpc } = useRegisteredDpcList();
+
+  const wilayahOptions = useMemo<WilayahProvinsiOption[]>(() => {
+    return [...masterProvinsi]
+      .filter((p) => Boolean(p.kode_provinsi && p.nama_provinsi))
+      .map((p) => ({
+        kodeProvinsi: p.kode_provinsi.replace(/\./g, "").trim(),
+        nama: p.nama_provinsi.trim(),
+      }))
+      .sort((a, b) => a.nama.localeCompare(b.nama, "id"));
+  }, [masterProvinsi]);
+
+  const dpdListData = dpdRes?.data;
+  const dpdOptions = useMemo<CabangDpdOption[]>(() => {
+    if (!superAdmin) return [];
+    return [...(dpdListData ?? [])]
+      .filter((d) => Boolean(d.kodeProvinsi?.trim() && d.dpd?.trim()))
+      .map((d) => ({
+        kodeProvinsi: d.kodeProvinsi.replace(/\./g, "").trim(),
+        nama: d.dpd.trim(),
+      }))
+      .sort((a, b) => a.nama.localeCompare(b.nama, "id"));
+  }, [superAdmin, dpdListData]);
+
+  const userTingkat = user?.tingkat ?? null;
+  const userCabang = user?.cabang ?? null;
+
+  const dpcOptions = useMemo<CabangDpcOption[]>(() => {
+    let scoped = [...dpcList].filter((d) =>
+      Boolean(d.kode_kabupaten?.trim() && d.dpc?.trim()),
+    );
+
+    if (!superAdmin && userTingkat === "DPD") {
+      const userCabangKey = (userCabang || "")
+        .toLowerCase()
+        .replace(/^dpd\s+(piki\s+)?/i, "")
+        .trim();
+      if (userCabangKey) {
+        const matched = scoped.filter((d) =>
+          (d.dpd || "").toLowerCase().includes(userCabangKey),
+        );
+        if (matched.length > 0) scoped = matched;
+      }
+    }
+
+    const seen = new Set<string>();
+    const result: CabangDpcOption[] = [];
+    for (const d of scoped) {
+      const kodeKab = (d.kode_kabupaten || "").replace(/\./g, "").trim();
+      if (!kodeKab || seen.has(kodeKab)) continue;
+      seen.add(kodeKab);
+      result.push({
+        kodeKabupaten: kodeKab,
+        kodeProvinsi: (d.kode_provinsi || "").replace(/\./g, "").trim() || undefined,
+        nama: d.dpc.trim(),
+        namaDpd: d.dpd?.trim() || undefined,
+      });
+    }
+
+    return result.sort(
+      (a, b) =>
+        a.nama.localeCompare(b.nama, "id") ||
+        (a.namaDpd || "").localeCompare(b.namaDpd || "", "id"),
+    );
+  }, [dpcList, superAdmin, userTingkat, userCabang]);
+
+  return {
+    tingkat,
+    canFilterCabang,
+    canFilterWilayah,
+    wilayahOptions,
+    dpdOptions,
+    dpcOptions,
+    isLoading: loadingProvinsi || loadingDpd || loadingDpc,
   };
 }

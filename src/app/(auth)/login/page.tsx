@@ -1,19 +1,19 @@
 "use client";
 
 import { useState, useEffect, useRef, Suspense } from "react";
-import { Eye, EyeOff, Loader2 } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, Loader2 } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import Link from "next/link";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { Button } from "@/components/ui/button";
 import { InteractiveGridPattern } from "@/components/ui/interactive-grid-pattern";
 import { setSessionCookies } from "@/lib/api";
 import { cn, decodeToken } from "@/lib/utils";
 import { isDashboardAdmin } from "@/lib/rbac";
 import { Input } from "@/components/ui/input";
-import { Checkbox } from "@/components/ui/checkbox";
 import { FormAlert } from "@/components/ui/form-alert";
 import Image from "next/image";
 import * as z from "zod";
@@ -27,7 +27,6 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { AuthBreadcrumb } from "@/components/auth/AuthBreadcrumb";
 
 const API_BASE =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000/api/v1";
@@ -228,18 +227,43 @@ export default function LoginPage() {
     <section className="min-h-[calc(100vh-140px)] bg-white p-2.5 sm:p-3 text-black antialiased [font-synthesis:none] dark:bg-[#050505] dark:text-white">
       <div className="grid min-h-[calc(100vh-1.5rem)] gap-4 lg:gap-0 lg:grid-cols-[0.94fr_1.06fr]">
         {/* Left Side - Login Form */}
-        <div className="relative flex min-h-[60vh] sm:min-h-[500px] lg:min-h-0 items-center justify-center rounded-2xl lg:rounded-l-md lg:rounded-r-none bg-white px-4 py-8 sm:px-10 sm:py-16 lg:px-14 lg:py-20 xl:px-20 dark:bg-[#0a0a0c]">
-          <div className="mx-auto w-full max-w-[460px]">
-            <AuthBreadcrumb
-              crumbs={[{ label: "Login" }]}
-              className="mb-6 sm:mb-8 lg:mb-10"
-            />
-            <div>
-              <h1 className="text-3xl font-medium tracking-tight sm:text-4xl text-black dark:text-white">
-                Selamat Datang
+        <div className="relative flex min-h-[calc(100dvh-1.5rem)] lg:min-h-0 flex-col justify-between rounded-2xl bg-white px-5 py-6 sm:px-10 sm:py-8 lg:rounded-l-md lg:rounded-r-none lg:px-12 xl:px-16 dark:bg-[#0a0a0c]">
+          {/* Top Bar: Navigasi kembali & Theme Toggle */}
+          <div className="flex items-center justify-between gap-3">
+            <Link
+              href="/"
+              className="inline-flex min-h-10 items-center gap-2 rounded-lg px-2 -ml-2 text-sm font-medium text-foreground/70 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
+              <span>Beranda</span>
+            </Link>
+
+            <ThemeToggle variant="dropdown" />
+          </div>
+
+          {/* Main Centered Sign-In Form */}
+          <main className="mx-auto my-auto w-full max-w-[400px] py-10 sm:py-12">
+            {/* Brand lockup hanya di mobile/tablet (desktop sudah tampil di panel kanan) */}
+            <div className="mb-7 flex items-center gap-2.5 lg:hidden">
+              <Image
+                src="/logo1.png"
+                alt="Logo PIKI"
+                width={32}
+                height={32}
+                className="size-8 shrink-0 object-contain"
+              />
+              <span className="text-sm font-semibold tracking-tight text-foreground">
+                DPP PIKI
+              </span>
+            </div>
+
+            <div className="space-y-2">
+              <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.025em] text-foreground sm:text-[32px]">
+                Masuk ke Portal PIKI
               </h1>
-              <p className="mt-2 text-sm text-black/60 dark:text-white/60">
-                Silakan masuk ke akun PIKI Anda.
+              <p className="text-sm leading-relaxed text-foreground/65">
+                Gunakan email atau username terdaftar untuk mengakses KTA
+                Digital dan layanan keanggotaan.
               </p>
             </div>
 
@@ -247,7 +271,7 @@ export default function LoginPage() {
               <ExpiredSessionBanner />
             </Suspense>
 
-            {authError && (
+            {authError ? (
               <div
                 ref={alertContainerRef}
                 tabIndex={-1}
@@ -260,13 +284,13 @@ export default function LoginPage() {
                   onDismiss={() => setAuthError(null)}
                 />
               </div>
-            )}
+            ) : null}
 
             <Form {...form}>
               <form
                 noValidate
                 onSubmit={form.handleSubmit(onSubmit)}
-                className={cn("space-y-4", authError ? "mt-6" : "mt-8 sm:mt-10")}
+                className={cn("space-y-5", authError ? "mt-6" : "mt-8")}
               >
                 <FormField
                   control={form.control}
@@ -276,12 +300,15 @@ export default function LoginPage() {
                       fieldState.error || authError?.isCredentialError,
                     );
                     return (
-                      <FormItem className="space-y-2">
-                        <FormLabel>Email / Username</FormLabel>
+                      <FormItem>
+                        <FormLabel className="text-sm font-medium text-foreground">
+                          Email atau Username
+                        </FormLabel>
                         <FormControl>
                           <Input
                             type="text"
-                            placeholder="Masukkan email atau username"
+                            required
+                            placeholder="nama@email.com atau username"
                             autoComplete="username"
                             autoCorrect="off"
                             autoCapitalize="none"
@@ -290,7 +317,7 @@ export default function LoginPage() {
                             disabled={isLoading}
                             aria-invalid={hasError}
                             className={cn(
-                              "bg-transparent dark:border-white/20",
+                              "h-12 rounded-lg border-input bg-transparent px-4 text-base md:text-sm dark:border-white/15 dark:bg-white/[0.03]",
                               hasError &&
                                 "border-destructive focus-visible:ring-destructive/30 dark:border-destructive",
                             )}
@@ -315,19 +342,34 @@ export default function LoginPage() {
                       fieldState.error || authError?.isCredentialError,
                     );
                     return (
-                      <FormItem className="space-y-2">
-                        <FormLabel>Password</FormLabel>
+                      <FormItem>
+                        <div className="flex items-center justify-between gap-2">
+                          <FormLabel
+                            htmlFor="login-password"
+                            className="text-sm font-medium text-foreground"
+                          >
+                            Kata Sandi
+                          </FormLabel>
+                          <Link
+                            href="/forgot-password"
+                            className="rounded-sm text-xs font-medium text-primary transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-blue-400"
+                          >
+                            Lupa kata sandi?
+                          </Link>
+                        </div>
                         <FormControl>
                           <div className="relative">
                             <Input
+                              id="login-password"
                               type={showPassword ? "text" : "password"}
-                              placeholder="Masukkan password Anda"
+                              required
+                              placeholder="Masukkan kata sandi"
                               autoComplete="current-password"
                               enterKeyHint="done"
                               disabled={isLoading}
                               aria-invalid={hasError}
                               className={cn(
-                                "bg-transparent pr-10 dark:border-white/20",
+                                "h-12 rounded-lg border-input bg-transparent px-4 pr-12 text-base md:text-sm dark:border-white/15 dark:bg-white/[0.03]",
                                 hasError &&
                                   "border-destructive focus-visible:ring-destructive/30 dark:border-destructive",
                               )}
@@ -344,10 +386,10 @@ export default function LoginPage() {
                               aria-pressed={showPassword}
                               aria-label={
                                 showPassword
-                                  ? "Sembunyikan password"
-                                  : "Tampilkan password"
+                                  ? "Sembunyikan kata sandi"
+                                  : "Tampilkan kata sandi"
                               }
-                              className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer rounded-md p-1 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
+                              className="absolute right-1.5 top-1/2 flex size-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-foreground/65 transition-colors hover:bg-muted/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
                             >
                               {showPassword ? (
                                 <EyeOff className="size-4" aria-hidden="true" />
@@ -363,69 +405,83 @@ export default function LoginPage() {
                   }}
                 />
 
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
-                  <FormField
-                    control={form.control}
-                    name="remember"
-                    render={({ field }) => (
-                      <FormItem className="flex flex-row items-center space-x-2 space-y-0">
-                        <FormControl>
-                          <Checkbox
-                            checked={field.value}
-                            onCheckedChange={field.onChange}
+                {/* Ingat sesi di perangkat ini */}
+                <FormField
+                  control={form.control}
+                  name="remember"
+                  render={({ field }) => (
+                    <FormItem className="space-y-0 pt-0.5">
+                      <label
+                        htmlFor="login-remember"
+                        className={cn(
+                          "inline-flex min-h-11 cursor-pointer items-center gap-2.5 select-none",
+                          isLoading && "cursor-not-allowed opacity-60",
+                        )}
+                      >
+                        <span className="relative inline-flex shrink-0 items-center justify-center">
+                          <input
+                            id="login-remember"
+                            type="checkbox"
                             disabled={isLoading}
-                            className="border-black/50 dark:border-white/50"
+                            checked={Boolean(field.value)}
+                            onChange={(e) => field.onChange(e.target.checked)}
+                            className="peer size-[18px] cursor-pointer appearance-none rounded-[5px] border border-foreground/35 bg-transparent transition-colors checked:border-primary checked:bg-primary hover:border-foreground/55 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary dark:checked:border-blue-500 dark:checked:bg-blue-500"
                           />
-                        </FormControl>
-                        <div className="space-y-1 leading-none">
-                          <FormLabel className="text-xs font-normal text-black/60 dark:text-white/60 cursor-pointer">
-                            Ingat saya
-                          </FormLabel>
-                        </div>
-                      </FormItem>
-                    )}
-                  />
-                  <Link
-                    href="/forgot-password"
-                    className={cn(
-                      buttonVariants({ variant: "link", size: "sm" }),
-                      "px-0",
-                    )}
-                  >
-                    Lupa password?
-                  </Link>
-                </div>
+                          <svg
+                            viewBox="0 0 14 14"
+                            fill="none"
+                            aria-hidden="true"
+                            className="pointer-events-none absolute size-3 scale-0 text-primary-foreground opacity-0 transition-[transform,opacity] duration-150 motion-reduce:transition-none peer-checked:scale-100 peer-checked:opacity-100 dark:text-white"
+                          >
+                            <path
+                              d="M11.6666 3.5L5.24992 9.91667L2.33325 7"
+                              stroke="currentColor"
+                              strokeWidth="2.2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            />
+                          </svg>
+                        </span>
+                        <span className="text-[13.5px] text-foreground/75">
+                          Ingat saya di perangkat ini
+                        </span>
+                      </label>
+                    </FormItem>
+                  )}
+                />
 
                 <Button
                   type="submit"
                   disabled={isLoading}
                   aria-busy={isLoading}
-                  className="w-full cursor-pointer py-5 text-sm font-medium"
+                  className="h-12 w-full cursor-pointer rounded-lg text-sm font-medium"
                 >
-                  {isLoading && (
+                  {isLoading ? (
                     <Loader2
                       className="mr-2 size-4 animate-spin"
                       aria-hidden="true"
                     />
-                  )}
-                  {isLoading ? "Memverifikasi akun..." : "Masuk"}
+                  ) : null}
+                  {isLoading ? "Memverifikasi akun..." : "Masuk ke Akun"}
                 </Button>
               </form>
             </Form>
 
-            <p className="mt-8 text-center text-sm text-accent-foreground">
-              Belum memiliki akun?{" "}
+            <div className="mt-8 border-t border-border/50 pt-6 text-center text-sm text-foreground/70">
+              Belum terdaftar sebagai anggota?{" "}
               <Link
                 href="/register"
-                className={cn(
-                  buttonVariants({ variant: "link", size: "sm" }),
-                  "px-0",
-                )}
+                className="rounded-sm font-medium text-primary transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-blue-400"
               >
-                Daftar sekarang
+                Daftar keanggotaan
               </Link>
-            </p>
-          </div>
+            </div>
+          </main>
+
+          {/* Footer ringkas kiri */}
+          <p className="text-center text-xs text-foreground/65 lg:text-left">
+            © {new Date().getFullYear()} DPP PIKI · Sistem Keanggotaan Terpadu
+          </p>
         </div>
 
         {/* Right Side - Marketing Testimonial and Mockup */}

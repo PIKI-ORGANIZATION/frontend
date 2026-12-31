@@ -1,21 +1,17 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
-import { Button } from "@/components/ui/button";
-import { FormAlert } from "@/components/ui/form-alert";
-import {
-  Upload,
-  CheckCircle2,
-  ArrowLeft,
-  Loader2,
-  AlertCircle,
-  FileText,
-} from "lucide-react";
-import { useRegistrasiStore } from "@/store/useRegistrasiStore";
-import { toast } from "sonner";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { AlertCircle, ArrowLeft, Loader2 } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
-import Image from "next/image";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import {
+  FileUploadCard,
+  type UploadedFile,
+} from "@/components/ui/file-upload-card";
+import { FormAlert } from "@/components/ui/form-alert";
 import { cn } from "@/lib/utils";
+import { useRegistrasiStore } from "@/store/useRegistrasiStore";
 
 interface Props {
   onPrev: () => void;
@@ -27,21 +23,72 @@ const AGREEMENTS = [
     key: "agreed1" as const,
     title: "Kebenaran Data",
     description:
-      "Saya menyatakan bahwa seluruh data yang diberikan adalah benar dan dapat dipertanggungjawabkan.",
+      "Seluruh data yang saya isikan benar dan dapat dipertanggungjawabkan.",
   },
   {
     key: "agreed2" as const,
     title: "Pengelolaan Data (UU PDP)",
     description:
-      "Saya menyetujui data pribadi saya dikelola oleh organisasi sesuai dengan Undang-Undang Pelindungan Data Pribadi (UU PDP).",
+      "Saya menyetujui pengelolaan data pribadi oleh PIKI sesuai Undang-Undang Pelindungan Data Pribadi.",
   },
   {
     key: "agreed3" as const,
     title: "Kerahasiaan Data",
     description:
-      "Saya menyetujui jaminan kerahasiaan data yang ditetapkan oleh organisasi.",
+      "Saya menyetujui ketentuan kerahasiaan data yang berlaku di lingkungan organisasi.",
   },
 ];
+
+function uploadFileWithProgress(
+  url: string,
+  file: File,
+  onProgress: (percent: number) => void,
+): Promise<{ url: string }> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", url);
+
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable && event.total > 0) {
+        onProgress(Math.min(99, Math.round((event.loaded / event.total) * 100)));
+      }
+    };
+
+    xhr.onload = () => {
+      let body: { url?: string; error?: string; message?: string } = {};
+      try {
+        body = JSON.parse(xhr.responseText || "{}");
+      } catch {
+        // biarkan fallback error default
+      }
+
+      if (xhr.status >= 200 && xhr.status < 300 && body.url) {
+        onProgress(100);
+        resolve({ url: body.url });
+      } else {
+        reject(
+          new Error(
+            body.error ||
+              body.message ||
+              "Gagal mengunggah dokumen KTP. Silakan coba lagi.",
+          ),
+        );
+      }
+    };
+
+    xhr.onerror = () => {
+      reject(
+        new Error(
+          "Koneksi terputus saat mengunggah dokumen KTP. Periksa jaringan Anda lalu coba kembali.",
+        ),
+      );
+    };
+
+    const formData = new FormData();
+    formData.append("file", file);
+    xhr.send(formData);
+  });
+}
 
 export function Step4Pembayaran({ onPrev, onSuccess }: Props) {
   const { data, updateData } = useRegistrasiStore();
@@ -49,7 +96,8 @@ export function Step4Pembayaran({ onPrev, onSuccess }: Props) {
 
   const [ktpFile, setKtpFile] = useState<File | null>(data.ktpFile || null);
   const [ktpPreview, setKtpPreview] = useState<string | null>(null);
-  const [isKtpDragging, setIsKtpDragging] = useState(false);
+  const [uploadStatus, setUploadStatus] = useState<UploadedFile["status"]>("ready");
+  const [uploadProgress, setUploadProgress] = useState<number>(0);
 
   const [agreements, setAgreements] = useState({
     agreed1: Boolean(data.setujuKebenaranData),
@@ -63,12 +111,11 @@ export function Step4Pembayaran({ onPrev, onSuccess }: Props) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitStage, setSubmitStage] = useState<string>("Mengirim...");
 
-  const ktpFileInputRef = useRef<HTMLInputElement>(null);
-  const dropzoneRef = useRef<HTMLDivElement>(null);
+  const uploadCardRef = useRef<HTMLDivElement>(null);
   const agreementRef = useRef<HTMLFieldSetElement>(null);
   const errorAlertRef = useRef<HTMLDivElement>(null);
 
-  // Baca pratinjau gambar secara asinkron tanpa bocor ObjectURL
+  // Baca pratinjau gambar KTP secara asinkron tanpa bocor ObjectURL
   useEffect(() => {
     if (!ktpFile || !ktpFile.type.startsWith("image/")) {
       return;
@@ -87,14 +134,27 @@ export function Step4Pembayaran({ onPrev, onSuccess }: Props) {
     };
   }, [ktpFile]);
 
-  const activeKtpPreview =
-    ktpFile && ktpFile.type.startsWith("image/") ? ktpPreview : null;
+  const uploadedFiles = useMemo<UploadedFile[]>(() => {
+    if (!ktpFile) return [];
+    return [
+      {
+        id: `${ktpFile.name}-${ktpFile.size}-${ktpFile.lastModified}`,
+        file: ktpFile,
+        progress: uploadProgress,
+        status: uploadStatus,
+        previewUrl: ktpFile.type.startsWith("image/") ? ktpPreview : null,
+      },
+    ];
+  }, [ktpFile, ktpPreview, uploadProgress, uploadStatus]);
 
-  const handleKtpFile = (selectedFile: File) => {
+  const handleFilesChange = (incomingFiles: File[]) => {
+    const selectedFile = incomingFiles[0];
+    if (!selectedFile) return;
+
     setSubmitError(null);
 
     if (selectedFile.size > 5 * 1024 * 1024) {
-      setKtpError("Ukuran file terlalu besar. Maksimal ukuran file adalah 5MB.");
+      setKtpError("Ukuran berkas terlalu besar. Maksimal ukuran berkas adalah 5 MB.");
       return;
     }
 
@@ -103,15 +163,31 @@ export function Step4Pembayaran({ onPrev, onSuccess }: Props) {
       selectedFile.type !== "application/pdf"
     ) {
       setKtpError(
-        "Format file tidak didukung. Gunakan foto JPG, PNG, WebP, atau PDF.",
+        "Format berkas tidak didukung. Gunakan foto JPG, PNG, WebP, atau PDF.",
       );
       return;
     }
 
     setKtpError(null);
+    if (!selectedFile.type.startsWith("image/")) {
+      setKtpPreview(null);
+    }
+    setUploadStatus("ready");
+    setUploadProgress(0);
     setKtpFile(selectedFile);
     updateData({ ktpFile: selectedFile });
   };
+
+  const handleFileRemove = () => {
+    setKtpFile(null);
+    setKtpPreview(null);
+    setUploadStatus("ready");
+    setUploadProgress(0);
+    updateData({ ktpFile: null });
+  };
+
+  const allAgreed =
+    agreements.agreed1 && agreements.agreed2 && agreements.agreed3;
 
   const toggleAgreement = (key: "agreed1" | "agreed2" | "agreed3") => {
     setAgreements((prev) => {
@@ -129,6 +205,22 @@ export function Step4Pembayaran({ onPrev, onSuccess }: Props) {
     setSubmitError(null);
   };
 
+  const toggleAllAgreements = () => {
+    const nextValue = !allAgreed;
+    setAgreements({
+      agreed1: nextValue,
+      agreed2: nextValue,
+      agreed3: nextValue,
+    });
+    if (nextValue) setAgreementError(null);
+    updateData({
+      setujuKebenaranData: nextValue,
+      setujuPengelolaanData: nextValue,
+      setujuKerahasiaanData: nextValue,
+    });
+    setSubmitError(null);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitError(null);
@@ -139,16 +231,14 @@ export function Step4Pembayaran({ onPrev, onSuccess }: Props) {
     if (!ktpFile) {
       setKtpError("Dokumen KTP wajib diunggah sebelum mengirim pendaftaran.");
       hasError = true;
-      focusTarget = dropzoneRef.current;
+      focusTarget = uploadCardRef.current;
     } else {
       setKtpError(null);
     }
 
-    const allAgreed =
-      agreements.agreed1 && agreements.agreed2 && agreements.agreed3;
     if (!allAgreed) {
       setAgreementError(
-        "Harap centang ketiga kotak persetujuan pendaftaran di atas untuk melanjutkan.",
+        "Harap centang seluruh pernyataan persetujuan di atas untuk melanjutkan.",
       );
       hasError = true;
       if (!focusTarget) focusTarget = agreementRef.current;
@@ -164,29 +254,24 @@ export function Step4Pembayaran({ onPrev, onSuccess }: Props) {
 
     setIsSubmitting(true);
     setSubmitStage("Mengunggah dokumen KTP...");
+    setUploadStatus("uploading");
+    setUploadProgress(5);
 
     try {
       const baseUrl =
         process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000/api/v1";
 
-      // 1. Upload KTP
-      const ktpFormData = new FormData();
-      ktpFormData.append("file", ktpFile as File);
-      const ktpRes = await fetch(`${baseUrl}/upload/bukti-transfer`, {
-        method: "POST",
-        body: ktpFormData,
-      });
-      const ktpUploadData = await ktpRes.json();
-      if (!ktpRes.ok) {
-        throw new Error(
-          ktpUploadData.error ||
-            ktpUploadData.message ||
-            "Gagal mengunggah dokumen KTP. Silakan coba lagi.",
-        );
-      }
+      // 1. Upload KTP dengan progress nyata
+      const ktpUploadData = await uploadFileWithProgress(
+        `${baseUrl}/upload/bukti-transfer`,
+        ktpFile as File,
+        (percent) => setUploadProgress(percent),
+      );
+      setUploadStatus("completed");
 
       // 2. Submit Registrasi
       setSubmitStage("Menyimpan data pendaftaran...");
+      const effectiveTingkat = data.tingkatKeanggotaan || "DPC";
       const payload = {
         nik: data.nik,
         namaLengkap: data.namaLengkap,
@@ -196,16 +281,36 @@ export function Step4Pembayaran({ onPrev, onSuccess }: Props) {
         confirmEmail: data.confirmEmail || data.email,
         alamatKtp: data.alamatKtp || data.alamatDomisili,
         alamatDomisili: data.alamatDomisili,
-        kotaDomisili: data.kotaDomisili || data.dpc,
+        kotaDomisili:
+          data.kotaDomisili ||
+          data.kabupatenKotaKtp ||
+          data.alamatKtpDetail?.namaKabupaten ||
+          data.dpc,
+        kodeProvinsiKtp:
+          data.kodeProvinsiKtp || data.alamatKtpDetail?.kodeProvinsi || undefined,
+        provinsiKtp:
+          data.provinsiKtp || data.alamatKtpDetail?.namaProvinsi || undefined,
+        kodeKabupatenKtp:
+          data.kodeKabupatenKtp ||
+          data.alamatKtpDetail?.kodeKabupaten ||
+          undefined,
+        kabupatenKotaKtp:
+          data.kabupatenKotaKtp ||
+          data.alamatKtpDetail?.namaKabupaten ||
+          undefined,
         tingkatPendidikan: data.tingkatPendidikan,
         pekerjaan: data.pekerjaan,
         pekerjaanUuid: data.pekerjaanUuid,
         minatBidang: data.minatBidang,
         motivasiBergabung: data.motivasiBergabung,
-        dpd: data.dpp,
-        dpc: data.dpc,
-        kode_provinsi: data.kode_provinsi,
-        kode_kabupaten: data.kode_kabupaten,
+        jenisPengajuan: data.jenisPengajuan || "ANGGOTA",
+        tingkatKeanggotaan: effectiveTingkat,
+        dpd: effectiveTingkat === "DPP" ? undefined : data.dpp,
+        dpc: effectiveTingkat === "DPC" ? data.dpc : undefined,
+        kode_provinsi:
+          effectiveTingkat === "DPP" ? undefined : data.kode_provinsi,
+        kode_kabupaten:
+          effectiveTingkat === "DPC" ? data.kode_kabupaten : undefined,
         setujuKebenaranData: agreements.agreed1,
         setujuPengelolaanData: agreements.agreed2,
         setujuKerahasiaanData: agreements.agreed3,
@@ -231,6 +336,7 @@ export function Step4Pembayaran({ onPrev, onSuccess }: Props) {
       toast.success("Pendaftaran berhasil dikirim!");
       onSuccess();
     } catch (err) {
+      setUploadStatus("error");
       const msg =
         err instanceof Error
           ? err.message
@@ -256,9 +362,9 @@ export function Step4Pembayaran({ onPrev, onSuccess }: Props) {
       animate={{ opacity: 1, x: 0 }}
       exit={prefersReducedMotion ? undefined : { opacity: 0, x: -12 }}
       transition={{ duration: 0.2 }}
-      className="space-y-6 sm:space-y-8"
+      className="space-y-7"
     >
-      {submitError && (
+      {submitError ? (
         <FormAlert
           ref={errorAlertRef}
           variant="error"
@@ -266,167 +372,64 @@ export function Step4Pembayaran({ onPrev, onSuccess }: Props) {
           message={submitError}
           onDismiss={() => setSubmitError(null)}
         />
-      )}
+      ) : null}
 
-      {/* 1. Unggah KTP */}
-      <div className="space-y-2.5">
-        <div className="flex items-center justify-between gap-2">
-          <label
-            htmlFor="register-ktp-input"
-            className="text-sm font-medium text-foreground"
-          >
-            Unggah Dokumen KTP <span className="text-destructive">*</span>
-          </label>
-          <span className="text-xs text-muted-foreground">Maks. 5MB</span>
-        </div>
+      {/* 1. Unggah Dokumen KTP (FileUploadCard) */}
+      <div className="space-y-2">
+        <FileUploadCard
+          ref={uploadCardRef}
+          inputId="register-ktp-input"
+          files={uploadedFiles}
+          onFilesChange={handleFilesChange}
+          onFileRemove={handleFileRemove}
+          title="Unggah Dokumen KTP *"
+          subtitle="Pastikan foto atau hasil pindai KTP terbaca jelas."
+          dropLabel="Pilih foto KTP atau tarik dan lepas di sini"
+          hint="Format JPG, PNG, WebP, atau PDF, maksimal 5 MB."
+          browseLabel={ktpFile ? "Ganti Berkas" : "Pilih Berkas"}
+          accept="image/jpeg,image/png,image/webp,application/pdf"
+          multiple={false}
+          disabled={isSubmitting}
+          invalid={Boolean(ktpError)}
+          describedBy={ktpError ? "register-ktp-error" : undefined}
+        />
 
-        <div
-          ref={dropzoneRef}
-          role={!ktpFile ? "button" : undefined}
-          tabIndex={!ktpFile ? 0 : -1}
-          aria-label="Unggah foto atau PDF KTP"
-          aria-invalid={Boolean(ktpError)}
-          aria-describedby={ktpError ? "register-ktp-error" : undefined}
-          className={cn(
-            "relative border-2 border-dashed rounded-xl p-5 sm:p-8 text-center transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-            isKtpDragging
-              ? "border-primary bg-primary/5"
-              : ktpError
-                ? "border-destructive bg-destructive/[0.03]"
-                : ktpFile
-                  ? "border-emerald-500/50 bg-emerald-500/5"
-                  : "border-muted-foreground/25 hover:border-primary/50 cursor-pointer",
-          )}
-          onDragOver={(e) => {
-            e.preventDefault();
-            setIsKtpDragging(true);
-          }}
-          onDragLeave={() => setIsKtpDragging(false)}
-          onDrop={(e) => {
-            e.preventDefault();
-            setIsKtpDragging(false);
-            if (e.dataTransfer.files?.[0]) {
-              handleKtpFile(e.dataTransfer.files[0]);
-            }
-          }}
-          onClick={() => !ktpFile && ktpFileInputRef.current?.click()}
-          onKeyDown={(e) => {
-            if (!ktpFile && (e.key === "Enter" || e.key === " ")) {
-              e.preventDefault();
-              ktpFileInputRef.current?.click();
-            }
-          }}
-        >
-          <input
-            id="register-ktp-input"
-            type="file"
-            ref={ktpFileInputRef}
-            className="hidden"
-            accept="image/jpeg,image/png,image/webp,application/pdf"
-            onChange={(e) => {
-              if (e.target.files?.[0]) {
-                handleKtpFile(e.target.files[0]);
-              }
-            }}
-          />
-
-          {ktpFile ? (
-            <div className="space-y-4">
-              <div className="w-12 h-12 sm:w-14 sm:h-14 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 rounded-full flex items-center justify-center mx-auto">
-                <CheckCircle2 className="w-6 h-6 sm:w-7 sm:h-7" aria-hidden="true" />
-              </div>
-              <div className="space-y-1">
-                <p className="font-semibold text-sm text-emerald-700 dark:text-emerald-400">
-                  Dokumen KTP siap diunggah
-                </p>
-                <p
-                  className="text-xs sm:text-sm text-muted-foreground max-w-[240px] mx-auto truncate"
-                  title={ktpFile.name}
-                >
-                  {ktpFile.name} ({(ktpFile.size / (1024 * 1024)).toFixed(2)} MB)
-                </p>
-              </div>
-
-              {activeKtpPreview ? (
-                <div className="mt-3 flex justify-center">
-                  <div className="relative w-36 h-48 sm:w-40 sm:h-52 rounded-xl overflow-hidden border bg-muted">
-                    <Image
-                      src={activeKtpPreview}
-                      alt="Pratinjau KTP"
-                      fill
-                      unoptimized
-                      className="object-cover"
-                    />
-                  </div>
-                </div>
-              ) : (
-                <div className="inline-flex items-center gap-2 rounded-lg border bg-background px-3 py-2 text-xs text-muted-foreground">
-                  <FileText className="size-4 text-primary" aria-hidden="true" />
-                  <span>Dokumen PDF terlampir</span>
-                </div>
-              )}
-
-              <div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={isSubmitting}
-                  className="cursor-pointer hover:bg-destructive hover:text-destructive-foreground hover:border-destructive transition-colors"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setKtpFile(null);
-                    setKtpPreview(null);
-                    updateData({ ktpFile: null });
-                    if (ktpFileInputRef.current)
-                      ktpFileInputRef.current.value = "";
-                  }}
-                >
-                  Ganti Dokumen
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-3 py-3 sm:py-5">
-              <div className="w-12 h-12 sm:w-14 sm:h-14 bg-muted rounded-full flex items-center justify-center mx-auto">
-                <Upload className="w-6 h-6 text-muted-foreground" aria-hidden="true" />
-              </div>
-              <div className="space-y-1.5">
-                <p className="font-semibold text-sm text-foreground">
-                  Klik atau tarik &amp; lepas foto KTP di sini
-                </p>
-                <p className="text-xs text-muted-foreground max-w-[260px] mx-auto leading-relaxed">
-                  Format didukung: JPG, PNG, WebP, atau PDF. Pastikan NIK dan
-                  nama terbaca jelas.
-                </p>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {ktpError && (
+        {ktpError ? (
           <p
             id="register-ktp-error"
             role="alert"
-            className="flex items-start gap-1.5 text-xs sm:text-[13px] font-medium text-destructive leading-snug"
+            className="flex items-start gap-1.5 text-xs font-medium leading-snug text-destructive sm:text-[13px]"
           >
-            <AlertCircle className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+            <AlertCircle
+              className="mt-0.5 size-3.5 shrink-0"
+              aria-hidden="true"
+            />
             <span>{ktpError}</span>
           </p>
-        )}
+        ) : null}
       </div>
 
-      {/* 2. Persetujuan Syarat & Ketentuan */}
+      {/* 2. Persetujuan Pendaftaran (Clean, tanpa nested boxes) */}
       <fieldset
         ref={agreementRef}
         tabIndex={-1}
-        className="space-y-3.5 pt-5 border-t border-border/60 outline-none"
+        className="space-y-4 outline-none"
       >
-        <legend className="text-sm font-semibold text-foreground">
-          Persetujuan Pendaftaran <span className="text-destructive">*</span>
-        </legend>
+        <div className="flex items-center justify-between gap-3">
+          <legend className="text-sm font-medium text-foreground">
+            Persetujuan Pendaftaran <span className="text-destructive">*</span>
+          </legend>
+          <button
+            type="button"
+            disabled={isSubmitting}
+            onClick={toggleAllAgreements}
+            className="cursor-pointer rounded-md px-1.5 py-1 text-xs font-medium text-primary transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 dark:text-blue-400"
+          >
+            {allAgreed ? "Batal semua" : "Setujui semua"}
+          </button>
+        </div>
 
-        <div className="space-y-2.5">
+        <div className="divide-y divide-border/50 border-y border-border/50">
           {AGREEMENTS.map((item) => {
             const checked = agreements[item.key];
             const isMissing = Boolean(agreementError) && !checked;
@@ -434,54 +437,74 @@ export function Step4Pembayaran({ onPrev, onSuccess }: Props) {
               <label
                 key={item.key}
                 className={cn(
-                  "flex flex-row items-start gap-3 rounded-lg border p-3.5 sm:p-4 cursor-pointer transition-colors hover:bg-muted/30",
-                  isMissing
-                    ? "border-destructive/60 bg-destructive/[0.03]"
-                    : checked
-                      ? "border-primary/40 bg-primary/[0.03]"
-                      : "border-border/80",
+                  "flex min-h-12 cursor-pointer items-start gap-3.5 py-3.5 transition-colors select-none",
+                  isSubmitting && "cursor-not-allowed opacity-60",
                 )}
               >
-                <input
-                  type="checkbox"
-                  disabled={isSubmitting}
-                  className="mt-0.5 size-4 rounded border-input accent-primary cursor-pointer shrink-0"
-                  checked={checked}
-                  onChange={() => toggleAgreement(item.key)}
-                />
-                <div className="space-y-1 leading-snug min-w-0">
+                <span className="relative mt-0.5 inline-flex shrink-0 items-center justify-center">
+                  <input
+                    type="checkbox"
+                    disabled={isSubmitting}
+                    checked={checked}
+                    onChange={() => toggleAgreement(item.key)}
+                    className={cn(
+                      "peer size-[18px] cursor-pointer appearance-none rounded-[5px] border bg-transparent transition-colors checked:border-primary checked:bg-primary hover:border-foreground/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary dark:checked:border-blue-500 dark:checked:bg-blue-500",
+                      isMissing
+                        ? "border-destructive"
+                        : "border-foreground/35",
+                    )}
+                  />
+                  <svg
+                    viewBox="0 0 14 14"
+                    fill="none"
+                    aria-hidden="true"
+                    className="pointer-events-none absolute size-3 scale-0 text-primary-foreground opacity-0 transition-[transform,opacity] duration-150 motion-reduce:transition-none peer-checked:scale-100 peer-checked:opacity-100 dark:text-white"
+                  >
+                    <path
+                      d="M11.6666 3.5L5.24992 9.91667L2.33325 7"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </span>
+                <span className="min-w-0 flex-1 space-y-0.5 leading-snug">
                   <span className="block text-sm font-medium text-foreground">
                     {item.title}
                   </span>
-                  <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                  <span className="block text-xs leading-relaxed text-muted-foreground">
                     {item.description}
-                  </p>
-                </div>
+                  </span>
+                </span>
               </label>
             );
           })}
         </div>
 
-        {agreementError && (
+        {agreementError ? (
           <p
             role="alert"
-            className="flex items-start gap-1.5 text-xs sm:text-[13px] font-medium text-destructive leading-snug"
+            className="flex items-start gap-1.5 text-xs font-medium leading-snug text-destructive sm:text-[13px]"
           >
-            <AlertCircle className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+            <AlertCircle
+              className="mt-0.5 size-3.5 shrink-0"
+              aria-hidden="true"
+            />
             <span>{agreementError}</span>
           </p>
-        )}
+        ) : null}
       </fieldset>
 
       {/* 3. Tombol Aksi */}
-      <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2.5 pt-5 border-t border-border/60">
+      <div className="flex flex-col-reverse gap-3 pt-4 sm:flex-row sm:items-center sm:justify-between">
         <Button
           type="button"
           variant="ghost"
           size="lg"
           onClick={onPrev}
           disabled={isSubmitting}
-          className="w-full sm:w-auto gap-2 cursor-pointer"
+          className="min-h-11 w-full cursor-pointer gap-2 rounded-lg sm:w-auto"
         >
           <ArrowLeft className="w-4 h-4" aria-hidden="true" /> Kembali
         </Button>
@@ -491,7 +514,7 @@ export function Step4Pembayaran({ onPrev, onSuccess }: Props) {
           size="lg"
           disabled={isSubmitting}
           aria-busy={isSubmitting}
-          className="w-full sm:w-auto gap-2 px-8 cursor-pointer"
+          className="min-h-11 w-full cursor-pointer gap-2 rounded-lg px-8 sm:w-auto"
         >
           {isSubmitting ? (
             <>

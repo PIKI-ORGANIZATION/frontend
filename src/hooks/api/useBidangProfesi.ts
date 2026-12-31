@@ -225,6 +225,40 @@ export function useUpdateMasterPekerjaan() {
   });
 }
 
+export interface PublicMasterPendidikanItem {
+  uuid: string;
+  nama: string;
+}
+
+const PENDIDIKAN_SORT_ORDER = [
+  "SMA/SMK",
+  "D1/D2/D3",
+  "S1/D4",
+  "S2",
+  "S3",
+];
+
+export function usePublicMasterPendidikan(options?: { enabled?: boolean }) {
+  return useQuery({
+    queryKey: ["master", "pendidikan", "public"],
+    enabled: options?.enabled ?? true,
+    staleTime: 5 * 60 * 1000,
+    queryFn: async () => {
+      const res = await apiFetch<unknown>("/master/pendidikan", {
+        skipAuth: true,
+      });
+      if (!Array.isArray(res)) return [];
+      return [...(res as PublicMasterPendidikanItem[])].sort((a, b) => {
+        const idxA = PENDIDIKAN_SORT_ORDER.indexOf(a.nama.toUpperCase());
+        const idxB = PENDIDIKAN_SORT_ORDER.indexOf(b.nama.toUpperCase());
+        const rankA = idxA === -1 ? 99 : idxA;
+        const rankB = idxB === -1 ? 99 : idxB;
+        return rankA - rankB || a.nama.localeCompare(b.nama, "id");
+      });
+    },
+  });
+}
+
 export interface PublicMasterPekerjaanItem {
   uuid: string;
   nama: string;

@@ -13,7 +13,6 @@ import {
   Eye,
   EyeOff,
   Loader2,
-  Lock,
   ShieldCheck,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -21,7 +20,6 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FormAlert } from "@/components/ui/form-alert";
-import { AuthBreadcrumb } from "@/components/auth/AuthBreadcrumb";
 import {
   AuthSplitLayout,
   type AuthRecoveryStep,
@@ -85,8 +83,8 @@ function evaluatePasswordStrength(password: string): PasswordStrength {
     },
     3: {
       label: "Kuat",
-      barClass: "bg-primary",
-      textClass: "text-primary",
+      barClass: "bg-primary dark:bg-blue-400",
+      textClass: "text-primary dark:text-blue-400",
     },
     4: {
       label: "Sangat Kuat",
@@ -265,15 +263,11 @@ function ResetPasswordContent() {
     confirmPassword.length > 0 && confirmPassword === password;
 
   return (
-    <AuthSplitLayout recoverySteps={recoverySteps}>
-      <AuthBreadcrumb
-        crumbs={[
-          { label: "Login", href: "/login" },
-          { label: "Atur Ulang Password" },
-        ]}
-        className="mb-6 sm:mb-8 lg:mb-10"
-      />
-
+    <AuthSplitLayout
+      recoverySteps={recoverySteps}
+      backHref="/login"
+      backLabel="Halaman Masuk"
+    >
       <AnimatePresence mode="wait" initial={false}>
         {!token ? (
           <motion.div
@@ -283,18 +277,18 @@ function ResetPasswordContent() {
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
             className="space-y-6"
           >
-            <div className="flex size-12 items-center justify-center rounded-2xl bg-amber-500/12 text-amber-600 dark:text-amber-400">
-              <AlertTriangle className="size-6" aria-hidden="true" />
+            <div className="flex size-11 items-center justify-center rounded-xl bg-amber-500/12 text-amber-700 dark:text-amber-400">
+              <AlertTriangle className="size-5" aria-hidden="true" />
             </div>
 
-            <div>
-              <h1 className="text-3xl font-medium tracking-tight text-black dark:text-white sm:text-4xl">
+            <div className="space-y-2">
+              <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.025em] text-foreground sm:text-[32px]">
                 Tautan Tidak Valid
               </h1>
-              <p className="mt-2.5 text-sm leading-relaxed text-black/65 dark:text-white/65">
+              <p className="text-sm leading-relaxed text-foreground/65">
                 Token pengaturan ulang kata sandi tidak ditemukan pada tautan
-                ini. Pastikan Anda membuka tautan lengkap dari email DPP PIKI
-                atau minta tautan reset yang baru.
+                ini. Buka tautan lengkap dari email DPP PIKI atau minta tautan
+                pemulihan baru.
               </p>
             </div>
 
@@ -303,7 +297,7 @@ function ResetPasswordContent() {
                 href="/forgot-password"
                 className={cn(
                   buttonVariants({ variant: "default" }),
-                  "h-11 w-full gap-2 text-sm font-medium",
+                  "h-12 w-full gap-2 rounded-lg text-sm font-medium",
                 )}
               >
                 <span>Minta Tautan Reset Baru</span>
@@ -313,7 +307,7 @@ function ResetPasswordContent() {
                 href="/login"
                 className={cn(
                   buttonVariants({ variant: "outline" }),
-                  "h-11 w-full gap-2 text-sm font-medium dark:border-white/15",
+                  "h-12 w-full gap-2 rounded-lg text-sm font-medium dark:border-white/15",
                 )}
               >
                 <ArrowLeft className="size-4" aria-hidden="true" />
@@ -329,19 +323,19 @@ function ResetPasswordContent() {
             transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
             className="space-y-6"
           >
-            <div className="flex size-12 items-center justify-center rounded-2xl bg-emerald-500/12 text-emerald-600 dark:text-emerald-400">
-              <CheckCircle2 className="size-6" aria-hidden="true" />
+            <div className="flex size-11 items-center justify-center rounded-xl bg-emerald-500/12 text-emerald-700 dark:text-emerald-400">
+              <CheckCircle2 className="size-5" aria-hidden="true" />
             </div>
 
-            <div>
+            <div className="space-y-2">
               <h1
                 ref={successHeadingRef}
                 tabIndex={-1}
-                className="text-3xl font-medium tracking-tight text-black outline-none dark:text-white sm:text-4xl"
+                className="text-[28px] font-semibold leading-tight tracking-[-0.025em] text-foreground outline-none sm:text-[32px]"
               >
-                Password Diperbarui
+                Kata Sandi Diperbarui
               </h1>
-              <p className="mt-2.5 text-sm leading-relaxed text-black/65 dark:text-white/65">
+              <p className="text-sm leading-relaxed text-foreground/65">
                 Kata sandi baru Anda sudah aktif. Demi keamanan, seluruh sesi
                 login pada perangkat lain telah dicabut secara otomatis.
               </p>
@@ -350,10 +344,10 @@ function ResetPasswordContent() {
             <div
               role="status"
               aria-live="polite"
-              className="flex items-start gap-3 rounded-xl bg-dashboard-surface/75 p-4 text-[13px] leading-relaxed text-muted-foreground dark:bg-white/[0.04]"
+              className="flex items-start gap-3 rounded-lg border border-border/60 bg-muted/20 p-4 text-[13px] leading-relaxed text-foreground/70"
             >
               <ShieldCheck
-                className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400"
+                className="mt-0.5 size-4 shrink-0 text-emerald-700 dark:text-emerald-400"
                 aria-hidden="true"
               />
               <span>
@@ -369,7 +363,7 @@ function ResetPasswordContent() {
               href="/login"
               className={cn(
                 buttonVariants({ variant: "default" }),
-                "h-11 w-full gap-2 text-sm font-medium",
+                "h-12 w-full gap-2 rounded-lg text-sm font-medium",
               )}
             >
               <span>Masuk Sekarang</span>
@@ -384,13 +378,17 @@ function ResetPasswordContent() {
             exit={prefersReducedMotion ? undefined : { opacity: 0, y: -8 }}
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
           >
-            <div>
-              <h1 className="text-3xl font-medium tracking-tight text-black dark:text-white sm:text-4xl">
-                Buat Password Baru
+            <div className="space-y-2">
+              <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.025em] text-foreground sm:text-[32px]">
+                Buat Kata Sandi Baru
               </h1>
+              <p className="text-sm leading-relaxed text-foreground/65">
+                Gunakan kata sandi baru minimal 8 karakter untuk mengamankan
+                kembali akun PIKI Anda.
+              </p>
             </div>
 
-            {serverError && (
+            {serverError ? (
               <div
                 ref={alertRef}
                 tabIndex={-1}
@@ -402,19 +400,19 @@ function ResetPasswordContent() {
                   message={serverError.message}
                   onDismiss={() => setServerError(null)}
                 />
-                {serverError.isTokenExpired && (
-                  <p className="text-xs text-muted-foreground">
+                {serverError.isTokenExpired ? (
+                  <p className="text-xs text-foreground/70">
                     Perlu tautan baru?{" "}
                     <Link
                       href="/forgot-password"
-                      className="font-medium text-primary underline-offset-4 hover:underline"
+                      className="font-medium text-primary underline-offset-4 hover:underline dark:text-blue-400"
                     >
                       Minta tautan reset ulang
                     </Link>
                   </p>
-                )}
+                ) : null}
               </div>
-            )}
+            ) : null}
 
             <form
               noValidate
@@ -423,24 +421,27 @@ function ResetPasswordContent() {
               className={cn("space-y-5", serverError ? "mt-6" : "mt-8")}
             >
               {/* Kata Sandi Baru */}
-              <div className="space-y-2 ">
-                <Label htmlFor={`${fieldId}-password`}>
+              <div className="space-y-2.5">
+                <Label
+                  htmlFor={`${fieldId}-password`}
+                  className="text-sm font-medium text-foreground"
+                >
                   Kata Sandi Baru{" "}
                   <span aria-hidden="true" className="text-destructive">
                     *
                   </span>
                 </Label>
 
-                {/* Panduan syarat diletakkan di atas input (tidak tertutup keyboard/autofill) */}
+                {/* Panduan syarat diletakkan di atas input */}
                 <div
                   id={passRulesId}
-                  className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground mt-2"
+                  className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-foreground/65"
                 >
                   <span
                     className={cn(
                       "inline-flex items-center gap-1 transition-colors",
                       strength.checks.minLength &&
-                        "text-emerald-600 dark:text-emerald-400",
+                        "text-emerald-700 dark:text-emerald-400",
                     )}
                   >
                     <Check
@@ -458,7 +459,7 @@ function ResetPasswordContent() {
                     className={cn(
                       "inline-flex items-center gap-1 transition-colors",
                       strength.checks.hasMixedCase &&
-                        "text-emerald-600 dark:text-emerald-400",
+                        "text-emerald-700 dark:text-emerald-400",
                     )}
                   >
                     <Check
@@ -476,7 +477,7 @@ function ResetPasswordContent() {
                     className={cn(
                       "inline-flex items-center gap-1 transition-colors",
                       strength.checks.hasNumberOrSymbol &&
-                        "text-emerald-600 dark:text-emerald-400",
+                        "text-emerald-700 dark:text-emerald-400",
                     )}
                   >
                     <Check
@@ -493,10 +494,6 @@ function ResetPasswordContent() {
                 </div>
 
                 <div className="relative">
-                  <Lock
-                    className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-                    aria-hidden="true"
-                  />
                   <Input
                     ref={passwordInputRef}
                     id={`${fieldId}-password`}
@@ -546,7 +543,7 @@ function ResetPasswordContent() {
                       }
                     }}
                     className={cn(
-                      "h-11 bg-transparent pl-10 pr-11 text-base sm:text-sm dark:border-white/20",
+                      "h-12 rounded-lg border-input bg-transparent px-4 pr-12 text-base md:text-sm dark:border-white/15 dark:bg-white/[0.03]",
                       showPassError &&
                         "border-destructive focus-visible:ring-destructive/30 dark:border-destructive",
                     )}
@@ -561,7 +558,7 @@ function ResetPasswordContent() {
                         ? "Sembunyikan kata sandi baru"
                         : "Tampilkan kata sandi baru"
                     }
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer rounded-md p-1.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
+                    className="absolute right-1.5 top-1/2 flex size-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-foreground/65 transition-colors hover:bg-muted/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
                   >
                     {showPassword ? (
                       <EyeOff className="size-4" aria-hidden="true" />
@@ -571,7 +568,7 @@ function ResetPasswordContent() {
                   </button>
                 </div>
 
-                {/* Strength Meter (reserved height agar tidak menyebabkan layout shift) */}
+                {/* Strength Meter */}
                 <div className="pt-1">
                   <div className="grid grid-cols-4 gap-1.5" aria-hidden="true">
                     {[1, 2, 3, 4].map((segment) => (
@@ -587,7 +584,7 @@ function ResetPasswordContent() {
                     ))}
                   </div>
                   <div className="mt-1.5 flex items-center justify-between text-[11.5px]">
-                    <span className="text-muted-foreground">
+                    <span className="text-foreground/65">
                       Kekuatan kata sandi
                     </span>
                     <span className={cn("font-medium", strength.textClass)}>
@@ -596,7 +593,7 @@ function ResetPasswordContent() {
                   </div>
                 </div>
 
-                {showPassError && (
+                {showPassError ? (
                   <p
                     id={passErrorId}
                     role="alert"
@@ -604,22 +601,21 @@ function ResetPasswordContent() {
                   >
                     {fieldErrors.password}
                   </p>
-                )}
+                ) : null}
               </div>
 
               {/* Konfirmasi Kata Sandi */}
-              <div className="space-y-2 ">
-                <Label htmlFor={`${fieldId}-confirm`}>
+              <div className="space-y-2.5">
+                <Label
+                  htmlFor={`${fieldId}-confirm`}
+                  className="text-sm font-medium text-foreground"
+                >
                   Konfirmasi Kata Sandi{" "}
                   <span aria-hidden="true" className="text-destructive">
                     *
                   </span>
                 </Label>
-                <div className="relative mt-2">
-                  <Lock
-                    className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-                    aria-hidden="true"
-                  />
+                <div className="relative">
                   <Input
                     ref={confirmInputRef}
                     id={`${fieldId}-confirm`}
@@ -657,7 +653,7 @@ function ResetPasswordContent() {
                       }
                     }}
                     className={cn(
-                      "h-11 bg-transparent pl-10 pr-11 text-base sm:text-sm dark:border-white/20",
+                      "h-12 rounded-lg border-input bg-transparent px-4 pr-12 text-base md:text-sm dark:border-white/15 dark:bg-white/[0.03]",
                       showConfirmError &&
                         "border-destructive focus-visible:ring-destructive/30 dark:border-destructive",
                       !showConfirmError &&
@@ -675,7 +671,7 @@ function ResetPasswordContent() {
                         ? "Sembunyikan konfirmasi kata sandi"
                         : "Tampilkan konfirmasi kata sandi"
                     }
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer rounded-md p-1.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
+                    className="absolute right-1.5 top-1/2 flex size-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-foreground/65 transition-colors hover:bg-muted/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
                   >
                     {showConfirmPassword ? (
                       <EyeOff className="size-4" aria-hidden="true" />
@@ -694,7 +690,7 @@ function ResetPasswordContent() {
                     {fieldErrors.confirm}
                   </p>
                 ) : confirmMatches ? (
-                  <p className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                  <p className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
                     <Check className="size-3.5" aria-hidden="true" />
                     <span>Kata sandi cocok</span>
                   </p>
@@ -705,30 +701,27 @@ function ResetPasswordContent() {
                 type="submit"
                 disabled={isSubmitting}
                 aria-busy={isSubmitting}
-                className="h-11 w-full cursor-pointer text-sm font-medium"
+                className="h-12 w-full cursor-pointer rounded-lg text-sm font-medium"
               >
-                {isSubmitting && (
+                {isSubmitting ? (
                   <Loader2
                     className="mr-2 size-4 animate-spin"
                     aria-hidden="true"
                   />
-                )}
+                ) : null}
                 {isSubmitting
                   ? "Menyimpan kata sandi..."
-                  : "Simpan Password Baru"}
+                  : "Simpan Kata Sandi Baru"}
               </Button>
             </form>
 
-            <div className="mt-8 flex items-center justify-center">
+            <div className="mt-8 border-t border-border/50 pt-6 text-center text-sm text-foreground/70">
+              Ingat kata sandi lama Anda?{" "}
               <Link
                 href="/login"
-                className={cn(
-                  buttonVariants({ variant: "link", size: "sm" }),
-                  "gap-1.5 px-0 text-muted-foreground hover:text-foreground",
-                )}
+                className="rounded-sm font-medium text-primary transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-blue-400"
               >
-                <ArrowLeft className="size-3.5" aria-hidden="true" />
-                <span>Kembali ke halaman masuk</span>
+                Masuk ke akun
               </Link>
             </div>
           </motion.div>

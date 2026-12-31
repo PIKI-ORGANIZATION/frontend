@@ -9,6 +9,7 @@ import {
   Building2,
   Check,
   Copy,
+  Globe2,
   KeyRound,
   Loader2,
   MapPin,
@@ -46,7 +47,12 @@ import {
   drawerPrimaryButtonClass,
 } from "@/components/dashboard/ui/dashboard-sheet";
 import { dashboardInputClass } from "@/components/dashboard/ui/dashboard-primitives";
-import { useRegisteredDpcList } from "@/hooks/api/useWilayah";
+import {
+  useDpp,
+  useMasterKabupaten,
+  useMasterProvinsi,
+  useRegisteredDpcList,
+} from "@/hooks/api/useWilayah";
 import {
   usePublicBidangProfesiList,
   usePublicMasterPekerjaan,
@@ -83,18 +89,47 @@ const tambahAnggotaSchema = z
     samaDenganKtp: z.boolean(),
     alamatDomisili: z.string().trim().min(5, "Alamat domisili minimal 5 karakter"),
     kotaDomisili: z.string().trim().optional(),
+    kodeProvinsiKtp: z.string().optional(),
+    provinsiKtp: z.string().optional(),
+    kodeKabupatenKtp: z.string().optional(),
+    kabupatenKotaKtp: z.string().optional(),
     tingkatPendidikan: z.string().min(1, "Pilih tingkat pendidikan"),
     bidangProfesiSelect: z.string().optional(),
     bidangProfesiLainnya: z.string().trim().optional(),
     pekerjaanSelect: z.string().optional(),
     pekerjaanLainnya: z.string().trim().optional(),
     motivasiBergabung: z.string().trim().optional(),
-    dpcId: z.string().min(1, "Pilih Wilayah DPC / Cabang"),
+    lingkupWilayah: z.enum(["DAERAH", "PUSAT"]),
+    jenisPengajuan: z.enum(["ANGGOTA", "PENGURUS"]),
+    tingkatKeanggotaan: z.enum(["DPP", "DPD", "DPC"]),
+    dpcId: z.string().optional(),
+    dpdValue: z.string().optional(),
     customNoKta: z.string().trim().max(40, "No. KTA maksimal 40 karakter").optional(),
     activationMode: z.enum(["DIRECT_ACTIVE", "PENDING_VERIFICATION"]),
     sendEmail: z.boolean(),
   })
   .superRefine((vals, ctx) => {
+    if (vals.tingkatKeanggotaan === "DPD" && vals.jenisPengajuan === "ANGGOTA") {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Tingkat DPD khusus untuk Pengurus (Anggota hanya di DPP atau DPC)",
+        path: ["tingkatKeanggotaan"],
+      });
+    }
+    if (vals.tingkatKeanggotaan === "DPC" && !vals.dpcId) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Pilih Wilayah DPC / Cabang",
+        path: ["dpcId"],
+      });
+    }
+    if (vals.tingkatKeanggotaan === "DPD" && !vals.dpdValue) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Pilih Wilayah DPD Provinsi",
+        path: ["dpdValue"],
+      });
+    }
     if (
       vals.bidangProfesiSelect === LAINNYA_VALUE &&
       (!vals.bidangProfesiLainnya || vals.bidangProfesiLainnya.length < 3)
@@ -137,9 +172,53 @@ export function TambahAnggotaSheet({
   const [copiedField, setCopiedField] = useState<string | null>(null);
 
   const { data: dpcList = [], isLoading: loadingDpc } = useRegisteredDpcList();
+  const { data: dpdResponse, isLoading: loadingDpd } = useDpp();
+  const provinsiKtpQuery = useMasterProvinsi();
   const bidangProfesiQuery = usePublicBidangProfesiList({ pageSize: 100 });
   const masterPekerjaanQuery = usePublicMasterPekerjaan();
   const createMutation = useCreateCmsAnggota();
+
+  const scopedDpdList = useMemo(() => {
+    const raw: Array<{ dpd: string; kode_provinsi?: string | null }> =
+      Array.isArray(dpdResponse?.data) ? dpdResponse.data : [];
+    const sorted = raw
+      .filter((item) => Boolean(item?.dpd))
+      .sort((a, b) => (a.dpd || "").localeCompare(b.dpd || "", "id"));
+    if (superAdmin || !user) return sorted;
+    if (user.tingkat === "DPD" && user.cabang) {
+      const normalizeProv = (rawName: string) =>
+        rawName
+          .toLowerCase()
+          .replace(/^dpd\s+/i, "")
+          .replace(/^piki\s+/i, "")
+          .replace(/^provinsi\s+/i, "")
+          .replace(/daerah khusus ibukota/g, "dki")
+          .replace(/daerah istimewa/g, "di")
+          .replace(/\s+/g, " ")
+          .trim();
+      const key = normalizeProv(user.cabang);
+      return sorted.filter((d) => {
+        const dpdNorm = normalizeProv(d.dpd || "");
+        return Boolean(
+          dpdNorm && key && (dpdNorm.includes(key) || key.includes(dpdNorm)),
+        );
+      });
+    }
+    return [];
+  }, [dpdResponse, superAdmin, user]);
+
+  const dpdOptions = useMemo(
+    () =>
+      scopedDpdList.map((item) => ({
+        value: item.kode_provinsi || item.dpd,
+        label: item.dpd.toUpperCase().startsWith("DPD")
+          ? item.dpd
+          : `DPD ${item.dpd}`,
+        subLabel: item.kode_provinsi ? `Kode ${item.kode_provinsi}` : undefined,
+        searchKey: `${item.dpd} ${item.kode_provinsi ?? ""}`,
+      })),
+    [scopedDpdList],
+  );
 
   // Scope DPC options untuk non-superadmin (DPD / DPC)
   const scopedDpcList = useMemo(() => {
@@ -213,20 +292,63 @@ export function TambahAnggotaSheet({
       samaDenganKtp: true,
       alamatDomisili: "",
       kotaDomisili: "",
+      kodeProvinsiKtp: "",
+      provinsiKtp: "",
+      kodeKabupatenKtp: "",
+      kabupatenKotaKtp: "",
       tingkatPendidikan: "S1/D4",
       bidangProfesiSelect: "",
       bidangProfesiLainnya: "",
       pekerjaanSelect: "",
       pekerjaanLainnya: "",
       motivasiBergabung: "",
+      lingkupWilayah: "DAERAH",
+      jenisPengajuan: "ANGGOTA",
+      tingkatKeanggotaan: "DPC",
       dpcId: "",
+      dpdValue: "",
       customNoKta: "",
       activationMode: "DIRECT_ACTIVE",
       sendEmail: false,
     },
   });
 
+  const watchedLingkup = useWatch({ control: form.control, name: "lingkupWilayah" });
+  const watchedJenis = useWatch({ control: form.control, name: "jenisPengajuan" });
+  const watchedTingkat = useWatch({ control: form.control, name: "tingkatKeanggotaan" });
+  const watchedKodeProvinsiKtp = useWatch({
+    control: form.control,
+    name: "kodeProvinsiKtp",
+  });
+  const watchedKodeKabupatenKtp = useWatch({
+    control: form.control,
+    name: "kodeKabupatenKtp",
+  });
   const watchedDpcId = useWatch({ control: form.control, name: "dpcId" });
+  const watchedDpdValue = useWatch({ control: form.control, name: "dpdValue" });
+  const kabupatenKtpQuery = useMasterKabupaten(
+    watchedKodeProvinsiKtp || undefined,
+  );
+
+  const provinsiKtpOptions = useMemo(
+    () =>
+      (provinsiKtpQuery.data ?? []).map((p) => ({
+        value: p.kode_provinsi,
+        label: p.nama_provinsi,
+        searchKey: `${p.nama_provinsi} ${p.kode_provinsi}`,
+      })),
+    [provinsiKtpQuery.data],
+  );
+
+  const kabupatenKtpOptions = useMemo(
+    () =>
+      (kabupatenKtpQuery.data ?? []).map((k) => ({
+        value: k.kode_kabupaten,
+        label: k.nama_kabupaten,
+        searchKey: `${k.nama_kabupaten} ${k.kode_kabupaten}`,
+      })),
+    [kabupatenKtpQuery.data],
+  );
   const watchedSamaDenganKtp = useWatch({
     control: form.control,
     name: "samaDenganKtp",
@@ -249,6 +371,42 @@ export function TambahAnggotaSheet({
     [scopedDpcList, watchedDpcId],
   );
 
+  const selectedDpd = useMemo(
+    () =>
+      scopedDpdList.find(
+        (item) => (item.kode_provinsi || item.dpd) === watchedDpdValue,
+      ),
+    [scopedDpdList, watchedDpdValue],
+  );
+
+  const canChoosePusat = superAdmin;
+  const canChooseDpd = superAdmin || user?.tingkat === "DPD";
+
+  const handleSelectLingkup = (next: "DAERAH" | "PUSAT") => {
+    if (next === "PUSAT" && !canChoosePusat) return;
+    form.setValue("lingkupWilayah", next, { shouldValidate: true });
+    if (next === "PUSAT") {
+      form.setValue("tingkatKeanggotaan", "DPP", { shouldValidate: true });
+      form.clearErrors(["dpcId", "dpdValue", "tingkatKeanggotaan"]);
+    } else {
+      const nextTingkat =
+        watchedJenis === "PENGURUS" && watchedTingkat === "DPD" && canChooseDpd
+          ? "DPD"
+          : "DPC";
+      form.setValue("tingkatKeanggotaan", nextTingkat, { shouldValidate: true });
+    }
+  };
+
+  const handleSelectJenis = (next: "ANGGOTA" | "PENGURUS") => {
+    form.setValue("jenisPengajuan", next, { shouldValidate: true });
+    if (watchedLingkup === "PUSAT") {
+      form.setValue("tingkatKeanggotaan", "DPP", { shouldValidate: true });
+    } else if (next === "ANGGOTA") {
+      form.setValue("tingkatKeanggotaan", "DPC", { shouldValidate: true });
+      form.clearErrors("dpdValue");
+    }
+  };
+
   const handleClose = (nextOpen: boolean) => {
     if (!nextOpen && !createMutation.isPending) {
       setSubmitError(null);
@@ -259,10 +417,17 @@ export function TambahAnggotaSheet({
 
   const onSubmit = async (values: TambahAnggotaFormValues) => {
     setSubmitError(null);
-    if (!selectedDpc) {
+    if (values.tingkatKeanggotaan === "DPC" && !selectedDpc) {
       form.setError("dpcId", {
         type: "manual",
         message: "Pilih wilayah DPC yang terdaftar.",
+      });
+      return;
+    }
+    if (values.tingkatKeanggotaan === "DPD" && !selectedDpd) {
+      form.setError("dpdValue", {
+        type: "manual",
+        message: "Pilih wilayah DPD provinsi yang terdaftar.",
       });
       return;
     }
@@ -287,15 +452,39 @@ export function TambahAnggotaSheet({
           ? values.alamatDomisili
           : values.alamatKtp || values.alamatDomisili,
         alamatDomisili: values.alamatDomisili,
-        kotaDomisili: values.kotaDomisili || selectedDpc.dpc,
+        kotaDomisili:
+          values.kotaDomisili ||
+          values.kabupatenKotaKtp ||
+          selectedDpc?.dpc ||
+          undefined,
+        kodeProvinsiKtp: values.kodeProvinsiKtp || undefined,
+        provinsiKtp: values.provinsiKtp || undefined,
+        kodeKabupatenKtp: values.kodeKabupatenKtp || undefined,
+        kabupatenKotaKtp: values.kabupatenKotaKtp || undefined,
         tingkatPendidikan: values.tingkatPendidikan,
         bidangProfesi: resolvedBidang || undefined,
         pekerjaan: resolvedPekerjaan || undefined,
         motivasiBergabung: values.motivasiBergabung || undefined,
-        dpc: selectedDpc.dpc,
-        dpd: selectedDpc.dpd || undefined,
-        kode_provinsi: selectedDpc.kode_provinsi || undefined,
-        kode_kabupaten: selectedDpc.kode_kabupaten || undefined,
+        jenisPengajuan: values.jenisPengajuan,
+        tingkatKeanggotaan: values.tingkatKeanggotaan,
+        dpc:
+          values.tingkatKeanggotaan === "DPC" ? selectedDpc?.dpc : undefined,
+        dpd:
+          values.tingkatKeanggotaan === "DPC"
+            ? selectedDpc?.dpd || undefined
+            : values.tingkatKeanggotaan === "DPD"
+              ? selectedDpd?.dpd
+              : undefined,
+        kode_provinsi:
+          values.tingkatKeanggotaan === "DPC"
+            ? selectedDpc?.kode_provinsi || undefined
+            : values.tingkatKeanggotaan === "DPD"
+              ? selectedDpd?.kode_provinsi || undefined
+              : undefined,
+        kode_kabupaten:
+          values.tingkatKeanggotaan === "DPC"
+            ? selectedDpc?.kode_kabupaten || undefined
+            : undefined,
         customNoKta: values.customNoKta?.trim() || undefined,
         activationMode: values.activationMode as ActivationMode,
         sendEmail: values.sendEmail,
@@ -485,8 +674,65 @@ export function TambahAnggotaSheet({
             </DetailSection>
 
             {/* 2. Alamat KTP & Domisili */}
-            <DetailSection title="Alamat KTP & Domisili">
+            <DetailSection title="Wilayah KTP & Domisili">
               <div className="space-y-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <FormLabel>Provinsi KTP</FormLabel>
+                    <SearchableSelect
+                      value={watchedKodeProvinsiKtp || ""}
+                      onValueChange={(kodeProv) => {
+                        const found = provinsiKtpQuery.data?.find(
+                          (p) => p.kode_provinsi === kodeProv,
+                        );
+                        form.setValue("kodeProvinsiKtp", kodeProv);
+                        form.setValue("provinsiKtp", found?.nama_provinsi || "");
+                        form.setValue("kodeKabupatenKtp", "");
+                        form.setValue("kabupatenKotaKtp", "");
+                      }}
+                      options={provinsiKtpOptions}
+                      disabled={provinsiKtpQuery.isLoading}
+                      placeholder={
+                        provinsiKtpQuery.isLoading
+                          ? "Memuat provinsi..."
+                          : "Pilih provinsi sesuai KTP"
+                      }
+                      searchPlaceholder="Cari provinsi KTP..."
+                      emptyMessage="Provinsi tidak ditemukan."
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <FormLabel>Kabupaten / Kota KTP (Tercetak di KTA)</FormLabel>
+                    <SearchableSelect
+                      value={watchedKodeKabupatenKtp || ""}
+                      onValueChange={(kodeKab) => {
+                        const found = kabupatenKtpQuery.data?.find(
+                          (k) => k.kode_kabupaten === kodeKab,
+                        );
+                        form.setValue("kodeKabupatenKtp", kodeKab);
+                        form.setValue(
+                          "kabupatenKotaKtp",
+                          found?.nama_kabupaten || "",
+                        );
+                      }}
+                      options={kabupatenKtpOptions}
+                      disabled={
+                        !watchedKodeProvinsiKtp || kabupatenKtpQuery.isLoading
+                      }
+                      placeholder={
+                        !watchedKodeProvinsiKtp
+                          ? "Pilih provinsi KTP dulu"
+                          : kabupatenKtpQuery.isLoading
+                            ? "Memuat kab/kota..."
+                            : "Pilih kab/kota KTP"
+                      }
+                      searchPlaceholder="Cari kabupaten / kota KTP..."
+                      emptyMessage="Kabupaten/kota tidak ditemukan."
+                    />
+                  </div>
+                </div>
+
                 <FormField
                   control={form.control}
                   name="alamatDomisili"
@@ -695,53 +941,275 @@ export function TambahAnggotaSheet({
               </div>
             </DetailSection>
 
-            {/* 4. Wilayah Organisasi & Aktivasi */}
-            <DetailSection title="Wilayah Organisasi & Aktivasi">
+            {/* 4. Keanggotaan & Aktivasi */}
+            <DetailSection title="Keanggotaan & Aktivasi">
               <div className="space-y-4">
-                <FormField
-                  control={form.control}
-                  name="dpcId"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>
-                        Wilayah DPC / Cabang{" "}
-                        <span className="text-destructive">*</span>
-                      </FormLabel>
-                      <FormControl>
-                        <SearchableSelect
-                          value={field.value}
-                          onValueChange={field.onChange}
-                          options={dpcOptions}
-                          disabled={loadingDpc}
-                          placeholder={
-                            loadingDpc
-                              ? "Memuat daftar DPC..."
-                              : "Pilih DPC terdaftar"
-                          }
-                          searchPlaceholder="Cari nama DPC atau DPD..."
-                          icon={
-                            <Building2 className="h-4 w-4 text-muted-foreground" />
-                          }
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                {selectedDpc && (
-                  <div className="flex items-center gap-3 rounded-xl bg-dashboard-surface/80 px-3.5 py-2.5 text-xs dark:bg-muted/40">
-                    <MapPin className="h-4 w-4 shrink-0 text-primary" />
-                    <div className="min-w-0">
-                      <span className="text-muted-foreground">
-                        DPD Pengampu Otomatis:{" "}
-                      </span>
-                      <span className="font-semibold text-foreground">
-                        DPD {selectedDpc.dpd || "-"}
-                      </span>
+                {/* Lingkup: Daerah / Pusat */}
+                {canChoosePusat ? (
+                  <fieldset className="space-y-2">
+                    <legend className="text-xs font-medium text-foreground">
+                      Lingkup Keanggotaan{" "}
+                      <span className="text-destructive">*</span>
+                    </legend>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      {(
+                        [
+                          { value: "DAERAH" as const, label: "Daerah" },
+                          { value: "PUSAT" as const, label: "Pusat (DPP)" },
+                        ] as const
+                      ).map((opt) => {
+                        const active = watchedLingkup === opt.value;
+                        return (
+                          <label
+                            key={opt.value}
+                            className={cn(
+                              "flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg border px-3.5 py-2 text-[13px] transition-colors focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/40",
+                              active
+                                ? "border-primary bg-primary/[0.03] font-medium text-foreground dark:border-blue-400 dark:bg-blue-500/[0.06]"
+                                : "border-border/80 bg-card text-foreground hover:border-foreground/35",
+                            )}
+                          >
+                            <input
+                              type="radio"
+                              name="cms-lingkup"
+                              value={opt.value}
+                              checked={active}
+                              onChange={() => handleSelectLingkup(opt.value)}
+                              className="sr-only"
+                            />
+                            <span
+                              aria-hidden="true"
+                              className={cn(
+                                "flex size-4 shrink-0 items-center justify-center rounded-full border-[1.5px] transition-colors",
+                                active
+                                  ? "border-primary dark:border-blue-400"
+                                  : "border-foreground/40",
+                              )}
+                            >
+                              {active ? (
+                                <span className="size-2 rounded-full bg-primary dark:bg-blue-400" />
+                              ) : null}
+                            </span>
+                            <span className="truncate">{opt.label}</span>
+                          </label>
+                        );
+                      })}
                     </div>
+                  </fieldset>
+                ) : null}
+
+                {/* Jenis Pengajuan: Anggota / Pengurus */}
+                <fieldset className="space-y-2">
+                  <legend className="text-xs font-medium text-foreground">
+                    Jenis Pengajuan <span className="text-destructive">*</span>
+                  </legend>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    {(
+                      [
+                        { value: "ANGGOTA" as const, label: "Anggota" },
+                        { value: "PENGURUS" as const, label: "Pengurus" },
+                      ] as const
+                    ).map((opt) => {
+                      const active = watchedJenis === opt.value;
+                      return (
+                        <label
+                          key={opt.value}
+                          className={cn(
+                            "flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg border px-3.5 py-2 text-[13px] transition-colors focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/40",
+                            active
+                              ? "border-primary bg-primary/[0.03] font-medium text-foreground dark:border-blue-400 dark:bg-blue-500/[0.06]"
+                              : "border-border/80 bg-card text-foreground hover:border-foreground/35",
+                          )}
+                        >
+                          <input
+                            type="radio"
+                            name="cms-jenis-pengajuan"
+                            value={opt.value}
+                            checked={active}
+                            onChange={() => handleSelectJenis(opt.value)}
+                            className="sr-only"
+                          />
+                          <span
+                            aria-hidden="true"
+                            className={cn(
+                              "flex size-4 shrink-0 items-center justify-center rounded-full border-[1.5px] transition-colors",
+                              active
+                                ? "border-primary dark:border-blue-400"
+                                : "border-foreground/40",
+                            )}
+                          >
+                            {active ? (
+                              <span className="size-2 rounded-full bg-primary dark:bg-blue-400" />
+                            ) : null}
+                          </span>
+                          <span>{opt.label}</span>
+                        </label>
+                      );
+                    })}
                   </div>
-                )}
+                </fieldset>
+
+                {/* Tingkat Daerah untuk Pengurus: DPC atau DPD */}
+                {watchedLingkup === "DAERAH" &&
+                watchedJenis === "PENGURUS" &&
+                canChooseDpd ? (
+                  <fieldset className="space-y-2">
+                    <legend className="text-xs font-medium text-foreground">
+                      Tingkat Kepengurusan{" "}
+                      <span className="text-destructive">*</span>
+                    </legend>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      {(
+                        [
+                          { value: "DPC" as const, label: "DPC (Kab/Kota)" },
+                          { value: "DPD" as const, label: "DPD (Provinsi)" },
+                        ] as const
+                      ).map((opt) => {
+                        const active = watchedTingkat === opt.value;
+                        return (
+                          <label
+                            key={opt.value}
+                            className={cn(
+                              "flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg border px-3.5 py-2 text-[13px] transition-colors focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/40",
+                              active
+                                ? "border-primary bg-primary/[0.03] font-medium text-foreground dark:border-blue-400 dark:bg-blue-500/[0.06]"
+                                : "border-border/80 bg-card text-foreground hover:border-foreground/35",
+                            )}
+                          >
+                            <input
+                              type="radio"
+                              name="cms-tingkat-daerah"
+                              value={opt.value}
+                              checked={active}
+                              onChange={() =>
+                                form.setValue("tingkatKeanggotaan", opt.value, {
+                                  shouldValidate: true,
+                                })
+                              }
+                              className="sr-only"
+                            />
+                            <span
+                              aria-hidden="true"
+                              className={cn(
+                                "flex size-4 shrink-0 items-center justify-center rounded-full border-[1.5px] transition-colors",
+                                active
+                                  ? "border-primary dark:border-blue-400"
+                                  : "border-foreground/40",
+                              )}
+                            >
+                              {active ? (
+                                <span className="size-2 rounded-full bg-primary dark:bg-blue-400" />
+                              ) : null}
+                            </span>
+                            <span className="truncate">{opt.label}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </fieldset>
+                ) : null}
+
+                {/* Dropdown DPC */}
+                {watchedTingkat === "DPC" ? (
+                  <>
+                    <FormField
+                      control={form.control}
+                      name="dpcId"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>
+                            Wilayah DPC / Cabang{" "}
+                            <span className="text-destructive">*</span>
+                          </FormLabel>
+                          <FormControl>
+                            <SearchableSelect
+                              value={field.value || ""}
+                              onValueChange={field.onChange}
+                              options={dpcOptions}
+                              disabled={loadingDpc}
+                              placeholder={
+                                loadingDpc
+                                  ? "Memuat daftar DPC..."
+                                  : "Pilih DPC terdaftar"
+                              }
+                              searchPlaceholder="Cari nama DPC atau DPD..."
+                              icon={
+                                <Building2 className="h-4 w-4 text-muted-foreground" />
+                              }
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    {selectedDpc && (
+                      <div className="flex items-center gap-3 rounded-xl bg-dashboard-surface/80 px-3.5 py-2.5 text-xs dark:bg-muted/40">
+                        <MapPin className="h-4 w-4 shrink-0 text-primary dark:text-blue-400" />
+                        <div className="min-w-0">
+                          <span className="text-muted-foreground">
+                            DPD Pengampu Otomatis:{" "}
+                          </span>
+                          <span className="font-semibold text-foreground">
+                            DPD {selectedDpc.dpd || "-"}
+                          </span>
+                        </div>
+                      </div>
+                    )}
+                  </>
+                ) : null}
+
+                {/* Dropdown DPD (khusus Pengurus DPD) */}
+                {watchedTingkat === "DPD" ? (
+                  <FormField
+                    control={form.control}
+                    name="dpdValue"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>
+                          Wilayah DPD Provinsi{" "}
+                          <span className="text-destructive">*</span>
+                        </FormLabel>
+                        <FormControl>
+                          <SearchableSelect
+                            value={field.value || ""}
+                            onValueChange={field.onChange}
+                            options={dpdOptions}
+                            disabled={loadingDpd}
+                            placeholder={
+                              loadingDpd
+                                ? "Memuat daftar DPD..."
+                                : "Pilih DPD provinsi"
+                            }
+                            searchPlaceholder="Cari provinsi DPD..."
+                            icon={
+                              <Globe2 className="h-4 w-4 text-muted-foreground" />
+                            }
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                ) : null}
+
+                {/* Info DPP Pusat */}
+                {watchedTingkat === "DPP" ? (
+                  <div className="flex items-center gap-3 rounded-xl bg-primary/[0.06] px-3.5 py-3 text-xs dark:bg-blue-500/12">
+                    <ShieldCheck className="h-4 w-4 shrink-0 text-primary dark:text-blue-300" />
+                    <span className="text-foreground/85">
+                      Tercatat langsung pada{" "}
+                      <span className="font-semibold text-foreground">
+                        DPP PIKI (Pusat)
+                      </span>{" "}
+                      sebagai{" "}
+                      <span className="font-semibold text-foreground">
+                        {watchedJenis === "PENGURUS" ? "Pengurus" : "Anggota"}
+                      </span>
+                      .
+                    </span>
+                  </div>
+                ) : null}
 
                 <FormField
                   control={form.control}

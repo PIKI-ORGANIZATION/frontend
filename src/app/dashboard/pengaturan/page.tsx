@@ -225,10 +225,7 @@ export default function DashboardPengaturanPage() {
           <TabsContent value="profil" className="mt-0">
             <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
               <div className="lg:sticky lg:top-6 lg:col-span-4">
-                <PhotoUploadCard
-                  currentImageUrl={profile.profileImg}
-                  namaLengkap={profile.namaLengkap || profile.username}
-                />
+                <PhotoUploadCard profile={profile} />
               </div>
 
               <DashboardSurfaceCard className="lg:col-span-8">

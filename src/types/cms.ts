@@ -386,6 +386,7 @@ export interface SatuDataDemografiFilter {
   pendidikanUuid?: string[];
   bidangProfesiUuid?: string[];
   pekerjaanUuid?: string[];
+  wilayahProvinsi?: string[];
   kodeProvinsi?: string[];
   kodeKabupaten?: string[];
   statusKta?: string[];
@@ -394,6 +395,12 @@ export interface SatuDataDemografiFilter {
   usiaMin?: number;
   usiaMax?: number;
   usiaBelumDiisi?: boolean;
+}
+
+export interface DemografiWilayahOption {
+  kodeProvinsi: string;
+  nama: string;
+  count: number;
 }
 
 export interface DemografiFilterOption {
@@ -465,6 +472,7 @@ export interface SatuDataDemografiResponse {
     pendidikan: DemografiFilterOption[];
     bidangProfesi: DemografiFilterOption[];
     pekerjaan: DemografiFilterOption[];
+    wilayah: DemografiWilayahOption[];
     dpd: DemografiDpdOption[];
     dpc: DemografiDpcOption[];
   };

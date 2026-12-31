@@ -553,7 +553,7 @@ export function SatuDataDrilldownSheet({
                       No. KTA
                     </TableHead>
                     <TableHead className="min-w-[160px] text-[12.5px] font-medium text-muted-foreground">
-                      Wilayah / Cabang
+                      Cabang / Wilayah
                     </TableHead>
                     <TableHead className="min-w-[140px] text-[12.5px] font-medium text-muted-foreground">
                       Pendidikan &amp; Usia
@@ -661,7 +661,7 @@ export function SatuDataDrilldownSheet({
                       WhatsApp
                     </TableHead>
                     <TableHead className="min-w-[180px] text-[12.5px] font-medium text-muted-foreground">
-                      Wilayah Tujuan
+                      Cabang Tujuan
                     </TableHead>
                     <TableHead className="w-40 pr-6 text-right text-[12.5px] font-medium text-muted-foreground">
                       Status Verifikasi
@@ -678,7 +678,7 @@ export function SatuDataDrilldownSheet({
                       reg.cabang?.namaCabang ||
                       [reg.dpc, reg.dpd].filter(Boolean).join(" · ") ||
                       reg.kotaDomisili ||
-                      "—";
+                      "-";
 
                     return (
                       <TableRow
@@ -703,7 +703,7 @@ export function SatuDataDrilldownSheet({
                           </div>
                         </TableCell>
                         <TableCell className="py-3 align-middle font-mono text-xs tabular-nums text-muted-foreground">
-                          {reg.noWa || "—"}
+                          {reg.noWa || "-"}
                         </TableCell>
                         <TableCell
                           className="max-w-[220px] truncate py-3 align-middle text-[13px] text-foreground/90"
@@ -742,7 +742,7 @@ export function SatuDataDrilldownSheet({
                       Tahun
                     </TableHead>
                     <TableHead className="min-w-[150px] text-[12.5px] font-medium text-muted-foreground">
-                      Wilayah
+                      Cabang
                     </TableHead>
                     <TableHead className="w-36 text-[12.5px] font-medium text-muted-foreground">
                       Progres
@@ -833,7 +833,7 @@ export function SatuDataDrilldownSheet({
                       Format
                     </TableHead>
                     <TableHead className="min-w-[150px] text-[12.5px] font-medium text-muted-foreground">
-                      Wilayah
+                      Cabang
                     </TableHead>
                     <TableHead className="w-28 pr-6 text-right text-[12.5px] font-medium text-muted-foreground">
                       Publikasi

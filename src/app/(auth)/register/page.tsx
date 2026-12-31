@@ -41,8 +41,8 @@ export default function RegisterPage() {
     },
     {
       step: 3,
-      title: "Cabang Keanggotaan",
-      description: "Pilih DPC tempat Anda bergabung",
+      title: "Keanggotaan",
+      description: "Pilih lingkup, status pengajuan, dan wilayah PIKI",
       content: <Step3Wilayah onNext={nextStep} onPrev={prevStep} />,
     },
     {

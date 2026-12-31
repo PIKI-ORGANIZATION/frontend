@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
@@ -12,10 +12,6 @@ import {
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { toast } from "sonner";
-import {
-  dashboardGhostButtonClass,
-  dashboardPrimaryButtonClass,
-} from "@/components/dashboard/ui/dashboard-primitives";
 import { Button } from "@/components/ui/button";
 import { authorizedFetch } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -92,27 +88,58 @@ export default function DigitalKTA({
   const [isFlipped, setIsFlipped] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
   const [isDownloaded, setIsDownloaded] = useState(false);
+  const [flipNotice, setFlipNotice] = useState("");
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const prefersReducedMotion = useReducedMotion();
 
   const activeTemplate = TEMPLATES[currentIndex];
 
   const handleSelectTemplate = (index: number) => {
     setIsFlipped(false);
+    setFlipNotice("");
     setCurrentIndex(index);
+  };
+
+  const handleTabKeyDown = (
+    e: React.KeyboardEvent<HTMLButtonElement>,
+    index: number,
+  ) => {
+    let nextIndex: number | null = null;
+    if (e.key === "ArrowRight") nextIndex = (index + 1) % TEMPLATES.length;
+    else if (e.key === "ArrowLeft")
+      nextIndex = (index - 1 + TEMPLATES.length) % TEMPLATES.length;
+    else if (e.key === "Home") nextIndex = 0;
+    else if (e.key === "End") nextIndex = TEMPLATES.length - 1;
+
+    if (nextIndex !== null) {
+      e.preventDefault();
+      handleSelectTemplate(nextIndex);
+      tabRefs.current[nextIndex]?.focus();
+    }
   };
 
   const handleNext = () => {
     setIsFlipped(false);
+    setFlipNotice("");
     setCurrentIndex((prev) => (prev + 1) % TEMPLATES.length);
   };
 
   const handlePrev = () => {
     setIsFlipped(false);
+    setFlipNotice("");
     setCurrentIndex((prev) => (prev - 1 + TEMPLATES.length) % TEMPLATES.length);
   };
 
   const handleToggleFlip = () => {
-    setIsFlipped((prev) => !prev);
+    setIsFlipped((prev) => {
+      const next = !prev;
+      setFlipNotice(
+        next
+          ? "Sisi belakang KTA ditampilkan."
+          : "Sisi depan KTA ditampilkan.",
+      );
+      return next;
+    });
   };
 
   const qrUrl = `${process.env.NEXT_PUBLIC_APP_URL}/anggota/${uuid}`;
@@ -283,16 +310,16 @@ export default function DigitalKTA({
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-150 flex-col items-center gap-6">
-      {/* Controls: Floating Pill Template Switcher + Prev/Next */}
-      <div className="flex w-full flex-wrap items-center justify-between gap-3">
+    <div className="mx-auto flex w-full max-w-150 flex-col items-center gap-4 sm:gap-6">
+      {/* Controls: Mobile 3-col full-width tablist (tanpa pecah baris di 360px), Desktop dengan Prev/Next */}
+      <div className="flex w-full items-center justify-between gap-2.5">
         <Button
           type="button"
           variant="ghost"
           size="icon"
           onClick={handlePrev}
           aria-label="Desain kartu sebelumnya"
-          className="size-9 cursor-pointer rounded-full bg-dashboard-surface text-muted-foreground hover:bg-muted hover:text-foreground"
+          className="hidden sm:inline-flex min-h-9 min-w-9 size-9 shrink-0 cursor-pointer rounded-xl bg-card text-foreground/70 transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <ChevronLeft className="size-4" aria-hidden="true" />
         </Button>
@@ -300,22 +327,27 @@ export default function DigitalKTA({
         <div
           role="tablist"
           aria-label="Pilih desain KTA Digital"
-          className="inline-flex items-center gap-1 rounded-full bg-dashboard-surface p-1"
+          className="grid w-full grid-cols-3 gap-1 rounded-xl bg-card p-1 sm:inline-flex sm:w-auto sm:items-center"
         >
           {TEMPLATES.map((tpl, index) => {
             const selected = index === currentIndex;
             return (
               <button
                 key={tpl.id}
+                ref={(el) => {
+                  tabRefs.current[index] = el;
+                }}
                 type="button"
                 role="tab"
                 aria-selected={selected}
+                tabIndex={selected ? 0 : -1}
                 onClick={() => handleSelectTemplate(index)}
+                onKeyDown={(e) => handleTabKeyDown(e, index)}
                 className={cn(
-                  "cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-[13px]",
+                  "min-h-11 sm:min-h-8 cursor-pointer truncate rounded-lg px-2 py-1.5 text-center text-xs font-medium transition-colors duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-3.5 sm:text-[13px]",
                   selected
                     ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:text-foreground",
+                    : "text-foreground/70 hover:text-foreground",
                 )}
               >
                 {tpl.name}
@@ -330,7 +362,7 @@ export default function DigitalKTA({
           size="icon"
           onClick={handleNext}
           aria-label="Desain kartu berikutnya"
-          className="size-9 cursor-pointer rounded-full bg-dashboard-surface text-muted-foreground hover:bg-muted hover:text-foreground"
+          className="hidden sm:inline-flex min-h-9 min-w-9 size-9 shrink-0 cursor-pointer rounded-xl bg-card text-foreground/70 transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <ChevronRight className="size-4" aria-hidden="true" />
         </Button>
@@ -344,7 +376,7 @@ export default function DigitalKTA({
             role="button"
             tabIndex={0}
             aria-pressed={isFlipped}
-            aria-label={`${activeTemplate.fullName} — ${isFlipped ? "Sisi belakang. Tekan untuk melihat sisi depan" : "Sisi depan. Tekan untuk membalik kartu"}`}
+            aria-label={`${activeTemplate.fullName}: ${isFlipped ? "Sisi belakang. Tekan untuk melihat sisi depan" : "Sisi depan. Tekan untuk membalik kartu"}`}
             initial={
               prefersReducedMotion
                 ? { opacity: 0 }
@@ -371,7 +403,7 @@ export default function DigitalKTA({
                   }
             }
             className={cn(
-              "group relative w-full max-w-[480px] cursor-pointer overflow-hidden rounded-2xl shadow-lg outline-none transform-style-3d focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 dark:shadow-black/50",
+              "group relative w-full max-w-[480px] cursor-pointer overflow-hidden rounded-2xl shadow-lg outline-none transition-transform active:scale-[0.99] transform-style-3d focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 dark:shadow-black/50",
               activeTemplate.ratio,
             )}
             onClick={handleToggleFlip}
@@ -428,24 +460,24 @@ export default function DigitalKTA({
             {/* Shine Effect Hover */}
             <div className="pointer-events-none absolute inset-0 z-20 bg-linear-to-tr from-white/0 via-white/10 to-white/0 opacity-0 transition-opacity duration-700 group-hover:opacity-100" />
 
-            {/* Indicator Click to flip */}
+            {/* Indicator Click/Tap to flip (tampil halus di touchscreen, hover-reveal di desktop) */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute right-4 top-4 z-20 rounded-full bg-black/35 p-1.5 text-white/85 opacity-0 backdrop-blur-sm transition-opacity group-hover:opacity-100"
+              className="pointer-events-none absolute right-3 top-3 z-20 rounded-full bg-black/45 p-1.5 text-white/90 opacity-85 backdrop-blur-xs transition-opacity sm:right-4 sm:top-4 sm:opacity-0 sm:group-hover:opacity-100"
             >
-              <RefreshCw className="size-4" />
+              <RefreshCw className="size-3.5 sm:size-4" />
             </div>
           </motion.div>
         </AnimatePresence>
       </div>
 
-      {/* Action Buttons */}
-      <div className="flex w-full flex-wrap items-center justify-center gap-3 pt-1">
+      {/* Action Buttons (full-width stacked di ponsel, berdampingan di sm+) */}
+      <div className="grid w-full grid-cols-1 gap-2.5 pt-1 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:justify-center sm:gap-3">
         <Button
           type="button"
           variant="ghost"
           onClick={handleToggleFlip}
-          className={cn(dashboardGhostButtonClass, "gap-2 px-5")}
+          className="min-h-11 sm:min-h-10 w-full cursor-pointer justify-center gap-2 rounded-xl bg-card px-5 text-[13.5px] font-medium text-foreground transition-colors active:scale-[0.99] hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-auto"
         >
           <RefreshCw className="size-4" aria-hidden="true" />
           <span>{isFlipped ? "Lihat Sisi Depan" : "Balik Kartu"}</span>
@@ -456,8 +488,7 @@ export default function DigitalKTA({
           onClick={handleDownload}
           disabled={isDownloading || isDownloaded}
           className={cn(
-            dashboardPrimaryButtonClass,
-            "min-w-[180px] justify-center gap-2",
+            "min-h-11 sm:min-h-10 w-full cursor-pointer justify-center gap-2 rounded-xl bg-primary px-5 text-[13.5px] font-medium text-primary-foreground transition-colors active:scale-[0.99] hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:w-auto sm:min-w-[180px]",
             isDownloaded && "bg-emerald-600 text-white hover:bg-emerald-600",
           )}
         >
@@ -483,7 +514,7 @@ export default function DigitalKTA({
           ? "Sedang menyiapkan berkas PDF KTA Digital..."
           : isDownloaded
             ? "Berkas PDF KTA Digital berhasil diunduh."
-            : ""}
+            : flipNotice}
       </span>
     </div>
   );

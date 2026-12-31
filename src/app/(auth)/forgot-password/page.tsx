@@ -4,7 +4,6 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import {
-  ArrowLeft,
   CheckCircle2,
   Clock,
   Loader2,
@@ -17,7 +16,6 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FormAlert } from "@/components/ui/form-alert";
-import { AuthBreadcrumb } from "@/components/auth/AuthBreadcrumb";
 import {
   AuthSplitLayout,
   type AuthRecoveryStep,
@@ -185,19 +183,14 @@ export default function ForgotPasswordPage() {
   };
 
   const emailErrorId = `${fieldId}-email-error`;
-  const emailHintId = `${fieldId}-email-hint`;
   const showFieldError = Boolean(hasBlurred && fieldError);
 
   return (
-    <AuthSplitLayout recoverySteps={recoverySteps}>
-      <AuthBreadcrumb
-        crumbs={[
-          { label: "Login", href: "/login" },
-          { label: "Lupa Password" },
-        ]}
-        className="mb-6 sm:mb-8 lg:mb-10"
-      />
-
+    <AuthSplitLayout
+      recoverySteps={recoverySteps}
+      backHref="/login"
+      backLabel="Halaman Masuk"
+    >
       <AnimatePresence mode="wait" initial={false}>
         {!submittedEmail ? (
           <motion.div
@@ -207,17 +200,17 @@ export default function ForgotPasswordPage() {
             exit={prefersReducedMotion ? undefined : { opacity: 0, y: -8 }}
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
           >
-            <div>
-              <h1 className="text-3xl font-medium tracking-tight text-black dark:text-white sm:text-4xl">
-                Lupa Password?
+            <div className="space-y-2">
+              <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.025em] text-foreground sm:text-[32px]">
+                Atur Ulang Kata Sandi
               </h1>
-              <p className="mt-2 text-sm leading-relaxed text-black/60 dark:text-white/60">
-                Masukkan alamat email akun anda. Gunakan email yang sama saat
-                pendaftaran anggota atau akun admin.
+              <p className="text-sm leading-relaxed text-foreground/65">
+                Masukkan alamat email akun PIKI Anda. Tautan pemulihan akan
+                dikirimkan dan berlaku selama 1 jam.
               </p>
             </div>
 
-            {serverError && (
+            {serverError ? (
               <div ref={alertRef} tabIndex={-1} className="mt-6 outline-none">
                 <FormAlert
                   variant="error"
@@ -226,7 +219,7 @@ export default function ForgotPasswordPage() {
                   onDismiss={() => setServerError(null)}
                 />
               </div>
-            )}
+            ) : null}
 
             <form
               noValidate
@@ -234,62 +227,55 @@ export default function ForgotPasswordPage() {
               onSubmit={handleSubmit}
               className={cn("space-y-5", serverError ? "mt-6" : "mt-8")}
             >
-              <div className="space-y-2">
-                <Label htmlFor={`${fieldId}-email`}>
+              <div className="space-y-2.5">
+                <Label
+                  htmlFor={`${fieldId}-email`}
+                  className="text-sm font-medium text-foreground"
+                >
                   Alamat Email{" "}
                   <span aria-hidden="true" className="text-destructive">
                     *
                   </span>
                 </Label>
 
-                <div className="relative mt-2">
-                  <Mail
-                    className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                  <Input
-                    ref={emailInputRef}
-                    id={`${fieldId}-email`}
-                    name="email"
-                    type="email"
-                    required
-                    autoComplete="email"
-                    autoCorrect="off"
-                    autoCapitalize="none"
-                    spellCheck={false}
-                    enterKeyHint="send"
-                    placeholder="nama@email.com"
-                    value={email}
-                    disabled={isSubmitting}
-                    aria-invalid={showFieldError ? "true" : "false"}
-                    aria-describedby={
-                      showFieldError
-                        ? `${emailHintId} ${emailErrorId}`
-                        : emailHintId
+                <Input
+                  ref={emailInputRef}
+                  id={`${fieldId}-email`}
+                  name="email"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  autoCorrect="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  enterKeyHint="send"
+                  placeholder="nama@email.com"
+                  value={email}
+                  disabled={isSubmitting}
+                  aria-invalid={showFieldError ? "true" : "false"}
+                  aria-describedby={showFieldError ? emailErrorId : undefined}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setEmail(next);
+                    if (serverError) setServerError(null);
+                    if (fieldError && !validateEmail(next)) {
+                      setFieldError(null);
                     }
-                    onChange={(e) => {
-                      const next = e.target.value;
-                      setEmail(next);
-                      if (serverError) setServerError(null);
-                      // Bersihkan error segera begitu user memperbaiki input
-                      if (fieldError && !validateEmail(next)) {
-                        setFieldError(null);
-                      }
-                    }}
-                    onBlur={() => {
-                      setHasBlurred(true);
-                      if (email.trim().length > 0) {
-                        setFieldError(validateEmail(email));
-                      }
-                    }}
-                    className={cn(
-                      "h-11 bg-transparent pl-10 text-base sm:text-sm dark:border-white/20",
-                      showFieldError &&
-                        "border-destructive focus-visible:ring-destructive/30 dark:border-destructive",
-                    )}
-                  />
-                </div>
-                {showFieldError && (
+                  }}
+                  onBlur={() => {
+                    setHasBlurred(true);
+                    if (email.trim().length > 0) {
+                      setFieldError(validateEmail(email));
+                    }
+                  }}
+                  className={cn(
+                    "h-12 rounded-lg border-input bg-transparent px-4 text-base md:text-sm dark:border-white/15 dark:bg-white/[0.03]",
+                    showFieldError &&
+                      "border-destructive focus-visible:ring-destructive/30 dark:border-destructive",
+                  )}
+                />
+
+                {showFieldError ? (
                   <p
                     id={emailErrorId}
                     role="alert"
@@ -297,35 +283,32 @@ export default function ForgotPasswordPage() {
                   >
                     {fieldError}
                   </p>
-                )}
+                ) : null}
               </div>
 
               <Button
                 type="submit"
                 disabled={isSubmitting}
                 aria-busy={isSubmitting}
-                className="h-11 w-full cursor-pointer text-sm font-medium"
+                className="h-12 w-full cursor-pointer rounded-lg text-sm font-medium"
               >
-                {isSubmitting && (
+                {isSubmitting ? (
                   <Loader2
                     className="mr-2 size-4 animate-spin"
                     aria-hidden="true"
                   />
-                )}
-                {isSubmitting ? "Mengirim tautan..." : "Kirim Tautan Reset"}
+                ) : null}
+                {isSubmitting ? "Mengirim tautan..." : "Kirim Tautan Pemulihan"}
               </Button>
             </form>
 
-            <div className="mt-8 flex items-center justify-center">
+            <div className="mt-8 border-t border-border/50 pt-6 text-center text-sm text-foreground/70">
+              Ingat kata sandi Anda?{" "}
               <Link
                 href="/login"
-                className={cn(
-                  buttonVariants({ variant: "link", size: "sm" }),
-                  "gap-1.5 px-0 text-muted-foreground hover:text-foreground",
-                )}
+                className="rounded-sm font-medium text-primary transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-blue-400"
               >
-                <ArrowLeft className="size-3.5" aria-hidden="true" />
-                <span>Kembali ke halaman masuk</span>
+                Masuk ke akun
               </Link>
             </div>
           </motion.div>
@@ -338,32 +321,32 @@ export default function ForgotPasswordPage() {
             transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
             className="space-y-6"
           >
-            <div className="flex size-12 items-center justify-center rounded-2xl bg-emerald-500/12 text-emerald-600 dark:text-emerald-400">
-              <MailCheck className="size-6" aria-hidden="true" />
+            <div className="flex size-11 items-center justify-center rounded-xl bg-emerald-500/12 text-emerald-700 dark:text-emerald-400">
+              <MailCheck className="size-5" aria-hidden="true" />
             </div>
 
-            <div>
+            <div className="space-y-2">
               <h1
                 ref={successHeadingRef}
                 tabIndex={-1}
-                className="text-3xl font-medium tracking-tight text-black outline-none dark:text-white sm:text-4xl"
+                className="text-[28px] font-semibold leading-tight tracking-[-0.025em] text-foreground outline-none sm:text-[32px]"
               >
                 Periksa Inbox Anda
               </h1>
-              <p className="mt-2.5 text-sm leading-relaxed text-black/65 dark:text-white/65">
-                Jika alamat email berikut terdaftar di sistem PIKI, kami telah
-                mengirimkan tautan pengaturan ulang kata sandi ke:
+              <p className="text-sm leading-relaxed text-foreground/65">
+                Jika alamat email berikut terdaftar di sistem PIKI, tautan
+                pengaturan ulang kata sandi telah dikirimkan ke:
               </p>
-              <div className="mt-3 inline-flex max-w-full items-center gap-2 rounded-xl bg-dashboard-surface px-3.5 py-2 text-[13.5px] font-medium text-foreground dark:bg-white/[0.06]">
+              <div className="mt-3 inline-flex max-w-full items-center gap-2 rounded-lg border border-border/60 bg-muted/25 px-3.5 py-2 text-[13.5px] font-medium text-foreground">
                 <Mail
-                  className="size-4 shrink-0 text-primary"
+                  className="size-4 shrink-0 text-primary dark:text-blue-400"
                   aria-hidden="true"
                 />
                 <span className="truncate">{submittedEmail}</span>
               </div>
             </div>
 
-            {serverError && (
+            {serverError ? (
               <div ref={alertRef} tabIndex={-1} className="outline-none">
                 <FormAlert
                   variant="warning"
@@ -372,16 +355,16 @@ export default function ForgotPasswordPage() {
                   onDismiss={() => setServerError(null)}
                 />
               </div>
-            )}
+            ) : null}
 
             <ul
               role="status"
               aria-live="polite"
-              className="space-y-2.5 rounded-xl bg-dashboard-surface/75 p-4 text-[13px] leading-relaxed text-muted-foreground dark:bg-white/[0.04]"
+              className="space-y-2.5 rounded-lg border border-border/60 bg-muted/20 p-4 text-[13px] leading-relaxed text-foreground/70"
             >
               <li className="flex items-start gap-2.5">
                 <Clock
-                  className="mt-0.5 size-4 shrink-0 text-primary"
+                  className="mt-0.5 size-4 shrink-0 text-primary dark:text-blue-400"
                   aria-hidden="true"
                 />
                 <span>
@@ -392,7 +375,7 @@ export default function ForgotPasswordPage() {
               </li>
               <li className="flex items-start gap-2.5">
                 <CheckCircle2
-                  className="mt-0.5 size-4 shrink-0 text-primary"
+                  className="mt-0.5 size-4 shrink-0 text-primary dark:text-blue-400"
                   aria-hidden="true"
                 />
                 <span>
@@ -412,7 +395,7 @@ export default function ForgotPasswordPage() {
                 disabled={cooldownSeconds > 0 || isSubmitting}
                 aria-busy={isSubmitting}
                 onClick={handleResend}
-                className="h-11 w-full cursor-pointer gap-2 text-sm font-medium dark:border-white/15"
+                className="h-12 w-full cursor-pointer gap-2 rounded-lg text-sm font-medium dark:border-white/15"
               >
                 {isSubmitting ? (
                   <Loader2 className="size-4 animate-spin" aria-hidden="true" />
@@ -432,23 +415,23 @@ export default function ForgotPasswordPage() {
                 href="/login"
                 className={cn(
                   buttonVariants({ variant: "default" }),
-                  "h-11 w-full text-sm font-medium",
+                  "h-12 w-full rounded-lg text-sm font-medium",
                 )}
               >
                 Kembali ke Halaman Masuk
               </Link>
             </div>
 
-            <p className="text-center text-xs text-muted-foreground">
+            <div className="border-t border-border/50 pt-5 text-center text-xs text-foreground/70">
               Salah mengetik alamat email?{" "}
               <button
                 type="button"
                 onClick={handleUseAnotherEmail}
-                className="cursor-pointer font-medium text-primary underline-offset-4 hover:underline"
+                className="cursor-pointer rounded-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-blue-400"
               >
                 Gunakan email lain
               </button>
-            </p>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
